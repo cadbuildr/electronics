@@ -15,7 +15,14 @@ from cadbuildr.foundation import make_anchor
 from cadbuildr.foundation.library import Num, OneOf, part
 
 from ..constants import COLORS, HEADER_PITCHES, PITCH_100, TERMINAL_PITCHES
-from .._solids import add_box, add_cylinder_z, add_pin_z
+from .._solids import (
+    add_box,
+    add_box_y,
+    add_cylinder_y,
+    add_cylinder_z,
+    add_obround_y,
+    add_pin_z,
+)
 from ..errors import FootprintError
 from ..footprint import (
     ElectronicComponent,
@@ -24,6 +31,15 @@ from ..footprint import (
     grid_pads,
 )
 from ..interfaces import HeaderPins, HeaderSocket
+from .jst import JSTConnector  # noqa: F401  (re-exported)
+
+
+def _post_size(pitch: float) -> float:
+    """Square post section for a header pitch: 0.64 mm on 2.54 mm
+    (WR-PHD); Estimated: 0.5 mm on 2.0 mm, 0.4 mm on 1.27 mm."""
+    if pitch >= 2.5:
+        return 0.64
+    return 0.5 if pitch >= 2.0 else 0.4
 
 
 def _check_grid(kind: str, positions: int, rows: int) -> None:
@@ -36,7 +52,7 @@ def _check_grid(kind: str, positions: int, rows: int) -> None:
 @part(
     category="Connectors/Headers",
     name="Pin header (male)",
-    standard='0.1" / 2.0 / 1.27 mm pitch',
+    standard='0.1" / 2.0 / 1.27 mm pitch; Wurth WR-PHD 2.54 mm',
     configurations={
         "1x8": dict(positions=8, rows=1),
         "2x20 (Pi GPIO)": dict(positions=20, rows=2),
@@ -46,6 +62,14 @@ def _check_grid(kind: str, positions: int, rows: int) -> None:
 class PinHeader(ElectronicComponent):
     """Male pin header, ``rows`` x ``positions`` on a square grid.
 
+    Real 2.54 mm geometry (Wurth WR-PHD straight male header, e.g.
+    61301011121, https://www.we-online.com/components/products/datasheet/61301011121.pdf):
+    a 2.5 mm tall insulator, one ``pitch`` square cell per pin with a
+    break-away groove between cells, 0.64 mm square posts standing 6.0 mm
+    above the insulator and 3.0 mm tails below the board. Other pitches
+    scale the cell; the post section scales with the pitch
+    (Estimated: 2.0 mm / 1.27 mm post 0.5 / 0.4 mm square).
+
     Anchor ``mate`` (+Z up, on top of the plastic) carries ``HeaderPins``: a
     ``FemaleHeader`` with the same grid plugs onto it.
 
@@ -54,6 +78,10 @@ class PinHeader(ElectronicComponent):
         rows: number of rows (1 or 2).
         pitch: pin pitch.
     """
+
+    INSULATOR: ClassVar[float] = 2.5  # mm, WR-PHD
+    POST_ABOVE: ClassVar[float] = 6.0  # mm above the insulator (mating length)
+    TAIL: ClassVar[float] = 3.0  # mm below the board
 
     def __init__(
         self,
@@ -73,17 +101,27 @@ class PinHeader(ElectronicComponent):
 
         base_w = positions * pitch
         base_d = rows * pitch
-        add_box(self, base_w, base_d, 2.5, z0=0.0)
+        h = self.INSULATOR
+        add_box(self, base_w, base_d, h, z0=0.0)
+        # Break-away V-grooves (as 0.3 mm slots, 0.5 mm deep) between cells.
+        for i in range(1, positions):
+            gx = -base_w / 2.0 + i * pitch
+            add_box(self, 0.3, base_d + 0.2, 0.5, cx=gx, z0=h - 0.5, cut=True)
         self.paint(COLORS.plastic_black)
-        # Square posts coincident with the pads.
+        post = _post_size(pitch)
         for pad in self._pads:
-            add_pin_z(self, pad.x, pad.y, 0.64, top=6.0, bottom=-3.0)
+            add_pin_z(self, pad.x, pad.y, post, top=h + self.POST_ABOVE, bottom=-self.TAIL)
         self.paint(COLORS.gold)
-        mate = self.add_anchor(make_anchor("mate", (0.0, 0.0, 2.5)))
+        mate = self.add_anchor(make_anchor("mate", (0.0, 0.0, h)))
         self.add_interface(
             HeaderPins(rows=rows, positions=positions, pitch=pitch), mate
         )
         self.add_seat()
+
+    @property
+    def pin_top(self) -> float:
+        """Height of the post tips above the board (mm)."""
+        return self.INSULATOR + self.POST_ABOVE
 
     def footprint(self) -> Footprint:
         return Footprint(
@@ -96,7 +134,7 @@ class PinHeader(ElectronicComponent):
 @part(
     category="Connectors/Headers",
     name="Female header (socket)",
-    standard='0.1" Dupont-style socket',
+    standard='0.1" socket; Wurth WR-PHD 2.54 mm female',
     configurations={
         "1x8": dict(positions=8, rows=1),
         "1x6": dict(positions=6, rows=1),
@@ -105,7 +143,16 @@ class PinHeader(ElectronicComponent):
 )
 class FemaleHeader(ElectronicComponent):
     """Female header socket (Arduino shield / Dupont style), ``rows`` x
-    ``positions``, 8.5 mm tall.
+    ``positions``, 8.5 mm tall by default.
+
+    Real geometry (Wurth WR-PHD 2.54 mm female, e.g. 61300811821,
+    https://www.we-online.com/components/products/datasheet/61300811821.pdf):
+    one ``pitch`` square cell per contact, an open square entry per contact
+    going down into the insulator (the socket is hollow, a mating post fits
+    in) and 0.64 x 0.3 mm tails below the board (modelled 0.5 mm square).
+
+    Estimated: entry 1.0 mm square, 6.0 mm deep (fits the 0.64 mm post of a
+    ``PinHeader``, whose 6.0 mm mating length it accepts).
 
     Anchor ``mate`` on the socket entry face (+Z out of it) carries
     ``HeaderSocket``; ``connect`` it to a ``PinHeader``'s ``mate``.
@@ -117,16 +164,24 @@ class FemaleHeader(ElectronicComponent):
         height: socket height above the board.
     """
 
+    ENTRY: ClassVar[float] = 1.0  # mm square opening
+    ENTRY_DEPTH: ClassVar[float] = 6.0
+
     def __init__(
         self,
         positions: Num(min=1, max=50, step=1, unit=None, integer=True) = 8,
         rows: OneOf[[1, 2]] = 1,
         pitch: OneOf[HEADER_PITCHES] = PITCH_100,
-        height: Num(min=4.0, max=12.0, step=0.5) = 8.5,
+        height: Num(min=7.0, max=12.0, step=0.5) = 8.5,
     ):
         super().__init__()
         positions, rows = int(positions), int(rows)
         _check_grid("FemaleHeader", positions, rows)
+        if height < self.ENTRY_DEPTH + 1.0:
+            raise FootprintError(
+                f"FemaleHeader height {height} mm leaves no floor under the "
+                f"{self.ENTRY_DEPTH} mm deep entries; use >= {self.ENTRY_DEPTH + 1.0} mm"
+            )
         self.positions, self.rows, self.pitch, self.height = (
             positions,
             rows,
@@ -139,6 +194,18 @@ class FemaleHeader(ElectronicComponent):
         for pad in self._pads:
             add_pin_z(self, pad.x, pad.y, 0.5, top=0.0, bottom=-3.0)
         add_box(self, positions * pitch, rows * pitch, height, z0=0.0)
+        entry = min(self.ENTRY, pitch * 0.5)
+        for pad in self._pads:
+            add_box(
+                self,
+                entry,
+                entry,
+                self.ENTRY_DEPTH + 0.01,
+                cx=pad.x,
+                cy=pad.y,
+                z0=height - self.ENTRY_DEPTH,
+                cut=True,
+            )
         self.paint(COLORS.plastic_black)
         mate = self.add_anchor(make_anchor("mate", (0.0, 0.0, float(height))))
         self.add_interface(
@@ -261,14 +328,68 @@ class USBMicroB(ElectronicComponent):
 @part(
     category="Connectors/USB",
     name="USB-C receptacle",
-    standard="USB Type-C (16-pin, mid-mount SMD)",
+    standard="USB Type-C Rel. 2.1 receptacle, 16-pin SMD (top / mid mount)",
+    configurations={
+        "Top mount": dict(mount="top"),
+        "Mid mount (1.6 mm board)": dict(mount="mid"),
+    },
 )
 class USBTypeC(ElectronicComponent):
-    """USB Type-C receptacle (16-pin SMD + 4 shell tabs); mouth at local +Y."""
+    """USB Type-C receptacle (16-pin SMD + 4 shell tabs); mouth at local +Y.
 
-    def __init__(self):
+    Shell and mouth follow the USB Type-C Cable and Connector Specification
+    Release 2.1, receptacle interface (https://www.usb.org/document-library/usb-type-cr-cable-and-connector-specification-release-21):
+    an obround shell 8.94 x 3.26 mm, an obround opening 8.34 x 2.56 mm and
+    the 6.69 x 0.70 mm contact tongue in its middle — the shell is hollow.
+
+    * ``top`` — the shell sits on the board (e.g. GCT USB4105-GF-A,
+      https://gct.co/connector/usb4105);
+    * ``mid`` — mid-mount (sinking) type: the shell centreline sits at the
+      board's top face and the lower half drops into a board slot cut by the
+      footprint; it fits a 1.6 mm board only (``PCB`` checks it).
+
+    Estimated: shell length 7.3 mm, opening depth 6.2 mm, tongue length
+    4.45 mm, mid-mount centreline at the board top face, land positions.
+
+    Args:
+        mount: ``top`` (on the board) or ``mid`` (sunk into a 1.6 mm board).
+    """
+
+    MOUNTS: ClassVar[list] = ["top", "mid"]
+    SHELL_W: ClassVar[float] = 8.94
+    SHELL_H: ClassVar[float] = 3.26
+    OPEN_W: ClassVar[float] = 8.34
+    OPEN_H: ClassVar[float] = 2.56
+    TONGUE_W: ClassVar[float] = 6.69
+    TONGUE_T: ClassVar[float] = 0.70
+    TONGUE_L: ClassVar[float] = 4.45
+    LENGTH: ClassVar[float] = 7.3
+    OPEN_DEPTH: ClassVar[float] = 6.2
+
+    def __init__(self, mount: OneOf[MOUNTS] = "top"):
         super().__init__()
-        add_box(self, 8.94, 7.3, 3.16, z0=0.0)
+        if mount not in self.MOUNTS:
+            raise FootprintError(f"Unknown USB-C mount {mount!r}; pick {self.MOUNTS}")
+        self.mount = mount
+        zc = self.SHELL_H / 2.0 if mount == "top" else 0.0
+        self.center_z = zc
+        # Mid mount: designed for a 1.6 mm board (the PCB checks it).
+        self.board_thickness = 1.6 if mount == "mid" else None
+        y_back, y_front = -self.LENGTH / 2.0, self.LENGTH / 2.0
+        add_obround_y(self, self.SHELL_W, self.SHELL_H, y_back, y_front, cz=zc)
+        add_obround_y(
+            self,
+            self.OPEN_W,
+            self.OPEN_H,
+            y_front - self.OPEN_DEPTH,
+            y_front + 0.01,
+            cz=zc,
+            cut=True,
+        )
+        back = y_front - self.OPEN_DEPTH
+        add_box_y(
+            self, self.TONGUE_W, self.TONGUE_T, back - 0.01, back + self.TONGUE_L, cz=zc
+        )
         self.paint(COLORS.metal_shell)
         # Two staggered rows of fine-pitch SMD signal lands at the back.
         self._pads = [
@@ -279,11 +400,22 @@ class USBTypeC(ElectronicComponent):
             Pad(sx * 4.32, y, drill=0.6, pad_diameter=1.1, name=f"SH{n}")
             for n, (sx, y) in enumerate(((-1, -3.0), (1, -3.0), (-1, 1.2), (1, 1.2)), 1)
         ]
-        self.add_port("usb-c", 8.94, 3.16, (0.0, 3.65, 1.58), (0.0, 1.0, 0.0))
+        self.add_port(
+            "usb-c", self.SHELL_W, self.SHELL_H, (0.0, y_front, zc), (0.0, 1.0, 0.0)
+        )
         self.add_seat()
 
     def footprint(self) -> Footprint:
-        return Footprint(name="USB_C_16P", pads=self._pads, courtyard=(9.5, 8.5))
+        cutouts = []
+        if self.mount == "mid":
+            # the slot the lower half of the shell drops into
+            cutouts = [(0.0, 0.0, self.SHELL_W + 0.2, self.LENGTH + 0.2)]
+        return Footprint(
+            name="USB_C_16P" if self.mount == "top" else "USB_C_16P_MIDMOUNT",
+            pads=self._pads,
+            courtyard=(9.5, 8.5),
+            cutouts=cutouts,
+        )
 
 
 @part(
@@ -367,71 +499,6 @@ class MicroSDSocket(ElectronicComponent):
         return Footprint(name="MICROSD_PUSH", pads=self._pads, courtyard=(12.5, 15.5))
 
 
-@part(
-    category="Connectors/Board-to-wire",
-    name="JST connector (vertical)",
-    standard="JST PH / XH / SH",
-)
-class JSTConnector(ElectronicComponent):
-    """JST wire-to-board header (vertical, through-hole PH / XH, SMD SH).
-
-    The plug comes in from the top: ``port`` points +Z.
-
-    Args:
-        series: JST family (pitch / body: PH 2.0 mm, XH 2.5 mm, SH 1.0 mm).
-        positions: number of contacts.
-    """
-
-    SERIES: ClassVar[dict] = {
-        "PH": {"pitch": 2.0, "depth": 4.5, "height": 6.0, "extra": 3.9, "drill": 0.7},
-        "XH": {"pitch": 2.5, "depth": 5.75, "height": 7.0, "extra": 4.9, "drill": 0.9},
-        "SH": {"pitch": 1.0, "depth": 4.25, "height": 2.9, "extra": 3.0, "drill": 0.0},
-    }
-
-    def __init__(
-        self,
-        series: OneOf[SERIES] = "PH",
-        positions: Num(min=2, max=16, step=1, unit=None, integer=True) = 2,
-    ):
-        super().__init__()
-        if series not in self.SERIES:
-            raise FootprintError(
-                f"Unknown JST series {series!r}; pick {list(self.SERIES)}"
-            )
-        positions = int(positions)
-        _check_grid("JSTConnector", positions, 1)
-        s = self.SERIES[series]
-        self.series, self.positions, self.pitch = series, positions, s["pitch"]
-        width = (positions - 1) * s["pitch"] + s["extra"]
-        self._width, self._depth = width, s["depth"]
-        smd = s["drill"] == 0.0
-        self._pads = grid_pads(
-            1,
-            positions,
-            s["pitch"],
-            s["pitch"],
-            drill=s["drill"],
-            pad_diameter=0.6 if smd else s["drill"] + 0.6,
-        )
-        add_box(self, width, s["depth"], s["height"], z0=0.0)
-        self.paint("#f2efe6" if series != "SH" else "#f6f4ee")
-        self.add_port(
-            f"jst-{series.lower()}-{positions}",
-            width - 1.0,
-            s["depth"] - 1.0,
-            (0.0, 0.0, float(s["height"])),
-            (0.0, 0.0, 1.0),
-        )
-        self.add_seat()
-
-    def footprint(self) -> Footprint:
-        return Footprint(
-            name=f"JST_{self.series}_{self.positions}",
-            pads=self._pads,
-            courtyard=(self._width + 0.5, self._depth + 0.5),
-        )
-
-
 @part(category="Connectors/Network", name="RJ45 Ethernet jack", standard="8P8C")
 class RJ45(ElectronicComponent):
     """RJ45 (8P8C) Ethernet jack — large shielded box with 8 pins; mouth at local -Y."""
@@ -471,15 +538,44 @@ class RJ45(ElectronicComponent):
         return Footprint(name="RJ45", pads=self._pads, courtyard=(17.0, 22.0))
 
 
-@part(category="Connectors/Power", name="DC barrel jack", standard="5.5 x 2.1 mm")
+@part(
+    category="Connectors/Power",
+    name="DC barrel jack",
+    standard="5.5 x 2.1 / 5.5 x 2.5 mm, CUI PJ-002A / PJ-002B",
+    configurations={
+        "5.5 x 2.1 mm (PJ-002A)": dict(pin="2.1"),
+        "5.5 x 2.5 mm (PJ-002B)": dict(pin="2.5"),
+    },
+)
 class BarrelJack(ElectronicComponent):
-    """DC barrel power jack (5.5 x 2.1 mm) — black body; plug enters from local -Y."""
+    """Through-hole DC barrel power jack; the plug enters from local -Y.
 
-    def __init__(self):
+    Body after the Same Sky (CUI) PJ-002A / PJ-002B datasheet
+    (https://www.sameskydevices.com/product/resource/pj-002a.pdf): a
+    9.0 x 14.0 x 11.0 mm housing with a 6.3 mm bore for the 5.5 mm plug and
+    the centre pin (2.0 mm for 5.5 x 2.1 plugs, 2.5 mm for 5.5 x 2.5) inside
+    — the bore is open, the pin stands in it.
+
+    Estimated: bore axis 6.5 mm above the board, bore depth 10 mm, pad
+    positions (the land pattern of the original library model).
+
+    Args:
+        pin: plug inner diameter the jack takes (``2.1`` or ``2.5``).
+    """
+
+    PINS: ClassVar[dict] = {"2.1": 2.0, "2.5": 2.5}
+    BORE_D: ClassVar[float] = 6.3
+    BORE_DEPTH: ClassVar[float] = 10.0
+    AXIS_Z: ClassVar[float] = 6.5
+    W: ClassVar[float] = 9.0
+    L: ClassVar[float] = 14.0
+    H: ClassVar[float] = 11.0
+
+    def __init__(self, pin: OneOf[PINS] = "2.1"):
         super().__init__()
-        # The protruding barrel (cosmetic) + pins, then the body colour last
-        # so the black housing dominates the single-colour Part.
-        add_cylinder_z(self, 3.5, 2.0, cy=-7.5, z0=4.0)
+        if pin not in self.PINS:
+            raise FootprintError(f"Unknown barrel pin {pin!r}; pick {list(self.PINS)}")
+        self.pin = pin
         self._pads = [
             Pad(-3.5, 4.0, drill=1.5, pad_diameter=2.6, name="TIP"),
             Pad(3.5, 4.0, drill=1.5, pad_diameter=2.6, name="SLEEVE"),
@@ -487,9 +583,27 @@ class BarrelJack(ElectronicComponent):
         ]
         for pad in self._pads:
             add_cylinder_z(self, 0.5, 5.0, cx=pad.x, cy=pad.y, z0=-3.0)
-        add_box(self, 9.0, 14.0, 11.0, z0=0.0)
+        add_box(self, self.W, self.L, self.H, z0=0.0)
+        y_front = -self.L / 2.0
+        add_cylinder_y(
+            self,
+            self.BORE_D / 2.0,
+            y_front - 0.01,
+            y_front + self.BORE_DEPTH,
+            cz=self.AXIS_Z,
+            cut=True,
+        )
+        add_cylinder_y(
+            self,
+            self.PINS[pin] / 2.0,
+            y_front + 1.5,
+            y_front + self.BORE_DEPTH + 0.01,
+            cz=self.AXIS_Z,
+        )
         self.paint(COLORS.plastic_black)
-        self.add_port("barrel-5.5x2.1", 9.0, 11.0, (0.0, -7.0, 5.5), (0.0, -1.0, 0.0))
+        self.add_port(
+            f"barrel-5.5x{pin}", self.W, self.H, (0.0, y_front, self.H / 2.0), (0.0, -1.0, 0.0)
+        )
         self.add_seat()
 
     def footprint(self) -> Footprint:
