@@ -2,12 +2,13 @@
 
 ## Summary
 
-3D models of common printed-circuit-board components (resistors, capacitors,
-LEDs, pin headers, USB / Ethernet connectors, ICs, crystals, …) plus a small,
-reusable framework for placing them onto boards. The framework's headline
-feature is a **footprint dual-action**: a single `place(...)` call both drills
-the component's land pattern into the board *and* seats its 3D body in the
-assembly, so the two can never drift apart.
+3D models of common PCB components (passives, LEDs, headers and sockets, USB-A/Micro-B/C,
+HDMI, microSD, JST, RJ45, ICs in DIP/SOIC/QFP/QFN/SOT/TO packages, switches, displays) plus a
+footprint-driven framework: one `place(...)` call drills the land pattern into the board and
+seats the 3D body, so holes and bodies can never drift apart. Ready boards (Arduino, Raspberry
+Pi, ESP32, Feather, display modules) expose their mounting holes as `ScrewHole` interfaces and
+their connectors as `ConnectorPort` anchors, so standoffs, stdlib screws and the generated
+enclosure tray `connect` to them. Every item is a library configurable (manifest + widgets).
 
 ## Tags
 
@@ -19,14 +20,19 @@ yellow
 
 ## Guidelines
 
-- A component owns its footprint. Define the pads **once** (in `footprint()`),
-  never separately on the board.
-- All dimensions are millimetres; through-hole pads use `drill > 0`, SMD lands
-  use `drill == 0`. The board is the only thing that drills holes.
-- Keep component bodies built from the proven `Sketch` + `Extrusion` primitives
-  (see `_solids.py`) so DAG generation stays kernel-agnostic and testable.
-- Reference boards (`boards/`) are stylised approximations for visual
-  validation — recognisable, not pin-accurate clones.
+- A component owns its footprint: define pads once in `footprint()`, never on the board.
+- Dimensions are millimetres; through-hole pads use `drill > 0`, SMD lands `drill == 0`.
+- The board is the only thing that drills holes (via `PCB.place` / `mounting_hole`).
+- Build bodies from `Sketch` + `Extrusion` helpers in `_solids.py` to keep DAGs kernel-agnostic.
+- Place with anchors and joints (`place_<ref>` on the board, `seat` on the part); never hand-build transforms.
+- Every public part / board / module is a `@part` / `@assembly` with typed inputs (`OneOf` tables
+  from `constants.py` or `data/packages.json`, `Num` with bounds) and a docstring `Args:` section.
+- Interface names are a contract other libraries build on (enclosures, robotics): `mount_<n>` /
+  `mount_<n>_under` (`ScrewHole`), `top` / `bottom` (`PlaneFace`), `port_<ref>` (`ConnectorPort`).
+  Add, never rename.
+- Bad input raises a named `ElectronicsError` subclass whose message names the fix.
+- Agent/user-facing usage lives in [`SKILL.md`](SKILL.md).
+- Reference boards (`boards/`) are recognisable approximations, not pin-accurate clones.
 
 ## Install / develop
 
@@ -94,31 +100,88 @@ generator class. Land patterns are generated to **IPC-7351B**. Full design in
 ## How the dual-action works
 
 ```
-component.footprint()  ─┬─▶  board.apply_footprint(...)   # cut holes / paint pads
-                        └─▶  assembly.add_component(...)   # seat the 3D body
-                              (same x, y, rotation maths → holes always line up)
+pcb.place(part, "R1", x, y, rotation, side)
+  └─▶ board anchor  place_R1  (x, y, θ on the top or bottom face)
+        ├─▶ PartModifier: pad anchors = place_R1.offset(pad) → copper lands + Hole drills
+        └─▶ RigidJoint(place_R1 → part.seat), in Components   → the 3D body
 ```
 
+One placement pose drives both the drills and the body, as one foundation
+`Connection`, so holes always line up — at any rotation, on either side
+(bottom-side parts are flipped over their X axis, which mirrors the land
+pattern).
+
 - **`Footprint` / `Pad`** (`footprint.py`) — the single source of truth for a
-  part's pads. `transformed_pads(x, y, rot)` is shared by the board and the
-  assembly, which is what makes placement non error-prone.
+  part's pads, in the part's own frame. `seat_anchor(part)` gives any part
+  its `seat` anchor.
 - **`ElectronicComponent`** — base class for parts; subclasses build geometry
   and implement `footprint()`. Any `Part` can instead be decorated with
   `@footprint(...)`.
-- **`PCBBoard`** (`board.py`) — the FR-4 slab; `apply_footprint` / `drill`.
+- **`PCBBoard`** (`board.py`) — the FR-4 slab with `top` / `bottom` anchors;
+  `add_placement_anchor`, `footprint_operations`, `drill_operations`, `drill`.
 - **`PCB`** (`pcb.py`) — the `Assembly` template that wires the two together
   and exposes `place`, `from_placements`, `mounting_holes_rect` and `bom`.
+
+Rendered in the CADbuildr Prototype from [`examples/two_sided.py`](examples/two_sided.py) (iso · top · bottom). The bottom view is mirrored, as seen from below:
+
+![two-sided board: top and bottom parts at several rotations](docs/gallery/two_sided.png)
+
+![view sequence](docs/gallery/two_sided_views.gif)
 
 ## What's in the box
 
 | Family | Parts |
 |--------|-------|
-| Passives | `Resistor`, `ResistorSMD`, `CeramicCapacitor`, `ElectrolyticCapacitor` |
-| Diodes | `LED`, `Diode` |
-| Connectors | `PinHeader`, `ScrewTerminal`, `USBTypeA`, `USBMicroB`, `RJ45`, `BarrelJack` |
-| ICs | `DIP`, `SOIC`, `QFP` |
-| Misc | `Crystal`, `TactileButton` |
-| Boards | `ArduinoUno`, `RaspberryPi` (reference assemblies) |
+| Passives | `Resistor` (E12 values), `ResistorSMD`, `CeramicCapacitor`, `ElectrolyticCapacitor` (standard cans), `ChipPackage` (0402–2512 R/C, SOD-123, SMA) |
+| Semiconductors | `LED`, `Diode` (DO-35/DO-41/DO-201AD), `SOTPackage` (SOT-23-3/5/6, SOT-223), `TOPackage` (TO-92, TO-220 with heatsink `ScrewHole`) |
+| ICs | `DIP`, `SOIC`, `QFP`, `DualInlinePackage`, `SmallOutlinePackage` (SOIC/TSSOP/MSOP/SSOP), `QuadFlatPackage`, `QFNPackage` (QFN/DFN + EP), `CatalogPart` (by MPN) |
+| Connectors | `PinHeader`, `FemaleHeader`, `ScrewTerminal`, `USBTypeA`, `USBMicroB`, `USBTypeC`, `HDMIConnector`, `MicroSDSocket`, `JSTConnector` (PH/XH/SH), `RJ45`, `BarrelJack` |
+| Electromechanical | `Crystal`, `TactileButton` (6x6 / 12x12), `SlideSwitch`, `Buzzer` |
+| Displays | `DisplayPanel` (0.96"/1.3" OLED, 1602/2004 LCD) |
+| Hardware | `Standoff` (M2/M2.5/M3, F-F / M-F) |
+| Boards | `ArduinoUno`, `ArduinoNano`, `ArduinoMega`, `RaspberryPi`, `RaspberryPiZero`, `RaspberryPiPico`, `ESP32DevKit`, `Feather` |
+| Modules | `OledModule`, `CharacterLCD` |
+| Enclosures | `PCBEnclosure` (tray from mounts + ports), `BoardInEnclosure` |
+| Showcase | `MacroKeypad` |
+
+## Interfaces: connect hardware and enclosures to a board
+
+```python
+from cadbuildr.foundation import Assembly
+from cadbuildr.stdlib.fasteners.screws_and_bolts.din912_part import DIN912Screw
+from cadbuildr.electronics import Standoff, BoardInEnclosure
+from cadbuildr.electronics.boards import RaspberryPi
+
+pi = RaspberryPi()
+asm = Assembly()
+asm.ground(pi)
+asm.connect_all(lambda: Standoff("M2.5", 11, "male-female"), pi.group("mount_under"), own="top")
+asm.connect_all(lambda: DIN912Screw("M2.5", 6, with_thread=False), pi.group("mount"))
+assert asm.check() == []
+
+box = BoardInEnclosure(board="ArduinoUno")   # tray bosses + USB / barrel cutouts, loop-checked
+```
+
+| Interface on a `PCB` | Type | Group |
+|---|---|---|
+| `mount_<n>` / `mount_<n>_under` | `ScrewHole(size, depth, drilled=True)` (+Z up / down) | `mount` / `mount_under` |
+| `top` / `bottom` | `PlaneFace` | — |
+| `port_<ref>` | `ConnectorPort(kind, width, height)`, +Z out of the mouth | `ports` |
+
+`ConnectorPort` / `PanelCutout` and `HeaderPins` / `HeaderSocket` (with their mate rules) live in
+`cadbuildr.electronics.interfaces`. Examples: [`examples/enclosure.py`](examples/enclosure.py),
+[`examples/pi_on_standoffs.py`](examples/pi_on_standoffs.py).
+
+## Library manifest
+
+```bash
+python -m cadbuildr.foundation.library manifest cadbuildr.electronics
+```
+
+lists every item (toolbar tab *Electronics*: Boards, Modules, Passives, Semiconductors, ICs,
+Connectors, Electromechanical, Displays, Hardware, Enclosures, PCB, Catalog, Showcase) with its
+inputs, configurations (package / value tables become named configurations), anchors and
+interfaces.
 
 For the standard names (KiCad / JEDEC / IPC), canonical dimensions, and
 authoritative + license-clean 3D-model sources behind each part, see
@@ -155,7 +218,8 @@ Checked-in reference renders (regenerate any time):
 
 ### Downstream
 
-- (none)
+- cadbuildr-projects-sesame-robot (ESP32 board)
+- cadbuildr-enclosures (planned: consumes `mount_<n>` / `port_<ref>`)
 
 ## GitHub Pages demo (Vite + R3F)
 

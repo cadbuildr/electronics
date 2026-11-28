@@ -10,7 +10,19 @@ from cadbuildr.foundation import Color, Enum, Int, cadbuildr_project
 
 from .pcb import PCB
 from .components import LED, PinHeader, Resistor
+from . import boards as _boards
 from .boards import ArduinoUno, RaspberryPi  # noqa: F401  (re-exported convenience)
+
+_DEMO_BOARDS = {
+    "arduino_uno": _boards.ArduinoUno,
+    "arduino_nano": _boards.ArduinoNano,
+    "arduino_mega": _boards.ArduinoMega,
+    "raspberry_pi": _boards.RaspberryPi,
+    "raspberry_pi_zero": _boards.RaspberryPiZero,
+    "raspberry_pi_pico": _boards.RaspberryPiPico,
+    "esp32_devkit": _boards.ESP32DevKit,
+    "feather": _boards.Feather,
+}
 
 BOARD_COLOR_CHOICES = ("green", "blue", "black", "red")
 LED_COLORS = ("red", "green", "yellow", "blue")
@@ -24,7 +36,12 @@ LED_COLORS = ("red", "green", "yellow", "blue")
     parameters=[
         Int("positions", default=8, min=1, max=40, step=1, label="Positions"),
         Int("rows", default=1, min=1, max=2, step=1, label="Rows"),
-        Color("board_color", default="green", choices=BOARD_COLOR_CHOICES, label="Board color"),
+        Color(
+            "board_color",
+            default="green",
+            choices=BOARD_COLOR_CHOICES,
+            label="Board color",
+        ),
     ],
 )
 def header_strip(positions: int, rows: int, board_color: str) -> PCB:
@@ -41,8 +58,20 @@ def header_strip(positions: int, rows: int, board_color: str) -> PCB:
     "canonical 'hello world' of electronics.",
     parameters=[
         Color("led_color", default="red", choices=LED_COLORS, label="LED color"),
-        Color("board_color", default="blue", choices=BOARD_COLOR_CHOICES, label="Board color"),
-        Int("resistor_ohms", default=220, min=100, max=1000, step=10, label="Resistor (Ω)"),
+        Color(
+            "board_color",
+            default="blue",
+            choices=BOARD_COLOR_CHOICES,
+            label="Board color",
+        ),
+        Int(
+            "resistor_ohms",
+            default=220,
+            min=100,
+            max=1000,
+            step=10,
+            label="Resistor (Ω)",
+        ),
     ],
 )
 def blinky(led_color: str, board_color: str, resistor_ohms: int) -> PCB:
@@ -57,20 +86,24 @@ def blinky(led_color: str, board_color: str, resistor_ohms: int) -> PCB:
     project_id="pcb_demo_board",
     title="Reference board",
     description="Pick a well-known open-hardware board reproduced from the "
-    "component library (Arduino Uno or Raspberry Pi).",
+    "component library (Arduino, Raspberry Pi, ESP32, Feather).",
     parameters=[
         Enum(
             "board",
             default="arduino_uno",
-            choices=("arduino_uno", "raspberry_pi"),
+            choices=tuple(_DEMO_BOARDS),
             label="Board",
         ),
     ],
 )
 def demo_board(board: str) -> PCB:
-    if board == "raspberry_pi":
-        return RaspberryPi()
-    return ArduinoUno()
+    if board not in _DEMO_BOARDS:
+        from .errors import ElectronicsError
+
+        raise ElectronicsError(
+            f"Unknown board {board!r}; pick one of {list(_DEMO_BOARDS)}"
+        )
+    return _DEMO_BOARDS[board]()
 
 
 __all__ = ["header_strip", "blinky", "demo_board"]

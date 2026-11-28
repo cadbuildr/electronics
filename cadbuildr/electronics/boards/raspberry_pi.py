@@ -13,6 +13,8 @@ characteristic 3 mm rounded corners (approximated here as 3 mm chamfers) and the
 
 from __future__ import annotations
 
+from cadbuildr.foundation.library import assembly
+
 from ..pcb import PCB
 from ..components import (
     CeramicCapacitor,
@@ -27,9 +29,9 @@ from ..components import (
 WIDTH = 85.0
 HEIGHT = 56.0
 
-_HW = WIDTH / 2.0   # 42.5
+_HW = WIDTH / 2.0  # 42.5
 _HH = HEIGHT / 2.0  # 28.0
-_CHAMFER = 3.0      # real Pi has 3 mm corner radius; chamfer is a close stand-in
+_CHAMFER = 3.0  # real Pi has 3 mm corner radius; chamfer is a close stand-in
 
 # 8-vertex chamfered rectangle (rounded-corner stand-in), centred, +Y up.
 _OUTLINE = [
@@ -44,6 +46,11 @@ _OUTLINE = [
 ]
 
 
+@assembly(
+    category="Boards/Raspberry Pi",
+    name="Raspberry Pi (Model B)",
+    standard="85 x 56 mm, 58 x 49 mm M2.5 holes",
+)
 class RaspberryPi(PCB):
     """A Pi-class SBC populated from the PCB component library."""
 
@@ -72,11 +79,11 @@ class RaspberryPi(PCB):
         for i, (dx, dy) in enumerate([(-20, 8), (-4, 8), (-20, -8), (-4, -8)]):
             self.place(CeramicCapacitor("100n"), ref=f"C{i + 1}", x=dx, y=dy)
 
-        # --- mounting holes (genuine 58 x 49 mm Pi rectangle) ---
-        self.mounting_hole(-39.0, 24.5)
-        self.mounting_hole(19.0, 24.5)
-        self.mounting_hole(-39.0, -24.5)
-        self.mounting_hole(19.0, -24.5)
+        # --- mounting holes (genuine 58 x 49 mm Pi rectangle, 2.75 mm for M2.5) ---
+        self.mounting_hole(-39.0, 24.5, diameter=2.75)
+        self.mounting_hole(19.0, 24.5, diameter=2.75)
+        self.mounting_hole(-39.0, -24.5, diameter=2.75)
+        self.mounting_hole(19.0, -24.5, diameter=2.75)
 
 
 __all__ = ["RaspberryPi"]

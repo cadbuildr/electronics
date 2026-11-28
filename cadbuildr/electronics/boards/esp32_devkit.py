@@ -8,6 +8,8 @@ edges.
 
 from __future__ import annotations
 
+from cadbuildr.foundation.library import assembly
+
 from ..pcb import PCB
 from ..components import (
     CeramicCapacitor,
@@ -23,10 +25,11 @@ from ..components import (
 WIDTH = 28.0
 HEIGHT = 52.0
 
-_HW = WIDTH / 2.0   # 14.0
+_HW = WIDTH / 2.0  # 14.0
 _HH = HEIGHT / 2.0  # 26.0
 
 
+@assembly(category="Boards/ESP32", name="ESP32 DevKitC", standard="28 x 52 mm")
 class ESP32DevKit(PCB):
     """An ESP32-DevKitC-class board populated from the PCB component library."""
 

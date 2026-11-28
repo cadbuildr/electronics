@@ -31,7 +31,9 @@ class Package:
 
     def build(self) -> GeneratedComponent:
         """Instantiate the 3D component (body + footprint) for this package."""
-        return GeneratedComponent(self.family, self.dims)
+        comp = GeneratedComponent(self.family, self.dims)
+        comp.package = self.code
+        return comp
 
 
 __all__ = ["Package"]

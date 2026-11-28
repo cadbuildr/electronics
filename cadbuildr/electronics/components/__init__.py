@@ -9,14 +9,20 @@ from .passives import (
 from .diodes import LED, Diode
 from .connectors import (
     PinHeader,
+    FemaleHeader,
     ScrewTerminal,
     USBTypeA,
     USBMicroB,
+    USBTypeC,
+    HDMIConnector,
+    MicroSDSocket,
+    JSTConnector,
     RJ45,
     BarrelJack,
 )
 from .ics import DIP, SOIC, QFP
-from .misc import Crystal, TactileButton
+from .misc import Crystal, TactileButton, SlideSwitch, Buzzer
+from .displays import DisplayPanel
 
 __all__ = [
     # passives
@@ -29,16 +35,25 @@ __all__ = [
     "Diode",
     # connectors
     "PinHeader",
+    "FemaleHeader",
     "ScrewTerminal",
     "USBTypeA",
     "USBMicroB",
+    "USBTypeC",
+    "HDMIConnector",
+    "MicroSDSocket",
+    "JSTConnector",
     "RJ45",
     "BarrelJack",
     # ICs
     "DIP",
     "SOIC",
     "QFP",
-    # misc
+    # electromechanical
     "Crystal",
     "TactileButton",
+    "SlideSwitch",
+    "Buzzer",
+    # displays
+    "DisplayPanel",
 ]

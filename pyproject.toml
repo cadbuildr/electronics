@@ -1,6 +1,6 @@
 [project]
 name = "cadbuildr-electronics"
-version = "0.1.1"
+version = "0.2.0"
 description = "3D models of common PCB components plus a footprint-driven framework for assembling them into boards"
 readme = "README.md"
 requires-python = ">=3.10.0,<4.0.0"
@@ -8,9 +8,13 @@ authors = [
     {name = "CADbuildr Team"},
 ]
 dependencies = [
-    "cadbuildr-foundation>=0.2.12,<0.3.0",
-    "cadbuildr-stdlib>=0.1.0,<0.2.0",
+    "cadbuildr-foundation>=0.3.0,<0.4.0",
+    "cadbuildr-stdlib>=0.5.0,<0.6.0",
 ]
+
+# Library discovery (cadbuildr.foundation.library): id = import root.
+[project.entry-points."cadbuildr.libraries"]
+electronics = "cadbuildr.electronics"
 
 [dependency-groups]
 dev = [
@@ -18,13 +22,12 @@ dev = [
 ]
 
 [tool.cadbuildr.dependencies]
-cadbuildr-foundation = "^0.2.12"
+cadbuildr-foundation = "^0.3.0"
 
 [tool.hatch.build.targets.wheel]
 packages = [
     "cadbuildr",
 ]
-
 
 [build-system]
 requires = [

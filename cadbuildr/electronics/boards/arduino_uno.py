@@ -4,8 +4,8 @@ library to validate the framework end-to-end.
 Coordinates are board-centred (origin at the centre of the 68.58 x 53.34 mm
 outline) and approximate the real Uno layout closely enough to be recognisable
 in the viewer: the USB and barrel jack hang off the left edge, the ATmega DIP
-sits in the middle next to its crystal, and the four 0.1" header banks line the
-top and bottom edges.
+lies lengthwise along the lower-right (parallel to the power/analog headers),
+and the four 0.1" header banks line the top and bottom edges.
 
 The board outline is the **genuine** Arduino Uno R3 edge-cut shape — the iconic
 profile with the chamfered top-right corner and the right-edge notch where the
@@ -15,6 +15,8 @@ re-centred / flipped to our Y-up, board-centred frame.
 """
 
 from __future__ import annotations
+
+from cadbuildr.foundation.library import assembly
 
 from ..pcb import PCB
 from ..components import (
@@ -50,6 +52,11 @@ _OUTLINE = [
 ]
 
 
+@assembly(
+    category="Boards/Arduino",
+    name="Arduino Uno R3",
+    standard="Arduino Uno R3 outline (68.58 x 53.34 mm)",
+)
 class ArduinoUno(PCB):
     """An Uno-class board populated from the PCB component library."""
 
@@ -63,9 +70,10 @@ class ArduinoUno(PCB):
         self.place(USBTypeA(), ref="J-USB", x=-28.0, y=14.0, rotation=-90)
         self.place(BarrelJack(), ref="J-PWR", x=-28.0, y=-14.0, rotation=-90)
 
-        # --- the microcontroller + clock (ATmega long axis vertical, crystal
-        #     seated right beside it, as on the real board) ---
-        self.place(DIP(28), ref="U1", x=4.0, y=-2.0, rotation=90)
+        # --- the microcontroller + clock (ATmega long axis parallel to the
+        #     long board edge, lower-right above the analog header, as on the
+        #     real R3; crystal up-left of it) ---
+        self.place(DIP(28), ref="U1", x=11.5, y=-13.5, rotation=0)
         self.place(Crystal("16MHz"), ref="Y1", x=-7.0, y=7.0, rotation=0)
 
         # --- the four header banks (digital top, power+analog bottom), spans
@@ -84,7 +92,7 @@ class ArduinoUno(PCB):
         # --- power filtering (electrolytics stacked apart, clear of the barrel) ---
         self.place(ElectrolyticCapacitor("47u"), ref="C1", x=-16.0, y=-9.0)
         self.place(ElectrolyticCapacitor("47u"), ref="C2", x=-16.0, y=1.0)
-        self.place(CeramicCapacitor("100n"), ref="C3", x=-2.0, y=-12.0)
+        self.place(CeramicCapacitor("100n"), ref="C3", x=-10.5, y=-19.0)
 
         # --- mounting holes (genuine Uno R3 positions, board-centred) ---
         # Official Uno hole centres (origin bottom-left): (15.24, 50.8),

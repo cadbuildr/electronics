@@ -8,6 +8,8 @@ chamfers.
 
 from __future__ import annotations
 
+from cadbuildr.foundation.library import assembly
+
 from ..pcb import PCB
 from ..components import (
     CeramicCapacitor,
@@ -22,9 +24,9 @@ from ..components import (
 WIDTH = 21.0
 HEIGHT = 51.0
 
-_HW = WIDTH / 2.0   # 10.5
+_HW = WIDTH / 2.0  # 10.5
 _HH = HEIGHT / 2.0  # 25.5
-_CHAMFER = 1.0      # Pico has small ~1 mm corner chamfers
+_CHAMFER = 1.0  # Pico has small ~1 mm corner chamfers
 
 _OUTLINE = [
     (-_HW + _CHAMFER, -_HH),
@@ -38,6 +40,11 @@ _OUTLINE = [
 ]
 
 
+@assembly(
+    category="Boards/Raspberry Pi",
+    name="Raspberry Pi Pico",
+    standard="21 x 51 mm, 4 x M2 holes",
+)
 class RaspberryPiPico(PCB):
     """A Pico-class board populated from the PCB component library."""
 
@@ -65,6 +72,11 @@ class RaspberryPiPico(PCB):
         self.place(LED("green", diameter=3.0), ref="D1", x=-4.0, y=8.0)
         self.place(CeramicCapacitor("100n"), ref="C1", x=-4.0, y=-5.0)
         self.place(CeramicCapacitor("100n"), ref="C2", x=4.0, y=-5.0)
+
+        # --- the four 2.1 mm (M2) mounting holes: 11.4 x 47 mm rectangle ---
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                self.mounting_hole(sx * 5.7, sy * 23.5, diameter=2.1)
 
 
 __all__ = ["RaspberryPiPico"]
