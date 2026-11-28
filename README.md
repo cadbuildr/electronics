@@ -3,12 +3,17 @@
 ## Summary
 
 3D models of common PCB components (passives, LEDs, headers and sockets, USB-A/Micro-B/C,
-HDMI, microSD, JST, RJ45, ICs in DIP/SOIC/QFP/QFN/SOT/TO packages, switches, displays) plus a
-footprint-driven framework: one `place(...)` call drills the land pattern into the board and
-seats the 3D body, so holes and bodies can never drift apart. Ready boards (Arduino, Raspberry
-Pi, ESP32, Feather, display modules) expose their mounting holes as `ScrewHole` interfaces and
-their connectors as `ConnectorPort` anchors, so standoffs, stdlib screws and the generated
-enclosure tray `connect` to them. Every item is a library configurable (manifest + widgets).
+HDMI, microSD, JST PH/XH/SH/GH, FPC, DF40, RJ45, barrel jacks, ICs in DIP/SOIC/QFP/QFN/SOT/TO
+packages, RF modules, switches, displays) plus a footprint-driven framework: one `place(...)`
+call drills the land pattern into the board and seats the 3D body, so holes and bodies can never
+drift apart. Ready boards (Arduino incl. Nano ESP32, Raspberry Pi 5 / Zero 2 W / Pico W / CM4 +
+IO board, ESP32-S3 DevKitC-1, STM32 Nucleo-64, Teensy 4.1, Feather, Pololu carriers, STEMMA QT /
+Qwiic breakouts, OLED / TFT / LCD modules) take their outline, holes and connector positions
+from the vendors' mechanical drawings (cited in each module), expose their mounting holes as
+`ScrewHole` interfaces and their connectors / display windows as `ConnectorPort`s, so
+standoffs, stdlib screws and the generated enclosure tray `connect` to them. Pololu drive parts
+(micro metal gearmotors, brackets, wheels, ball casters) connect through `Shaft` / `Bore`.
+Every item is a library configurable (manifest + widgets).
 
 ## Tags
 
@@ -32,7 +37,15 @@ yellow
   Add, never rename.
 - Bad input raises a named `ElectronicsError` subclass whose message names the fix.
 - Agent/user-facing usage lives in [`SKILL.md`](SKILL.md).
-- Reference boards (`boards/`) are recognisable approximations, not pin-accurate clones.
+- Ready boards take outline, holes, connector positions / heights from the vendor's mechanical
+  drawing, cited by URL in the module docstring; anything read off a drawing rather than
+  dimensioned on it, or guessed, is listed under `Estimated:`. The population between the
+  connectors is stylised (stand-in packages), not pin-accurate.
+- Hollow parts are hollow (connector mouths, header sockets, JST housings); outlines use true
+  arcs (`outline.rounded_rect`, `CompactPolygon`), not chamfers.
+- Checks go in a `__checks__` hook (`PCB.layout_issues`: off-board parts, collisions, mid-mount
+  board thickness); never override `check()`.
+- Never commit vendor STEP / CAD files or copied drawings; cite the URL instead.
 
 ## Install / develop
 
@@ -43,6 +56,20 @@ uv sync && uv run pytest               # run the test suite
 ```
 
 ## Quick start
+
+```python
+from cadbuildr.foundation import show
+from cadbuildr.electronics import BoardInEnclosure, GearmotorWheel
+from cadbuildr.electronics.boards import RaspberryPi5, StemmaQTBreakout
+
+pi = RaspberryPi5()                    # real outline, 58 x 49 holes, edge ports
+print(sorted(pi.ports))                # port_J-ETH, port_J-HDMI0, port_J-PWR, ...
+box = BoardInEnclosure(board="RaspberryPi5", screws=False)
+assert box.check() == []               # every cutout lines up with its port
+show(GearmotorWheel("100:1", "60x8"))  # Pololu motor + bracket + wheel
+```
+
+Building your own board:
 
 ```python
 from cadbuildr.foundation import show
@@ -135,12 +162,14 @@ Rendered in the CADbuildr Prototype from [`examples/two_sided.py`](examples/two_
 | Passives | `Resistor` (E12 values), `ResistorSMD`, `CeramicCapacitor`, `ElectrolyticCapacitor` (standard cans), `ChipPackage` (0402–2512 R/C, SOD-123, SMA) |
 | Semiconductors | `LED`, `Diode` (DO-35/DO-41/DO-201AD), `SOTPackage` (SOT-23-3/5/6, SOT-223), `TOPackage` (TO-92, TO-220 with heatsink `ScrewHole`) |
 | ICs | `DIP`, `SOIC`, `QFP`, `DualInlinePackage`, `SmallOutlinePackage` (SOIC/TSSOP/MSOP/SSOP), `QuadFlatPackage`, `QFNPackage` (QFN/DFN + EP), `CatalogPart` (by MPN) |
-| Connectors | `PinHeader`, `FemaleHeader`, `ScrewTerminal`, `USBTypeA`, `USBMicroB`, `USBTypeC`, `HDMIConnector`, `MicroSDSocket`, `JSTConnector` (PH/XH/SH), `RJ45`, `BarrelJack` |
-| Electromechanical | `Crystal`, `TactileButton` (6x6 / 12x12), `SlideSwitch`, `Buzzer` |
-| Displays | `DisplayPanel` (0.96"/1.3" OLED, 1602/2004 LCD) |
+| Connectors | `PinHeader` / `FemaleHeader` (WR-PHD geometry, hollow sockets), `ScrewTerminal`, `USBTypeA` (single / dual stacked), `USBMicroB`, `USBTypeC` (top / mid mount, Type-C spec shell), `HDMIConnector`, `MicroSDSocket`, `JSTConnector` (PH / XH / SH / GH, top / side entry), `FPCConnector`, `BoardToBoardConnector` (Hirose DF40), `RJ45`, `BarrelJack` (5.5 x 2.1 / 2.5) |
+| Electromechanical | `Crystal`, `TactileButton` (6x6 / 12x12), `SlideSwitch`, `Buzzer`, `Trimmer` |
+| RF modules | `RFModule` (ESP32-S3-WROOM-1, ESP32-WROOM-32E, NORA-W106) |
+| Displays | `DisplayPanel` (0.91" / 0.96" / 1.3" OLED, 2.4" / 2.8" TFT, 1602/2004 LCD; `screen` = active area) |
 | Hardware | `Standoff` (M2/M2.5/M3, F-F / M-F) |
-| Boards | `ArduinoUno`, `ArduinoNano`, `ArduinoMega`, `RaspberryPi`, `RaspberryPiZero`, `RaspberryPiPico`, `ESP32DevKit`, `Feather` |
-| Modules | `OledModule`, `CharacterLCD` |
+| Boards | `ArduinoUno`, `ArduinoNano`, `ArduinoNanoESP32`, `ArduinoMega`, `RaspberryPi`, `RaspberryPi5`, `RaspberryPiZero`, `RaspberryPiZero2W`, `RaspberryPiPico` (Pico / Pico W, castellated), `ComputeModule4`, `CM4IOBoard`, `ESP32DevKit`, `ESP32S3DevKitC1`, `Nucleo64`, `Teensy41`, `Feather`, `FeatherWing` |
+| Modules | `OledModule`, `CharacterLCD`, `TFTModule` (2.8" ILI9341), `StepperDriverCarrier` (A4988 / DRV8825), `MotorDriverCarrier` (TB6612FNG / DRV8833), `VoltageRegulator` (S7V8F5 / D24V25F5 / D24V50F5), `StemmaQTBreakout`, `QwiicBreakout` |
+| Pololu drive | `MicroMetalGearmotor`, `GearmotorBracket`, `PololuWheel` (32x7 .. 90x10), `BallCaster` (3/8", 1/2"), `GearmotorWheel` |
 | Enclosures | `PCBEnclosure` (tray from mounts + ports), `BoardInEnclosure` |
 | Showcase | `MacroKeypad` |
 
@@ -170,7 +199,12 @@ box = BoardInEnclosure(board="ArduinoUno")   # tray bosses + USB / barrel cutout
 
 `ConnectorPort` / `PanelCutout` and `HeaderPins` / `HeaderSocket` (with their mate rules) live in
 `cadbuildr.electronics.interfaces`. Examples: [`examples/enclosure.py`](examples/enclosure.py),
-[`examples/pi_on_standoffs.py`](examples/pi_on_standoffs.py).
+[`examples/pi_on_standoffs.py`](examples/pi_on_standoffs.py),
+[`examples/robot_base.py`](examples/robot_base.py).
+
+A display module's `port_DS1` is its **active area** (kind `display-<panel>`), so a lid
+window cut to it shows exactly the pixels. Mid-mount parts (`USBTypeC("mid")`) cut their own
+board slot and `PCB.check()` flags a board of the wrong thickness.
 
 ## Library manifest
 
@@ -219,7 +253,9 @@ Checked-in reference renders (regenerate any time):
 ### Downstream
 
 - cadbuildr-projects-sesame-robot (ESP32 board)
-- cadbuildr-enclosures (planned: consumes `mount_<n>` / `port_<ref>`)
+- cadbuildr-enclosures (consumes `bottom`, `mount_<n>[_under]`, `port_<ref>`; the
+  `TactileButton` `actuator` port)
+- cadbuildr-robotics (ESP32 boards, motor drivers, Pololu drive parts)
 
 ## GitHub Pages demo (Vite + R3F)
 

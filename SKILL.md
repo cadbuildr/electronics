@@ -1,6 +1,6 @@
 ---
 name: cadbuildr-electronics
-description: PCBs on foundation anchors + interfaces — parametric components (resistors, caps, LEDs, headers/sockets, USB-A/Micro-B/C, HDMI, microSD, JST, RJ45, DIP/SOIC/QFP, SOT/QFN/TO packages from catalog data) that carry their own footprint; PCB.place(part, ref, x, y, rotation, side) drills the board and seats the body from one anchor, top or bottom side. Ready boards (Arduino Uno/Nano/Mega, Raspberry Pi/Zero/Pico, ESP32, Feather, OLED/LCD modules) expose ScrewHole mounting holes (mount_<n>) and ConnectorPort anchors (port_<ref>); standoffs, stdlib screws and a generated enclosure tray connect to them.
+description: PCBs on foundation anchors + interfaces — parametric components (resistors, caps, LEDs, headers/sockets, USB-A/Micro-B/C, HDMI, microSD, JST PH/XH/SH/GH, FPC, DF40, RJ45, barrel jacks, RF modules, DIP/SOIC/QFP, SOT/QFN/TO packages from catalog data) that carry their own footprint; PCB.place(part, ref, x, y, rotation, side) drills the board and seats the body from one anchor, top or bottom side. Ready boards from vendor drawings (Arduino Uno/Nano/Nano ESP32/Mega, Raspberry Pi 5/Zero 2 W/Pico W/CM4 + IO board, ESP32-S3 DevKitC-1, Nucleo-64, Teensy 4.1, Feather + wings, Pololu carriers, STEMMA QT/Qwiic breakouts, OLED/TFT/LCD modules) expose ScrewHole mounting holes (mount_<n>) and ConnectorPort anchors (port_<ref>, display active areas); standoffs, stdlib screws and a generated enclosure tray connect to them. Pololu gearmotors, brackets, wheels and casters connect by Shaft/Bore.
 ---
 
 # cadbuildr-electronics
@@ -9,7 +9,8 @@ Printed-circuit boards and the parts that go on them. **Never model a
 resistor, header, IC package or a dev board by hand, and never compute pad,
 hole or port positions yourself — place the part and the library does both;
 connect hardware and enclosures to the board's interfaces.** Needs
-`cadbuildr-foundation>=0.2.21` (library configurables, interfaces).
+`cadbuildr-foundation>=0.3.0` (library configurables, interfaces, `__checks__`,
+compact geometry).
 
 ```python
 from cadbuildr.foundation import show
@@ -141,11 +142,48 @@ sits above the face.
 
 ## Ready boards, modules and catalog
 
-- `from cadbuildr.electronics.boards import ArduinoUno, ArduinoNano,
-  ArduinoMega, RaspberryPi, RaspberryPiZero, RaspberryPiPico, ESP32DevKit,
-  Feather, OledModule, CharacterLCD` — each is a `PCB` subclass with real
-  outline / hole / connector positions (stylised population).
-  `Feather(mcu="RP2040")`, `OledModule("0.96")`, `CharacterLCD("1602")`.
+- `from cadbuildr.electronics.boards import ...` — each is a `PCB` subclass
+  whose outline / holes / connector positions come from the vendor drawing
+  (URL in the module docstring; guesses listed under `Estimated:`):
+  - Arduino: `ArduinoUno`, `ArduinoNano`, `ArduinoNanoESP32`, `ArduinoMega`;
+  - Raspberry Pi: `RaspberryPi`, `RaspberryPi5`, `RaspberryPiZero`,
+    `RaspberryPiZero2W`, `RaspberryPiPico(variant="Pico"|"Pico W",
+    headers=True)` (castellated: `pico.board.castellations`),
+    `ComputeModule4`, `CM4IOBoard(with_module=True)`;
+  - `ESP32DevKit`, `ESP32S3DevKitC1`, `Nucleo64`, `Teensy41(headers=True)`;
+  - Adafruit / SparkFun: `Feather(mcu=...)`, `FeatherWing("OLED 128x32" |
+    "TFT 2.4")`, `StemmaQTBreakout(sensor)`, `QwiicBreakout(sensor, size)`
+    (sensors: BME280, LSM6DSOX, VL53L1X, SHT40);
+  - Pololu: `StepperDriverCarrier("A4988" | "A4988 Black" | "DRV8825")`,
+    `MotorDriverCarrier("TB6612FNG" | "DRV8833")`,
+    `VoltageRegulator("S7V8F5" | "D24V25F5" | "D24V50F5")` — header rows on
+    the underside (pins down);
+  - displays: `OledModule("0.96" | "1.3")`, `TFTModule("2.8")`,
+    `CharacterLCD("1602" | "2004")`.
+- Port names to cut an enclosure to: `port_J-USB`, `port_J-PWR`,
+  `port_J-HDMI0`, `port_J-ETH`, `port_J-QT1`... (`sorted(board.ports)`); a
+  display's `port_DS1` is its active area (kind `display-<panel>`).
+- Connectors: `JSTConnector(series="PH"|"XH"|"SH"|"GH", positions,
+  entry="top"|"side")` (circuit range per series is checked),
+  `USBTypeC(mount="top"|"mid")` (mid mount cuts a board slot and needs a
+  1.6 mm board), `USBTypeA(levels=1|2)`, `BarrelJack(pin="2.1"|"2.5")`,
+  `FPCConnector(positions, pitch)`, `BoardToBoardConnector(100,
+  "receptacle"|"header")` (Hirose DF40, 1.5 mm stack), `RFModule(model)`.
+- A module rides on stacking connectors by setting a class-level
+  `seat_offset_z` (see `ComputeModule4`): `carrier.place(ComputeModule4(),
+  "U-CM4", x, y)`.
+- Outlines: `PCB(w, h, corner_radius=3)` or `outline=rounded_rect(w, h, r)`
+  / `(x, y, bulge)` vertices give true arcs; `pcb.castellated_row(edge,
+  count, pitch, start)` adds half holes.
+- Pololu drive parts (`cadbuildr.electronics.drive`): `MicroMetalGearmotor
+  (ratio, back_shaft)` (`shaft` / `shaft_end` / `base`), `GearmotorBracket`
+  (`mount_1` / `mount_2` M2 `ScrewHole`s), `PololuWheel(size)` (`bore`),
+  `BallCaster(ball)` (`top`, `mount_<n>`), `GearmotorWheel(ratio, wheel,
+  bracket)` assembled by joints: `asm.connect(wheel.interface("bore"),
+  motor.interface("shaft_end"))`.
+- Checks: `pcb.check()` includes `layout.off_board` (error),
+  `layout.collision` (warning) and `layout.board_thickness` (error) from
+  `PCB.__checks__`.
 - `MacroKeypad(rows, cols)` — a worked keypad board.
 - Package families (inputs are `OneOf` tables of `data/packages.json`):
   `ChipPackage("C_0603")`, `SmallOutlinePackage("TSSOP-20")`,

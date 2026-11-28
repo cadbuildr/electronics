@@ -412,7 +412,7 @@ def test_enclosure_for_each_board(board):
 
 
 @pytest.mark.parametrize(
-    "name", ["enclosure", "pi_on_standoffs", "blinky", "two_sided"]
+    "name", ["enclosure", "pi_on_standoffs", "blinky", "two_sided", "robot_base"]
 )
 def test_examples_build(name):
     import importlib.util
