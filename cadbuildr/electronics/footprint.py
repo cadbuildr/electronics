@@ -75,6 +75,9 @@ class Footprint:
     # Courtyard = keep-out bounding box (width, height) for sanity / overlap
     # checks and silkscreen. Purely informational; never drilled.
     courtyard: tuple[float, float] = (0.0, 0.0)
+    # Rectangular board cut-outs ``(cx, cy, w, h)`` in the footprint frame:
+    # the slot a mid-mount connector's body drops into. Cut through.
+    cutouts: list[tuple[float, float, float, float]] = field(default_factory=list)
 
     @property
     def is_surface_mount(self) -> bool:

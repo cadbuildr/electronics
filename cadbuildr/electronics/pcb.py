@@ -36,6 +36,7 @@ Interfaces the PCB exposes (so other assemblies ``connect`` to it):
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from typing import Any, Optional
 
@@ -134,7 +135,9 @@ class PCB(Assembly):
         color: solder-mask colour (green, blue, black, red or a hex colour).
         name: board name.
         show_pads: paint copper lands under the parts.
-        outline: optional polygon (board-centred mm vertices) replacing the rectangle.
+        outline: optional polygon (board-centred mm vertices, ``(x, y)`` or
+            ``(x, y, bulge)`` for arc edges) replacing the rectangle.
+        corner_radius: rounds the rectangle's corners with true arcs.
     """
 
     def __init__(
@@ -146,6 +149,7 @@ class PCB(Assembly):
         name: str = "PCB",
         show_pads: bool = True,
         outline: Optional[list] = None,
+        corner_radius: Num(min=0, max=20, step=0.5) = 0.0,
     ):
         super().__init__()
         self.name = StringParameter(value=str(name))
@@ -159,14 +163,17 @@ class PCB(Assembly):
             color=color,
             show_pads=show_pads,
             outline=outline,
+            corner_radius=corner_radius,
         )
         self.placements: list[Placement] = []
         self._ports: dict[str, Any] = {}
         # The board first, then a dedicated sub-assembly for components, so
         # the viewer can hide the whole population via the "components" node.
         self._components_asm = Components()
-        self.add_component(self.board)
-        self.add_component(self._components_asm)
+        # Both are fixed in the PCB frame (grounded, not free-floating
+        # coordinates): every component is then placed by a joint.
+        self.ground(self.board)
+        self.ground(self._components_asm)
         for face in ("top", "bottom"):
             self.expose(self.board.interface(face), face)
 
@@ -317,6 +324,36 @@ class PCB(Assembly):
                 self.mounting_hole(t[0], t[1], diameter)
         return self
 
+    def castellated_row(
+        self,
+        edge: str,
+        count: int,
+        pitch: float,
+        start: float,
+        drill: float = 1.0,
+        land: tuple[float, float] = (1.6, 2.0),
+    ) -> "PCB":
+        """A row of ``count`` castellated half holes on ``edge`` (``left``,
+        ``right``, ``top`` or ``bottom`` of the board rectangle), ``pitch``
+        apart, the first at coordinate ``start`` along the edge (Y for
+        left/right, X for top/bottom). Raises :class:`PlacementError` for an
+        unknown edge."""
+        hw, hh = self.width / 2.0, self.height / 2.0
+        edges = {
+            "left": (lambda t: (-hw, t), (1.0, 0.0)),
+            "right": (lambda t: (hw, t), (-1.0, 0.0)),
+            "bottom": (lambda t: (t, -hh), (0.0, 1.0)),
+            "top": (lambda t: (t, hh), (0.0, -1.0)),
+        }
+        if edge not in edges:
+            raise PlacementError(f"edge must be one of {list(edges)}, got {edge!r}")
+        at, inward = edges[edge]
+        sign = -1.0 if edge in ("left", "right") else 1.0
+        for i in range(int(count)):
+            x, y = at(start + sign * i * pitch)
+            self.board.add_castellation(x, y, drill, land, inward)
+        return self
+
     # -- interfaces ----------------------------------------------------------
 
     def port(self, ref: str) -> Any:
@@ -335,6 +372,88 @@ class PCB(Assembly):
     def ports(self) -> dict[str, Any]:
         """``{"port_<ref>": interface}`` of every placed connector."""
         return dict(self._ports)
+
+    # -- design checks ------------------------------------------------------
+
+    def courtyard_box(self, placement: Placement) -> tuple[float, float, float, float]:
+        """Axis-aligned ``(x0, x1, y0, y1)`` of a placement's courtyard on
+        the board (the rotated courtyard's bounding box)."""
+        cw, ch = placement.component.footprint().courtyard
+        t = math.radians(placement.rotation)
+        c, s = abs(math.cos(t)), abs(math.sin(t))
+        w, h = cw * c + ch * s, cw * s + ch * c
+        return (
+            placement.x - w / 2.0,
+            placement.x + w / 2.0,
+            placement.y - h / 2.0,
+            placement.y + h / 2.0,
+        )
+
+    def layout_issues(self) -> list[dict[str, Any]]:
+        """Layout problems of the placements, as check issues:
+
+        * ``layout.off_board`` (error) — a part whose centre lies outside the
+          board outline's bounding box;
+        * ``layout.collision`` (warning) — two parts on the same side whose
+          courtyards overlap by more than half of the smaller one (a real
+          collision, not two courtyards touching);
+        * ``layout.board_thickness`` (error) — a mid-mount part designed for
+          another board thickness (its body would not fit the board slot).
+        """
+        from cadbuildr.foundation.checks import issue
+
+        found: list[dict[str, Any]] = []
+        hw, hh = self.width / 2.0, self.height / 2.0
+        for p in self.placements:
+            if abs(p.x) > hw + 1e-6 or abs(p.y) > hh + 1e-6:
+                found.append(
+                    issue(
+                        "error",
+                        "layout.off_board",
+                        f"{p.ref} at ({p.x:g}, {p.y:g}) is off the "
+                        f"{self.width:g} x {self.height:g} board",
+                        components=[p.ref],
+                        fix="move it inside the board outline",
+                    )
+                )
+            need = getattr(p.component, "board_thickness", None)
+            if need is not None and abs(float(need) - float(self.thickness)) > 1e-6:
+                found.append(
+                    issue(
+                        "error",
+                        "layout.board_thickness",
+                        f"{p.ref} ({type(p.component).__name__}) is a mid-mount part "
+                        f"for a {need:g} mm board, this board is {self.thickness:g} mm",
+                        components=[p.ref],
+                        fix=f"use a {need:g} mm board or a top-mount part",
+                    )
+                )
+        boxes = [(p, self.courtyard_box(p)) for p in self.placements]
+        for i, (pa, a) in enumerate(boxes):
+            for pb, b in boxes[i + 1 :]:
+                if pa.side != pb.side:
+                    continue
+                ox = min(a[1], b[1]) - max(a[0], b[0])
+                oy = min(a[3], b[3]) - max(a[2], b[2])
+                if ox <= 0 or oy <= 0:
+                    continue
+                smaller = min((a[1] - a[0]) * (a[3] - a[2]), (b[1] - b[0]) * (b[3] - b[2]))
+                if smaller > 0 and ox * oy > 0.5 * smaller:
+                    found.append(
+                        issue(
+                            "warning",
+                            "layout.collision",
+                            f"{pa.ref} and {pb.ref} overlap ({ox:.1f} x {oy:.1f} mm)",
+                            components=[pa.ref, pb.ref],
+                            fix="move one of them",
+                        )
+                    )
+        return found
+
+    def __checks__(self) -> list[dict[str, Any]]:
+        """Library checks (foundation ``__checks__`` hook): see
+        :meth:`layout_issues`."""
+        return self.layout_issues()
 
     # -- bill of materials --------------------------------------------------
 

@@ -22,6 +22,7 @@ from typing import Any
 
 from cadbuildr.foundation import (
     Circle,
+    CompactPolygon,
     Extrusion,
     Hole,
     Line,
@@ -45,6 +46,7 @@ from .constants import (
 )
 from .errors import PlacementError
 from .footprint import Footprint
+from .outline import has_arcs, rounded_rect
 
 SIDES = ("top", "bottom")
 
@@ -100,6 +102,7 @@ class PCBBoard(Part):
         self._hex = BOARD_COLOR_CHOICES.get(color, color)
         self._outline_vertices: list[tuple[float, float]] | None = outline
         self._mount_names: list[str] = []
+        self._castellations: list[tuple[float, float, float]] = []
 
         self._build_substrate()
         self._add_face_anchors()
@@ -109,8 +112,17 @@ class PCBBoard(Part):
 
     def _build_substrate(self) -> None:
         sketch = Sketch(self.xy())
-        if self._outline_vertices:
-            pts = [Point(sketch, x, y) for x, y in self._outline_vertices]
+        verts = self._outline_vertices
+        if not verts and self.corner_radius > 0:
+            verts = rounded_rect(self.width, self.height, self.corner_radius)
+            self._outline_vertices = verts
+        if verts and has_arcs(verts):
+            # One CompactPolygon node: straight edges + true corner arcs.
+            outline = CompactPolygon.from_points(
+                sketch, [tuple(float(c) for c in v) for v in verts]
+            )
+        elif verts:
+            pts = [Point(sketch, float(v[0]), float(v[1])) for v in verts]
             lines = [
                 Line(p1=pts[i], p2=pts[(i + 1) % len(pts)]) for i in range(len(pts))
             ]
@@ -190,6 +202,58 @@ class PCBBoard(Part):
             )
         ]
 
+    def slot_operations(
+        self, anchor: Any, cx: float, cy: float, w: float, h: float
+    ) -> list[Any]:
+        """A rectangular through-slot ``w`` x ``h`` centred ``(cx, cy)`` from
+        ``anchor`` (on a face, +Z out of it): the board cut-out a mid-mount
+        connector body drops into."""
+        at = anchor.offset([cx, cy, 0.0], name="slot")
+        sketch = Sketch(anchor_plane(at))
+        rect = Rectangle.from_center_and_sides(sketch.origin, w, h)
+        return [
+            Extrusion(
+                rect, _DRILL_MARGIN, -(self.thickness + _DRILL_MARGIN), cut=True
+            )
+        ]
+
+    def add_castellation(
+        self,
+        x: float,
+        y: float,
+        drill: float = 1.0,
+        land: tuple[float, float] = (1.6, 2.0),
+        inward: tuple[float, float] = (1.0, 0.0),
+    ) -> "PCBBoard":
+        """A castellated (half) hole on the board edge at ``(x, y)``: the
+        plated hole is drilled through the edge (leaving a half-round notch)
+        and a copper land of ``land`` (along the edge, inward) is painted on
+        the top face, running ``inward`` (unit vector into the board)."""
+        ix, iy = inward
+        lw, ll = land
+        top = self.anchor("top")
+        if self.show_pads:
+            at = top.offset(
+                [x + ix * ll / 2.0, y + iy * ll / 2.0, 0.0], name="castellation_land"
+            )
+            sketch = Sketch(anchor_plane(at))
+            w, h = (ll, lw) if abs(ix) > abs(iy) else (lw, ll)
+            self.add_operation(
+                Extrusion(
+                    Rectangle.from_center_and_sides(sketch.origin, w, h),
+                    DEFAULT_COPPER_THICKNESS,
+                )
+            )
+        at = top.offset([x, y, 0.0], name="castellation")
+        self.add_operations(self.drill_operations(at, drill))
+        self._castellations.append((x, y, drill))
+        return self
+
+    @property
+    def castellations(self) -> list[tuple[float, float, float]]:
+        """``(x, y, drill)`` of every castellated edge hole."""
+        return list(self._castellations)
+
     def drill(self, x: float, y: float, diameter: float) -> "PCBBoard":
         """Cut a single round hole clean through the board at ``(x, y)``."""
         at = self.anchor("top").offset([x, y, 0.0], name="drill")
@@ -221,15 +285,13 @@ class PCBBoard(Part):
         for pad, at in pad_anchors:
             if pad.is_through_hole:
                 ops.extend(self.drill_operations(at, pad.drill))
+        for cx, cy, w, h in footprint.cutouts:
+            ops.extend(self.slot_operations(anchor, cx, cy, w, h))
         return ops
 
 
 class RoundedPCBBoard(PCBBoard):
-    """Convenience board with a default 3 mm corner radius for nicer outlines.
-
-    (Corner rounding is approximated by the base rectangle for now; the radius
-    is recorded for downstream silkscreen / outline tooling.)
-    """
+    """Convenience board with a default 3 mm corner radius (true arcs)."""
 
     def __init__(self, width: float, height: float, **kwargs):
         kwargs.setdefault("corner_radius", 3.0)
