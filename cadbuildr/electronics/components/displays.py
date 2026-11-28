@@ -21,14 +21,18 @@ from ..footprint import ElectronicComponent, Footprint
 @part(
     category="Displays",
     name="Display panel",
-    standard='0.96" / 1.3" OLED, 16x2 / 20x4 character LCD',
+    standard='0.91" / 0.96" / 1.3" OLED, 2.4" / 2.8" TFT, 16x2 / 20x4 LCD',
 )
 class DisplayPanel(ElectronicComponent):
     """A flat display panel (glass on a bezel) seated on its carrier board.
 
     Args:
-        size: the panel: ``oled_0.96`` (SSD1306 128x64), ``oled_1.3``
-            (SH1106), ``lcd_1602`` or ``lcd_2004`` (HD44780 character LCDs).
+        size: the panel: ``oled_0.91`` (SSD1306 128x32), ``oled_0.96``
+            (SSD1306 128x64), ``oled_1.3`` (SH1106), ``tft_2.4`` / ``tft_2.8``
+            (ILI9341 240x320), ``lcd_1602`` or ``lcd_2004`` (HD44780).
+
+    The ``screen`` port is sized to the real **active area** (the window
+    an enclosure cuts), centred ``dy`` from the glass centre.
     """
 
     PANELS: ClassVar[dict] = {
@@ -52,6 +56,42 @@ class DisplayPanel(ElectronicComponent):
             dy=-1.0,
             bezel="#101010",
             glass="#1a1a2e",
+        ),
+        # 0.91" 128x32 SSD1306 COG panel (Adafruit #4440 tech details:
+        # module 46.30 x 11.50 x 1.45 incl. the FPC tail; glass Estimated)
+        "oled_0.91": dict(
+            w=30.0,
+            h=11.5,
+            t=1.45,
+            aw=22.38,
+            ah=5.58,
+            dy=0.0,
+            bezel="#101010",
+            glass="#1a1a2e",
+        ),
+        # 2.4" 240x320 ILI9341 TFT: active area 36.72 x 48.96 (ILI9341
+        # panel spec); glass outline Estimated
+        "tft_2.4": dict(
+            w=42.72,
+            h=60.26,
+            t=2.3,
+            aw=36.72,
+            ah=48.96,
+            dy=1.5,
+            bezel="#181818",
+            glass="#101820",
+        ),
+        # 2.8" 240x320 ILI9341 TFT: active area 43.2 x 57.6 (lcdwiki
+        # MSP2807); glass outline Estimated
+        "tft_2.8": dict(
+            w=50.0,
+            h=69.2,
+            t=2.5,
+            aw=43.2,
+            ah=57.6,
+            dy=2.0,
+            bezel="#181818",
+            glass="#101820",
         ),
         "lcd_1602": dict(
             w=71.2,

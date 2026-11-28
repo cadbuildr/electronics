@@ -23,6 +23,7 @@ from .connectors import (
 from .ics import DIP, SOIC, QFP
 from .misc import Crystal, TactileButton, SlideSwitch, Buzzer
 from .displays import DisplayPanel
+from .modules import BoardToBoardConnector, FPCConnector, RFModule, Trimmer
 
 __all__ = [
     # passives
@@ -56,4 +57,9 @@ __all__ = [
     "Buzzer",
     # displays
     "DisplayPanel",
+    # on-board modules / fine-pitch connectors
+    "RFModule",
+    "FPCConnector",
+    "BoardToBoardConnector",
+    "Trimmer",
 ]

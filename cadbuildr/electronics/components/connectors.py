@@ -264,23 +264,50 @@ class ScrewTerminal(ElectronicComponent):
 
 
 @part(
-    category="Connectors/USB", name="USB Type-A receptacle", standard="USB 2.0 Type-A"
+    category="Connectors/USB",
+    name="USB Type-A receptacle",
+    standard="USB 2.0 / 3.0 Type-A, single or dual stacked",
+    configurations={"Single": dict(levels=1), "Dual stacked": dict(levels=2)},
 )
 class USBTypeA(ElectronicComponent):
-    """Through-hole USB Type-A host receptacle (the metal box); mouth at local -Y."""
+    """Through-hole USB Type-A host receptacle (the metal box); mouth at
+    local -Y. ``levels=2`` is the dual-stacked jack of the Raspberry Pi /
+    CM4 IO board.
 
-    def __init__(self):
+    The mouth is open: a 12.0 x 4.5 mm opening (USB 2.0 spec Type-A
+    receptacle, https://www.usb.org/document-library/usb-20-specification)
+    goes 10 mm into each level, with the contact tongue in its upper half.
+
+    Estimated: shell 14.5 x 13.0 mm, 6.5 mm per single level, 15.6 mm for a
+    dual stack (e.g. Amphenol 87520 / Pi 4 stacks), tongue 9.0 x 1.8 mm.
+
+    Args:
+        levels: 1 (single) or 2 (dual stacked).
+    """
+
+    LEVEL_H: ClassVar[dict] = {1: 6.5, 2: 15.6}
+
+    def __init__(self, levels: OneOf[[1, 2]] = 1):
         super().__init__()
-        # Metal shell.
-        add_box(self, 14.5, 13.0, 6.5, z0=0.0)
+        levels = int(levels)
+        if levels not in self.LEVEL_H:
+            raise FootprintError(f"USBTypeA levels must be 1 or 2, got {levels}")
+        self.levels = levels
+        height = self.LEVEL_H[levels]
+        add_box(self, 14.5, 13.0, height, z0=0.0)
+        y_front = -6.5
+        pitch = height / levels
+        for i in range(levels):
+            cz = pitch * i + pitch / 2.0
+            add_box_y(self, 12.0, 4.5, y_front - 0.01, y_front + 10.0, cz=cz, cut=True)
+            add_box_y(self, 9.0, 1.8, y_front + 1.5, y_front + 10.01, cz=cz + 0.9)
         self.paint(COLORS.metal_shell)
-        # Dark plastic insert visible at the mouth.
-        add_box(self, 11.5, 2.0, 4.0, cy=-5.0, z0=1.2)
-        self.paint(COLORS.plastic_black)
 
-        # 4 signal pins in a row + 2 board-lock through-holes.
+        # 4 signal pins per level in a row + 2 board-lock through-holes.
         self._pads = [
-            Pad(-3.5 + i * 2.0, 4.0, drill=0.9, pad_diameter=1.6, name=str(i + 1))
+            Pad(-3.5 + i * 2.0, 4.0 + 2.0 * lv, drill=0.9, pad_diameter=1.6,
+                name=str(lv * 4 + i + 1))
+            for lv in range(levels)
             for i in range(4)
         ]
         self._pads += [
@@ -288,13 +315,18 @@ class USBTypeA(ElectronicComponent):
             Pad(6.5, 4.5, drill=2.3, pad_diameter=3.0, name="SH2"),
         ]
         for pad in self._pads:
-            add_cylinder_z(self, 0.35, 6.0, cx=pad.x, cy=pad.y, z0=-3.0)
-        self.paint(COLORS.tin)
-        self.add_port("usb-a", 14.5, 6.5, (0.0, -6.5, 3.25), (0.0, -1.0, 0.0))
+            add_cylinder_z(self, 0.35, 3.0, cx=pad.x, cy=pad.y, z0=-3.0)
+        self.paint(COLORS.metal_shell)
+        kind = "usb-a" if levels == 1 else "usb-a-x2"
+        self.add_port(kind, 14.5, height, (0.0, y_front, height / 2.0), (0.0, -1.0, 0.0))
         self.add_seat()
 
     def footprint(self) -> Footprint:
-        return Footprint(name="USB_A_TH", pads=self._pads, courtyard=(15.0, 14.0))
+        return Footprint(
+            name="USB_A_TH" if self.levels == 1 else "USB_A_TH_STACKED",
+            pads=self._pads,
+            courtyard=(15.0, 14.0),
+        )
 
 
 @part(
