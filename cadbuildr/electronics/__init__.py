@@ -12,9 +12,13 @@ plus a footprint-driven framework for assembling them into boards.
   library's standoffs ``connect`` to them.
 * **Catalog** — data-driven package families (``packages.py``: SOIC, QFN, SOT,
   TO-220... as ``OneOf`` tables read from ``data/packages.json``) and parts by MPN.
-* **Ready boards, modules, enclosures** — Arduino / Raspberry Pi / ESP32 /
-  Feather boards, OLED / LCD modules, and an enclosure tray generated from a
-  board's mounting holes and connector ports.
+* **Ready boards, modules, enclosures** — Arduino / Raspberry Pi (5, Zero 2 W,
+  Pico, CM4 + IO board) / ESP32 / STM32 Nucleo / Teensy / Feather boards,
+  Pololu carriers, STEMMA QT / Qwiic breakouts, OLED / TFT / LCD modules,
+  and an enclosure tray generated from a board's mounting holes and
+  connector ports.
+* **Drive parts** — Pololu micro metal gearmotors, brackets, wheels and
+  ball casters, connected through ``Shaft`` / ``Bore`` interfaces.
 
 Every configurable is declared with ``cadbuildr.foundation.library``
 (``python -m cadbuildr.foundation.library manifest cadbuildr.electronics``).
@@ -91,8 +95,20 @@ from .components import (  # noqa: E402
     SlideSwitch,
     Buzzer,
     DisplayPanel,
+    RFModule,
+    FPCConnector,
+    BoardToBoardConnector,
+    Trimmer,
 )
 from .hardware import Standoff  # noqa: E402
+from .outline import rounded_rect  # noqa: E402
+from .drive import (  # noqa: E402
+    BallCaster,
+    GearmotorBracket,
+    GearmotorWheel,
+    MicroMetalGearmotor,
+    PololuWheel,
+)
 
 # Scale layer: data-driven catalog (parts → packages → family generators) and
 # the parametric generators behind it. Lets the library grow to catalogue size
@@ -185,7 +201,18 @@ __all__ = [
     "SlideSwitch",
     "Buzzer",
     "DisplayPanel",
+    "RFModule",
+    "FPCConnector",
+    "BoardToBoardConnector",
+    "Trimmer",
     "Standoff",
+    "rounded_rect",
+    # Pololu drive parts
+    "MicroMetalGearmotor",
+    "GearmotorBracket",
+    "PololuWheel",
+    "BallCaster",
+    "GearmotorWheel",
     # scale layer
     "GeneratedComponent",
     "PackageFamily",
