@@ -26,22 +26,13 @@ from ..components import (
     QFP,
     USBMicroB,
 )
+from ..outline import rounded_rect
 from ..pcb import PCB
 
 WIDTH = 65.0
 HEIGHT = 30.0
 _HW, _HH, _C = WIDTH / 2.0, HEIGHT / 2.0, 3.0
-
-_OUTLINE = [
-    (-_HW + _C, -_HH),
-    (_HW - _C, -_HH),
-    (_HW, -_HH + _C),
-    (_HW, _HH - _C),
-    (_HW - _C, _HH),
-    (-_HW + _C, _HH),
-    (-_HW, _HH - _C),
-    (-_HW, -_HH + _C),
-]
+_OUTLINE = rounded_rect(WIDTH, HEIGHT, _C)
 
 
 @assembly(
