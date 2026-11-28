@@ -202,6 +202,15 @@ def _boards() -> dict[str, Any]:
         "ESP32DevKit": boards.ESP32DevKit,
         "Feather": boards.Feather,
         "MacroKeypad": MacroKeypad,
+        "RaspberryPi5": boards.RaspberryPi5,
+        "RaspberryPiZero2W": boards.RaspberryPiZero2W,
+        "CM4IOBoard": boards.CM4IOBoard,
+        "ESP32S3DevKitC1": boards.ESP32S3DevKitC1,
+        "ArduinoNanoESP32": boards.ArduinoNanoESP32,
+        "Nucleo64": boards.Nucleo64,
+        "Teensy41": boards.Teensy41,
+        "StemmaQTBreakout": boards.StemmaQTBreakout,
+        "QwiicBreakout": boards.QwiicBreakout,
     }
 
 

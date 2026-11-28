@@ -396,7 +396,8 @@ class PCB(Assembly):
           board outline's bounding box;
         * ``layout.collision`` (warning) — two parts on the same side whose
           courtyards overlap by more than half of the smaller one (a real
-          collision, not two courtyards touching);
+          collision, not two courtyards touching; a part raised on stacking
+          connectors, ``seat_offset_z > 0``, clears what is under it);
         * ``layout.board_thickness`` (error) — a mid-mount part designed for
           another board thickness (its body would not fit the board slot).
         """
@@ -432,6 +433,12 @@ class PCB(Assembly):
         for i, (pa, a) in enumerate(boxes):
             for pb, b in boxes[i + 1 :]:
                 if pa.side != pb.side:
+                    continue
+                # a module riding on stacking connectors clears what is under it
+                if any(
+                    float(getattr(q.component, "seat_offset_z", 0.0) or 0.0) > 0.0
+                    for q in (pa, pb)
+                ):
                     continue
                 ox = min(a[1], b[1]) - max(a[0], b[0])
                 oy = min(a[3], b[3]) - max(a[2], b[2])

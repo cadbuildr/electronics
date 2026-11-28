@@ -1,9 +1,13 @@
 """A stylised Adafruit Feather, assembled from the component library.
 
-The Feather form factor: 50.8 x 22.86 mm, a 16-pin and a 12-pin 0.1" row
-along the long edges, USB on the left end next to the LiPo JST-PH, four
-2.5 mm holes on a 45.72 x 17.78 mm rectangle. The MCU varies by board
-(32u4, M0, M4, ESP32-S3, RP2040); ``mcu`` picks the package.
+The Feather form factor (Adafruit "Feather Specification",
+https://learn.adafruit.com/adafruit-feather/feather-specification):
+50.8 x 22.86 mm, a 16-pin and a 12-pin 0.1" row 0.8" apart along the long
+edges, USB on the left end next to the LiPo JST-PH, four 2.5 mm holes on a
+45.72 x 17.78 mm rectangle (0.1" in from the corners). The MCU varies by
+board (32u4, M0, M4, ESP32-S3, RP2040); ``mcu`` picks the package.
+
+Estimated: the 2.54 mm corner radius (arcs) and the population positions.
 """
 
 from __future__ import annotations
@@ -54,7 +58,9 @@ class Feather(PCB):
                 f"Unknown Feather variant {mcu!r}; pick {list(self.VARIANTS)}"
             )
         v = self.VARIANTS[mcu]
-        super().__init__(WIDTH, HEIGHT, color="black", name=f"Feather {mcu}")
+        super().__init__(
+            WIDTH, HEIGHT, color="black", name=f"Feather {mcu}", corner_radius=2.54
+        )
         self.mcu = mcu
 
         # --- USB on the left end (mouth out of -X) + LiPo JST-PH beside it ---

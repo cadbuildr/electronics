@@ -100,4 +100,42 @@ class CharacterLCD(PCB):
                 self.mounting_hole(sx * s["hx"] / 2.0, sy * s["hy"] / 2.0, diameter=3.2)
 
 
-__all__ = ["OledModule", "CharacterLCD"]
+@assembly(
+    category="Modules/Displays",
+    name="TFT display module (SPI)",
+    standard='2.8" ILI9341 240x320 SPI module, 86 x 50 mm (MSP2807)',
+)
+class TFTModule(PCB):
+    """The common red 2.8" ILI9341 SPI TFT module (lcdwiki MSP2807,
+    http://www.lcdwiki.com/2.8inch_SPI_Module_ILI9341_SKU:MSP2807): 86 x 50
+    mm PCB, 43.2 x 57.6 mm active area (landscape here: 57.6 mm along X),
+    a 14-pin 0.1" header on the left short edge (pins down).
+
+    ``port_DS1`` is the active-area window (``ConnectorPort`` kind
+    ``display-tft_2.8``; its 43.2 mm width runs along the board Y).
+
+    Estimated: panel glass outline and its 4 mm offset to the right, the
+    four 3.0 mm corner holes 3 mm in from the edges.
+
+    Args:
+        size: panel diagonal (``2.8``).
+    """
+
+    SIZES: ClassVar[dict] = {"2.8": dict(w=86.0, h=50.0, panel="tft_2.8", hole=3.0)}
+
+    def __init__(self, size: OneOf[SIZES] = "2.8"):
+        if size not in self.SIZES:
+            raise ElectronicsError(f"Unknown TFT size {size!r}; pick {list(self.SIZES)}")
+        s = self.SIZES[size]
+        super().__init__(s["w"], s["h"], color="red", name=f"TFT {size}")
+        self.size = size
+        hw, hh = s["w"] / 2.0, s["h"] / 2.0
+        self.place(DisplayPanel(s["panel"]), ref="DS1", x=4.0, y=0.0, rotation=90)
+        self.place(PinHeader(positions=14), ref="J1", x=-hw + 2.54, y=0.0, rotation=90,
+                   side="bottom")
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                self.mounting_hole(sx * (hw - 3.0), sy * (hh - 3.0), diameter=s["hole"] + 0.2)
+
+
+__all__ = ["OledModule", "CharacterLCD", "TFTModule"]
