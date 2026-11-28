@@ -15,6 +15,7 @@ import json
 from pathlib import Path
 from typing import Iterable, Optional
 
+from ..errors import UnknownPackage, UnknownPart
 from ..families import GeneratedComponent
 from .digikey import PackageKey, parse_package_case
 from .package import Package
@@ -77,7 +78,9 @@ class Catalog:
         try:
             return self.packages[code]
         except KeyError:
-            raise KeyError(f"Unknown package {code!r}") from None
+            raise UnknownPackage(
+                f"Unknown package {code!r}; known: {', '.join(sorted(self.packages))}"
+            ) from None
 
     def build_package(self, code: str) -> GeneratedComponent:
         return self.package(code).build()
@@ -85,22 +88,39 @@ class Catalog:
     def build_part(self, mpn: str) -> GeneratedComponent:
         """Resolve a part -> its package -> a 3D component, applying any
         cosmetic colour attribute."""
-        part = self.parts[mpn]
+        part = self.parts.get(mpn)
+        if part is None:
+            raise UnknownPart(
+                f"Unknown part {mpn!r}; add a row to data/parts.csv or use "
+                "build_package(<code>) / a package configurable"
+            )
         comp = self.package(part.package).build()
+        comp.mpn = part.mpn
+        comp.value = str(part.attrs.get("value", ""))
         color = part.color()
         if color:
             comp.paint(color)
         return comp
 
+    def packages_of(self, family: str) -> dict[str, Package]:
+        """``{code: Package}`` of one family, in data order."""
+        return {c: p for c, p in self.packages.items() if p.family == family}
+
     # -- distributor mapping ------------------------------------------------
 
     def resolve_package_case(
-        self, package_case: str, *, mounting: str = "", supplier_device_package: str = ""
+        self,
+        package_case: str,
+        *,
+        mounting: str = "",
+        supplier_device_package: str = "",
     ) -> Optional[Package]:
         """Map a Digi-Key ``Package / Case`` string onto a catalogue package,
         by parsing it to a :class:`PackageKey` and matching family + size."""
         key = parse_package_case(
-            package_case, mounting=mounting, supplier_device_package=supplier_device_package
+            package_case,
+            mounting=mounting,
+            supplier_device_package=supplier_device_package,
         )
         if key is None:
             return None
@@ -112,7 +132,11 @@ class Catalog:
             if pkg.family != key.family:
                 continue
             # size match: metric chip code, or a name substring
-            if key.size and key.size not in (pkg.dims.get("size", ""), pkg.code, pkg.jedec):
+            if key.size and key.size not in (
+                pkg.dims.get("size", ""),
+                pkg.code,
+                pkg.jedec,
+            ):
                 if key.size.upper() not in pkg.code.upper():
                     continue
             if key.pins is not None and pkg.dims.get("pins") not in (None, key.pins):

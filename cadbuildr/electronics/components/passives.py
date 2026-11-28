@@ -2,29 +2,56 @@
 
 from __future__ import annotations
 
-from typing import ClassVar
+from typing import ClassVar, Optional
 
-from ..constants import COLORS, PITCH_100
+from cadbuildr.foundation.library import Color, Num, OneOf, part
+
+from ..constants import (
+    CAPACITOR_VALUES,
+    COLORS,
+    ELECTROLYTIC_CANS,
+    ELECTROLYTIC_VALUES,
+    PITCH_100,
+    RESISTOR_VALUES,
+)
 from .._solids import add_box, add_cylinder_z, add_cylinder_x, add_lead_z
+from ..errors import FootprintError
 from ..footprint import ElectronicComponent, Footprint, Pad, two_pad
 
 
+@part(
+    category="Passives/Resistors",
+    name="Axial resistor",
+    standard="IEC 60062 (E12 values)",
+    configurations={
+        '1/4 W (0.4" pitch)': dict(lead_spacing=10.16),
+        '1/2 W (0.5" pitch)': dict(lead_spacing=12.7, body_length=9.0, body_radius=1.6),
+    },
+)
 class Resistor(ElectronicComponent):
     """Axial through-hole resistor (the classic banded cylinder on two legs).
 
-    ``lead_spacing`` is the hole-to-hole pitch (0.4" by default for a 1/4 W
-    part). ``resistance`` is carried for the BOM / silkscreen only.
+    Args:
+        resistance: value, for the BOM / silkscreen only (never changes geometry).
+        lead_spacing: hole-to-hole pitch (0.4" for a 1/4 W part).
+        body_length: body length (clamped to leave 1 mm of lead each side).
+        body_radius: body radius.
+        color: body colour.
     """
 
     def __init__(
         self,
-        resistance: str = "1k",
-        lead_spacing: float = 0.4 * 25.4,
-        body_length: float = 6.3,
-        body_radius: float = 1.15,
-        color: str = COLORS.resistor_beige,
+        resistance: OneOf[RESISTOR_VALUES] = "1k",
+        lead_spacing: Num(min=5.08, max=25.4, step=2.54) = 0.4 * 25.4,
+        body_length: Num(min=2.0, max=20.0, step=0.1) = 6.3,
+        body_radius: Num(min=0.5, max=4.0, step=0.05) = 1.15,
+        color: Color = COLORS.resistor_beige,
     ):
         super().__init__()
+        if lead_spacing <= 2.0:
+            raise FootprintError(
+                f"Resistor lead_spacing {lead_spacing} mm leaves no room for the body; use >= 5.08"
+            )
         self.resistance = resistance
         self.lead_spacing = lead_spacing
         self.body_length = min(body_length, lead_spacing - 2.0)
@@ -38,6 +65,7 @@ class Resistor(ElectronicComponent):
         # Two leads dropping into the board at the hole positions.
         for sx in (-1, 1):
             add_lead_z(self, sx * lead_spacing / 2.0, 0.0, radius=0.25, depth=3.0)
+        self.add_seat()
 
     def footprint(self) -> Footprint:
         return Footprint(
@@ -47,21 +75,35 @@ class Resistor(ElectronicComponent):
         )
 
 
+@part(
+    category="Passives/Resistors", name="SMD chip resistor", standard="EIA chip sizes"
+)
 class ResistorSMD(ElectronicComponent):
     """Surface-mount chip resistor (0805 by default). No board holes — the
-    footprint is pure copper land, demonstrating the SMD path."""
+    footprint is pure copper land.
+
+    Args:
+        resistance: value, for the BOM / silkscreen only.
+        size: imperial chip code.
+    """
 
     SIZES: ClassVar[dict[str, tuple]] = {
         # imperial code: (length, width, height, pad pitch, pad size)
+        "0402": (1.0, 0.5, 0.35, 1.0, 0.55),
         "0603": (1.6, 0.8, 0.45, 1.5, 0.8),
         "0805": (2.0, 1.25, 0.5, 1.9, 1.0),
         "1206": (3.2, 1.6, 0.55, 3.0, 1.2),
+        "2512": (6.35, 3.2, 0.55, 6.0, 1.8),
     }
 
-    def __init__(self, resistance: str = "10k", size: str = "0805"):
+    def __init__(
+        self,
+        resistance: OneOf[RESISTOR_VALUES] = "10k",
+        size: OneOf[SIZES] = "0805",
+    ):
         super().__init__()
         if size not in self.SIZES:
-            raise ValueError(f"Unknown chip size {size!r}; pick {list(self.SIZES)}")
+            raise FootprintError(f"Unknown chip size {size!r}; pick {list(self.SIZES)}")
         self.resistance = resistance
         self.size = size
         length, width, height, self._pitch, self._pad = self.SIZES[size]
@@ -73,6 +115,7 @@ class ResistorSMD(ElectronicComponent):
         for sx in (-1, 1):
             add_box(self, length * 0.18, width, height, cx=sx * length * 0.41, z0=0.0)
         self.paint(COLORS.ic_black)
+        self.add_seat()
 
     def footprint(self) -> Footprint:
         return Footprint(
@@ -85,18 +128,29 @@ class ResistorSMD(ElectronicComponent):
         )
 
 
+@part(category="Passives/Capacitors", name="Ceramic capacitor (radial)")
 class CeramicCapacitor(ElectronicComponent):
-    """Radial ceramic disc / MLCC capacitor on two legs."""
+    """Radial ceramic disc / MLCC capacitor on two legs.
 
-    def __init__(self, value: str = "100n", lead_spacing: float = PITCH_100):
+    Args:
+        value: capacitance, for the BOM only.
+        lead_spacing: hole-to-hole pitch (0.1" or 0.2").
+    """
+
+    def __init__(
+        self,
+        value: OneOf[CAPACITOR_VALUES] = "100n",
+        lead_spacing: Num(min=2.54, max=7.62, step=2.54) = PITCH_100,
+    ):
         super().__init__()
         self.value = value
         self.lead_spacing = lead_spacing
         z0 = 2.0
-        add_box(self, 4.0, 1.6, 4.5, z0=z0)
+        add_box(self, max(4.0, lead_spacing + 1.2), 1.6, 4.5, z0=z0)
         self.paint(COLORS.ceramic_tan)
         for sx in (-1, 1):
             add_lead_z(self, sx * lead_spacing / 2.0, 0.0, radius=0.22, depth=3.0)
+        self.add_seat()
 
     def footprint(self) -> Footprint:
         return Footprint(
@@ -106,22 +160,49 @@ class CeramicCapacitor(ElectronicComponent):
         )
 
 
+@part(category="Passives/Capacitors", name="Electrolytic capacitor (radial)")
 class ElectrolyticCapacitor(ElectronicComponent):
-    """Radial aluminium electrolytic capacitor (the cylindrical can)."""
+    """Radial aluminium electrolytic capacitor (the cylindrical can).
+
+    Args:
+        value: capacitance, for the BOM only.
+        diameter: can diameter (ignored when ``can`` is given).
+        height: can height above the board (ignored when ``can`` is given).
+        lead_spacing: hole-to-hole pitch (ignored when ``can`` is given).
+        color: sleeve colour.
+        can: a standard can size ("6.3x11"...) that sets diameter, height and
+            lead spacing at once.
+    """
+
+    CANS: ClassVar[dict] = ELECTROLYTIC_CANS
 
     def __init__(
         self,
-        value: str = "100u",
-        diameter: float = 6.3,
-        height: float = 11.0,
-        lead_spacing: float = 2.5,
-        color: str = COLORS.plastic_blue,
+        value: OneOf[ELECTROLYTIC_VALUES] = "100u",
+        diameter: Num(min=3.0, max=35.0, step=0.1) = 6.3,
+        height: Num(min=3.0, max=60.0, step=0.5) = 11.0,
+        lead_spacing: Num(min=1.5, max=10.0, step=0.5) = 2.5,
+        color: Color = COLORS.plastic_blue,
+        can: Optional[OneOf[CANS]] = None,
     ):
         super().__init__()
+        if can is not None:
+            if can not in self.CANS:
+                raise FootprintError(
+                    f"Unknown can size {can!r}; pick {list(self.CANS)}"
+                )
+            spec = self.CANS[can]
+            diameter, height = spec["diameter"], spec["height"]
+            lead_spacing = spec["lead_spacing"]
+        if lead_spacing >= diameter:
+            raise FootprintError(
+                f"lead_spacing {lead_spacing} mm does not fit under a {diameter} mm can"
+            )
         self.value = value
         self.diameter = diameter
         self.height = height
         self.lead_spacing = lead_spacing
+        self.can = can
         base_z = 0.8
         # Crimped base disc (darker) then the can; final paint() wins for the
         # whole Part, so paint the can colour last.
@@ -130,6 +211,7 @@ class ElectrolyticCapacitor(ElectronicComponent):
         self.paint(color)
         for sx in (-1, 1):
             add_lead_z(self, sx * lead_spacing / 2.0, 0.0, radius=0.3, depth=3.0)
+        self.add_seat()
 
     def footprint(self) -> Footprint:
         return Footprint(

@@ -2,12 +2,18 @@
 
 ## Summary
 
-3D models of common printed-circuit-board components (resistors, capacitors,
-LEDs, pin headers, USB / Ethernet connectors, ICs, crystals, …) plus a small,
-reusable framework for placing them onto boards. The framework's headline
-feature is a **footprint dual-action**: a single `place(...)` call both drills
-the component's land pattern into the board *and* seats its 3D body in the
-assembly, so the two can never drift apart.
+3D models of common PCB components (passives, LEDs, headers and sockets, USB-A/Micro-B/C,
+HDMI, microSD, JST PH/XH/SH/GH, FPC, DF40, RJ45, barrel jacks, ICs in DIP/SOIC/QFP/QFN/SOT/TO
+packages, RF modules, switches, displays) plus a footprint-driven framework: one `place(...)`
+call drills the land pattern into the board and seats the 3D body, so holes and bodies can never
+drift apart. Ready boards (Arduino incl. Nano ESP32, Raspberry Pi 5 / Zero 2 W / Pico W / CM4 +
+IO board, ESP32-S3 DevKitC-1, STM32 Nucleo-64, Teensy 4.1, Feather, Pololu carriers, STEMMA QT /
+Qwiic breakouts, OLED / TFT / LCD modules) take their outline, holes and connector positions
+from the vendors' mechanical drawings (cited in each module), expose their mounting holes as
+`ScrewHole` interfaces and their connectors / display windows as `ConnectorPort`s, so
+standoffs, stdlib screws and the generated enclosure tray `connect` to them. Pololu drive parts
+(micro metal gearmotors, brackets, wheels, ball casters) connect through `Shaft` / `Bore`.
+Every item is a library configurable (manifest + widgets).
 
 ## Tags
 
@@ -19,14 +25,27 @@ yellow
 
 ## Guidelines
 
-- A component owns its footprint. Define the pads **once** (in `footprint()`),
-  never separately on the board.
-- All dimensions are millimetres; through-hole pads use `drill > 0`, SMD lands
-  use `drill == 0`. The board is the only thing that drills holes.
-- Keep component bodies built from the proven `Sketch` + `Extrusion` primitives
-  (see `_solids.py`) so DAG generation stays kernel-agnostic and testable.
-- Reference boards (`boards/`) are stylised approximations for visual
-  validation — recognisable, not pin-accurate clones.
+- A component owns its footprint: define pads once in `footprint()`, never on the board.
+- Dimensions are millimetres; through-hole pads use `drill > 0`, SMD lands `drill == 0`.
+- The board is the only thing that drills holes (via `PCB.place` / `mounting_hole`).
+- Build bodies from `Sketch` + `Extrusion` helpers in `_solids.py` to keep DAGs kernel-agnostic.
+- Place with anchors and joints (`place_<ref>` on the board, `seat` on the part); never hand-build transforms.
+- Every public part / board / module is a `@part` / `@assembly` with typed inputs (`OneOf` tables
+  from `constants.py` or `data/packages.json`, `Num` with bounds) and a docstring `Args:` section.
+- Interface names are a contract other libraries build on (enclosures, robotics): `mount_<n>` /
+  `mount_<n>_under` (`ScrewHole`), `top` / `bottom` (`PlaneFace`), `port_<ref>` (`ConnectorPort`).
+  Add, never rename.
+- Bad input raises a named `ElectronicsError` subclass whose message names the fix.
+- Agent/user-facing usage lives in [`SKILL.md`](SKILL.md).
+- Ready boards take outline, holes, connector positions / heights from the vendor's mechanical
+  drawing, cited by URL in the module docstring; anything read off a drawing rather than
+  dimensioned on it, or guessed, is listed under `Estimated:`. The population between the
+  connectors is stylised (stand-in packages), not pin-accurate.
+- Hollow parts are hollow (connector mouths, header sockets, JST housings); outlines use true
+  arcs (`outline.rounded_rect`, `CompactPolygon`), not chamfers.
+- Checks go in a `__checks__` hook (`PCB.layout_issues`: off-board parts, collisions, mid-mount
+  board thickness); never override `check()`.
+- Never commit vendor STEP / CAD files or copied drawings; cite the URL instead.
 
 ## Install / develop
 
@@ -37,6 +56,20 @@ uv sync && uv run pytest               # run the test suite
 ```
 
 ## Quick start
+
+```python
+from cadbuildr.foundation import show
+from cadbuildr.electronics import BoardInEnclosure, GearmotorWheel
+from cadbuildr.electronics.boards import RaspberryPi5, StemmaQTBreakout
+
+pi = RaspberryPi5()                    # real outline, 58 x 49 holes, edge ports
+print(sorted(pi.ports))                # port_J-ETH, port_J-HDMI0, port_J-PWR, ...
+box = BoardInEnclosure(board="RaspberryPi5", screws=False)
+assert box.check() == []               # every cutout lines up with its port
+show(GearmotorWheel("100:1", "60x8"))  # Pololu motor + bracket + wheel
+```
+
+Building your own board:
 
 ```python
 from cadbuildr.foundation import show
@@ -94,31 +127,95 @@ generator class. Land patterns are generated to **IPC-7351B**. Full design in
 ## How the dual-action works
 
 ```
-component.footprint()  ─┬─▶  board.apply_footprint(...)   # cut holes / paint pads
-                        └─▶  assembly.add_component(...)   # seat the 3D body
-                              (same x, y, rotation maths → holes always line up)
+pcb.place(part, "R1", x, y, rotation, side)
+  └─▶ board anchor  place_R1  (x, y, θ on the top or bottom face)
+        ├─▶ PartModifier: pad anchors = place_R1.offset(pad) → copper lands + Hole drills
+        └─▶ RigidJoint(place_R1 → part.seat), in Components   → the 3D body
 ```
 
+One placement pose drives both the drills and the body, as one foundation
+`Connection`, so holes always line up — at any rotation, on either side
+(bottom-side parts are flipped over their X axis, which mirrors the land
+pattern).
+
 - **`Footprint` / `Pad`** (`footprint.py`) — the single source of truth for a
-  part's pads. `transformed_pads(x, y, rot)` is shared by the board and the
-  assembly, which is what makes placement non error-prone.
+  part's pads, in the part's own frame. `seat_anchor(part)` gives any part
+  its `seat` anchor.
 - **`ElectronicComponent`** — base class for parts; subclasses build geometry
   and implement `footprint()`. Any `Part` can instead be decorated with
   `@footprint(...)`.
-- **`PCBBoard`** (`board.py`) — the FR-4 slab; `apply_footprint` / `drill`.
+- **`PCBBoard`** (`board.py`) — the FR-4 slab with `top` / `bottom` anchors;
+  `add_placement_anchor`, `footprint_operations`, `drill_operations`, `drill`.
 - **`PCB`** (`pcb.py`) — the `Assembly` template that wires the two together
   and exposes `place`, `from_placements`, `mounting_holes_rect` and `bom`.
+
+Rendered in the CADbuildr Prototype from [`examples/two_sided.py`](examples/two_sided.py) (iso · top · bottom). The bottom view is mirrored, as seen from below:
+
+![two-sided board: top and bottom parts at several rotations](docs/gallery/two_sided.png)
+
+![view sequence](docs/gallery/two_sided_views.gif)
 
 ## What's in the box
 
 | Family | Parts |
 |--------|-------|
-| Passives | `Resistor`, `ResistorSMD`, `CeramicCapacitor`, `ElectrolyticCapacitor` |
-| Diodes | `LED`, `Diode` |
-| Connectors | `PinHeader`, `ScrewTerminal`, `USBTypeA`, `USBMicroB`, `RJ45`, `BarrelJack` |
-| ICs | `DIP`, `SOIC`, `QFP` |
-| Misc | `Crystal`, `TactileButton` |
-| Boards | `ArduinoUno`, `RaspberryPi` (reference assemblies) |
+| Passives | `Resistor` (E12 values), `ResistorSMD`, `CeramicCapacitor`, `ElectrolyticCapacitor` (standard cans), `ChipPackage` (0402–2512 R/C, SOD-123, SMA) |
+| Semiconductors | `LED`, `Diode` (DO-35/DO-41/DO-201AD), `SOTPackage` (SOT-23-3/5/6, SOT-223), `TOPackage` (TO-92, TO-220 with heatsink `ScrewHole`) |
+| ICs | `DIP`, `SOIC`, `QFP`, `DualInlinePackage`, `SmallOutlinePackage` (SOIC/TSSOP/MSOP/SSOP), `QuadFlatPackage`, `QFNPackage` (QFN/DFN + EP), `CatalogPart` (by MPN) |
+| Connectors | `PinHeader` / `FemaleHeader` (WR-PHD geometry, hollow sockets), `ScrewTerminal`, `USBTypeA` (single / dual stacked), `USBMicroB`, `USBTypeC` (top / mid mount, Type-C spec shell), `HDMIConnector`, `MicroSDSocket`, `JSTConnector` (PH / XH / SH / GH, top / side entry), `FPCConnector`, `BoardToBoardConnector` (Hirose DF40), `RJ45`, `BarrelJack` (5.5 x 2.1 / 2.5) |
+| Electromechanical | `Crystal`, `TactileButton` (6x6 / 12x12), `SlideSwitch`, `Buzzer`, `Trimmer` |
+| RF modules | `RFModule` (ESP32-S3-WROOM-1, ESP32-WROOM-32E, NORA-W106) |
+| Displays | `DisplayPanel` (0.91" / 0.96" / 1.3" OLED, 2.4" / 2.8" TFT, 1602/2004 LCD; `screen` = active area) |
+| Hardware | `Standoff` (M2/M2.5/M3, F-F / M-F) |
+| Boards | `ArduinoUno`, `ArduinoNano`, `ArduinoNanoESP32`, `ArduinoMega`, `RaspberryPi`, `RaspberryPi5`, `RaspberryPiZero`, `RaspberryPiZero2W`, `RaspberryPiPico` (Pico / Pico W, castellated), `ComputeModule4`, `CM4IOBoard`, `ESP32DevKit`, `ESP32S3DevKitC1`, `Nucleo64`, `Teensy41`, `Feather`, `FeatherWing` |
+| Modules | `OledModule`, `CharacterLCD`, `TFTModule` (2.8" ILI9341), `StepperDriverCarrier` (A4988 / DRV8825), `MotorDriverCarrier` (TB6612FNG / DRV8833), `VoltageRegulator` (S7V8F5 / D24V25F5 / D24V50F5), `StemmaQTBreakout`, `QwiicBreakout` |
+| Pololu drive | `MicroMetalGearmotor`, `GearmotorBracket`, `PololuWheel` (32x7 .. 90x10), `BallCaster` (3/8", 1/2"), `GearmotorWheel` |
+| Enclosures | `PCBEnclosure` (tray from mounts + ports), `BoardInEnclosure` |
+| Showcase | `MacroKeypad` |
+
+## Interfaces: connect hardware and enclosures to a board
+
+```python
+from cadbuildr.foundation import Assembly
+from cadbuildr.stdlib.fasteners.screws_and_bolts.din912_part import DIN912Screw
+from cadbuildr.electronics import Standoff, BoardInEnclosure
+from cadbuildr.electronics.boards import RaspberryPi
+
+pi = RaspberryPi()
+asm = Assembly()
+asm.ground(pi)
+asm.connect_all(lambda: Standoff("M2.5", 11, "male-female"), pi.group("mount_under"), own="top")
+asm.connect_all(lambda: DIN912Screw("M2.5", 6, with_thread=False), pi.group("mount"))
+assert asm.check() == []
+
+box = BoardInEnclosure(board="ArduinoUno")   # tray bosses + USB / barrel cutouts, loop-checked
+```
+
+| Interface on a `PCB` | Type | Group |
+|---|---|---|
+| `mount_<n>` / `mount_<n>_under` | `ScrewHole(size, depth, drilled=True)` (+Z up / down) | `mount` / `mount_under` |
+| `top` / `bottom` | `PlaneFace` | — |
+| `port_<ref>` | `ConnectorPort(kind, width, height)`, +Z out of the mouth | `ports` |
+
+`ConnectorPort` / `PanelCutout` and `HeaderPins` / `HeaderSocket` (with their mate rules) live in
+`cadbuildr.electronics.interfaces`. Examples: [`examples/enclosure.py`](examples/enclosure.py),
+[`examples/pi_on_standoffs.py`](examples/pi_on_standoffs.py),
+[`examples/robot_base.py`](examples/robot_base.py).
+
+A display module's `port_DS1` is its **active area** (kind `display-<panel>`), so a lid
+window cut to it shows exactly the pixels. Mid-mount parts (`USBTypeC("mid")`) cut their own
+board slot and `PCB.check()` flags a board of the wrong thickness.
+
+## Library manifest
+
+```bash
+python -m cadbuildr.foundation.library manifest cadbuildr.electronics
+```
+
+lists every item (toolbar tab *Electronics*: Boards, Modules, Passives, Semiconductors, ICs,
+Connectors, Electromechanical, Displays, Hardware, Enclosures, PCB, Catalog, Showcase) with its
+inputs, configurations (package / value tables become named configurations), anchors and
+interfaces.
 
 For the standard names (KiCad / JEDEC / IPC), canonical dimensions, and
 authoritative + license-clean 3D-model sources behind each part, see
@@ -155,7 +252,10 @@ Checked-in reference renders (regenerate any time):
 
 ### Downstream
 
-- (none)
+- cadbuildr-projects-sesame-robot (ESP32 board)
+- cadbuildr-enclosures (consumes `bottom`, `mount_<n>[_under]`, `port_<ref>`; the
+  `TactileButton` `actuator` port)
+- cadbuildr-robotics (ESP32 boards, motor drivers, Pololu drive parts)
 
 ## GitHub Pages demo (Vite + R3F)
 

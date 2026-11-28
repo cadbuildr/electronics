@@ -77,6 +77,7 @@ class GeneratedComponent(ElectronicComponent):
         self._dims = dict(dims)
         self.seat_offset_z = self._family.seat_offset_z(self._dims)
         self._family.build_body(self, self._dims)
+        self.add_seat()
 
     def footprint(self) -> Footprint:
         return self._family.footprint(self._dims)

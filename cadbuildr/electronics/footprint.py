@@ -12,10 +12,13 @@ its holes are described **once**, in the same place, and a single call wires up
 
 That one line:
 
-1. cuts the header's drill pattern into the board ``Part`` (the *footprint*), and
-2. seats the 3D header ``Part`` into the assembly at the matching transform.
+1. registers a board anchor ``place_J1`` at that pose,
+2. cuts the header's drill pattern into the board ``Part`` at pad anchors
+   offset from it (the *footprint*), and
+3. joins the header's :func:`seat_anchor` to it with a ``RigidJoint``.
 
-Because both come from the same :class:`Footprint`, they can never disagree.
+Holes and body both hang off the one placement anchor, so they can never
+disagree.
 
 Two ways to attach a footprint to a component:
 
@@ -25,19 +28,12 @@ Two ways to attach a footprint to a component:
 
 from __future__ import annotations
 
-import math
 from dataclasses import dataclass, field
-from typing import Callable
+from typing import Any, Callable
 
-from cadbuildr.foundation import (
-    Circle,
-    Extrusion,
-    Part,
-    Point,
-    Sketch,
-)
+from cadbuildr.foundation import Part, make_anchor
 
-from .constants import COLORS, DEFAULT_COPPER_THICKNESS
+from .constants import COLORS
 
 
 @dataclass
@@ -79,31 +75,13 @@ class Footprint:
     # Courtyard = keep-out bounding box (width, height) for sanity / overlap
     # checks and silkscreen. Purely informational; never drilled.
     courtyard: tuple[float, float] = (0.0, 0.0)
+    # Rectangular board cut-outs ``(cx, cy, w, h)`` in the footprint frame:
+    # the slot a mid-mount connector's body drops into. Cut through.
+    cutouts: list[tuple[float, float, float, float]] = field(default_factory=list)
 
     @property
     def is_surface_mount(self) -> bool:
         return all(not p.is_through_hole for p in self.pads)
-
-    def transformed_pads(self, x: float, y: float, rotation_deg: float) -> list[Pad]:
-        """Return this footprint's pads mapped onto the board, i.e. rotated by
-        ``rotation_deg`` and translated to ``(x, y)``. Same maths the assembly
-        uses to seat the body, so holes and body always line up."""
-        theta = math.radians(rotation_deg)
-        cos_t, sin_t = math.cos(theta), math.sin(theta)
-        placed: list[Pad] = []
-        for pad in self.pads:
-            px = x + pad.x * cos_t - pad.y * sin_t
-            py = y + pad.x * sin_t + pad.y * cos_t
-            placed.append(
-                Pad(
-                    x=px,
-                    y=py,
-                    drill=pad.drill,
-                    pad_diameter=pad.pad_diameter,
-                    name=pad.name,
-                )
-            )
-        return placed
 
 
 # Convenience builders for the land patterns we use over and over. -----------
@@ -160,12 +138,53 @@ class ElectronicComponent(Part):
     seat_offset_z: float = 0.0
 
     def footprint(self) -> Footprint:  # pragma: no cover - abstract
-        raise NotImplementedError(
-            f"{type(self).__name__} must implement footprint()."
+        raise NotImplementedError(f"{type(self).__name__} must implement footprint().")
+
+    # -- anchors + interfaces shared by the catalogue ----------------------
+
+    def add_port(
+        self,
+        kind: str,
+        width: float,
+        height: float,
+        position: tuple[float, float, float],
+        outward: tuple[float, float, float],
+        name: str = "port",
+    ) -> Any:
+        """Anchor + ``ConnectorPort`` interface at a connector mouth.
+
+        ``position`` is the centre of the opening in the part frame,
+        ``outward`` the direction a cable comes in from (the anchor's +Z).
+        +X runs along the opening width (horizontal), +Y is up from the board.
+        A ``PCB`` re-exports every port as ``port_<ref>`` so enclosures and
+        cables can align to it.
+        """
+        from .interfaces import ConnectorPort
+
+        up = (0.0, 0.0, 1.0)
+        ox, oy, oz = outward
+        if abs(oz) > 0.9:  # vertical port (e.g. a header): X along part +X
+            x_axis = (1.0, 0.0, 0.0)
+        else:  # horizontal: X = up × outward
+            x_axis = (up[1] * oz - up[2] * oy, up[2] * ox - up[0] * oz, 0.0)
+        anchor = self.add_anchor(
+            make_anchor(name, position, z_axis=outward, x_axis=x_axis)
         )
+        self.add_interface(
+            ConnectorPort(kind=kind, width=width, height=height), anchor, group="ports"
+        )
+        return anchor
+
+    def add_seat(self) -> "ElectronicComponent":
+        """Create the ``seat`` anchor now (so manifests list it); call at the
+        end of a component's ``__init__``."""
+        seat_anchor(self)
+        return self
 
 
-def footprint(fp: Footprint | Callable[[Part], Footprint], *, seat_offset_z: float = 0.0):
+def footprint(
+    fp: Footprint | Callable[[Part], Footprint], *, seat_offset_z: float = 0.0
+):
     """Decorator that attaches a footprint to any ``Part`` subclass.
 
     Use it when a part does not derive from :class:`ElectronicComponent` but you
@@ -191,16 +210,22 @@ def footprint(fp: Footprint | Callable[[Part], Footprint], *, seat_offset_z: flo
     return decorate
 
 
-def paint_pads(board_part: Part, pads: list[Pad], z_top: float) -> None:
-    """Paint thin copper lands on the top surface of the board for the given
-    (already board-placed) pads. Purely cosmetic — does not change the outline.
+SEAT_ANCHOR = "seat"
+
+
+def seat_anchor(part: Part) -> Any:
+    """The component's ``seat`` anchor: where it sits on the board.
+
+    It lies on the board face (``seat_offset_z`` below the part origin), with
+    +Z pointing *out of the part* into the board — so a ``RigidJoint`` to a
+    board placement anchor (+Z out of the board face, ``flip=True``) mates the
+    two faces. Created on first use, so any placeable ``Part`` has one.
     """
-    sketch = Sketch(board_part.xy())
-    for pad in pads:
-        ring = Circle(Point(sketch, pad.x, pad.y), pad.effective_pad_diameter() / 2.0)
-        board_part.add_operation(
-            Extrusion(ring, z_top, z_top + DEFAULT_COPPER_THICKNESS)
-        )
+    for anchor in part.anchors:
+        if anchor.name.value == SEAT_ANCHOR:
+            return anchor
+    z = -float(getattr(part, "seat_offset_z", 0.0))
+    return part.add_anchor(make_anchor(SEAT_ANCHOR, (0.0, 0.0, z), z_down=True))
 
 
 # Re-export a copper colour helper for boards that want to tint their pads.

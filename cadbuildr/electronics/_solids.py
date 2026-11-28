@@ -8,11 +8,15 @@ board). All helpers add operations to a foundation ``Part`` and return it.
 from __future__ import annotations
 
 from cadbuildr.foundation import (
+    Axis,
     Circle,
     Extrusion,
+    Lathe,
+    Line,
     Part,
     Point,
     Rectangle,
+    RectangleRounded,
     Sketch,
 )
 
@@ -25,11 +29,13 @@ def add_box(
     cx: float = 0.0,
     cy: float = 0.0,
     z0: float = 0.0,
+    cut: bool = False,
 ) -> Part:
-    """Axis-aligned box centred at ``(cx, cy)`` spanning ``z0 .. z0+height``."""
+    """Axis-aligned box centred at ``(cx, cy)`` spanning ``z0 .. z0+height``
+    (``cut=True`` removes it instead)."""
     sketch = Sketch(part.xy())
     rect = Rectangle.from_center_and_sides(Point(sketch, cx, cy), width, depth)
-    part.add_operation(Extrusion(rect, z0, z0 + height))
+    part.add_operation(Extrusion(rect, z0, z0 + height, cut=cut))
     return part
 
 
@@ -40,11 +46,12 @@ def add_cylinder_z(
     cx: float = 0.0,
     cy: float = 0.0,
     z0: float = 0.0,
+    cut: bool = False,
 ) -> Part:
     """Vertical cylinder (axis along +Z) from ``z0`` to ``z0+height``."""
     sketch = Sketch(part.xy())
     circle = Circle(Point(sketch, cx, cy), radius)
-    part.add_operation(Extrusion(circle, z0, z0 + height))
+    part.add_operation(Extrusion(circle, z0, z0 + height, cut=cut))
     return part
 
 
@@ -86,4 +93,75 @@ def add_pin_z(
     sketch = Sketch(part.xy())
     rect = Rectangle.from_center_and_sides(Point(sketch, x, y), side, side)
     part.add_operation(Extrusion(rect, bottom, top))
+    return part
+
+
+def add_box_y(
+    part: Part,
+    width: float,
+    height: float,
+    y0: float,
+    y1: float,
+    cx: float = 0.0,
+    cz: float = 0.0,
+    cut: bool = False,
+) -> Part:
+    """Box ``width`` (X) x ``height`` (Z) centred on ``(cx, cz)`` spanning
+    ``y0 .. y1`` along Y (sketched on the XZ plane)."""
+    sketch = Sketch(part.xz())
+    rect = Rectangle.from_center_and_sides(Point(sketch, cx, cz), width, height)
+    # The XZ sketch normal is -Y: extrusion distance d lands at y = -d.
+    part.add_operation(Extrusion(rect, -y1, -y0, cut=cut))
+    return part
+
+
+def add_obround_y(
+    part: Part,
+    width: float,
+    height: float,
+    y0: float,
+    y1: float,
+    cx: float = 0.0,
+    cz: float = 0.0,
+    cut: bool = False,
+) -> Part:
+    """Obround (stadium: a rectangle with full-round ends, radius
+    ``height / 2``) ``width`` x ``height`` in XZ, spanning ``y0 .. y1`` —
+    the USB Type-C shell / mouth shape."""
+    sketch = Sketch(part.xz())
+    shape = RectangleRounded(
+        Point(sketch, cx, cz), float(width), float(height), float(height) / 2.0 * 0.999
+    )
+    part.add_operation(Extrusion(shape, -y1, -y0, cut=cut))
+    return part
+
+
+def add_cylinder_y(
+    part: Part,
+    radius: float,
+    y0: float,
+    y1: float,
+    cx: float = 0.0,
+    cz: float = 0.0,
+    cut: bool = False,
+) -> Part:
+    """Cylinder with its axis along Y at ``(cx, cz)``, spanning ``y0 .. y1``."""
+    sketch = Sketch(part.xz())
+    circle = Circle(Point(sketch, cx, cz), radius)
+    part.add_operation(Extrusion(circle, -y1, -y0, cut=cut))
+    return part
+
+
+def add_revolved_z(part: Part, profile: list[tuple[float, float]], cut: bool = False) -> Part:
+    """Body of revolution about the part's Z axis from a closed ``(r, z)``
+    profile (``r >= 0``), e.g. a wheel rim with its tyre or a caster ball
+    housing."""
+    sketch = Sketch(part.xz())
+    pen = sketch.pencil
+    r0, z0 = profile[0]
+    pen.move_to(float(r0), float(z0))
+    for r, z in profile[1:]:
+        pen.line_to(float(r), float(z))
+    axis = Axis(Line(sketch.origin, Point(sketch, 0.0, 1.0)))
+    part.add_operation(Lathe(pen.close(), axis, cut=cut))
     return part

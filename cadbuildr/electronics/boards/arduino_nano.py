@@ -7,6 +7,8 @@ and the usual reset button + indicator LEDs.
 
 from __future__ import annotations
 
+from cadbuildr.foundation.library import assembly
+
 from ..pcb import PCB
 from ..components import (
     CeramicCapacitor,
@@ -22,10 +24,11 @@ from ..components import (
 WIDTH = 18.0
 HEIGHT = 45.0
 
-_HW = WIDTH / 2.0   # 9.0
+_HW = WIDTH / 2.0  # 9.0
 _HH = HEIGHT / 2.0  # 22.5
 
 
+@assembly(category="Boards/Arduino", name="Arduino Nano", standard="18 x 45 mm")
 class ArduinoNano(PCB):
     """A Nano-class board populated from the PCB component library."""
 
