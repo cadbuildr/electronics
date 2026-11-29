@@ -19,6 +19,7 @@ Frames (+Z up, the chassis plane at ``z = 0`` unless noted):
 
 from __future__ import annotations
 
+import math
 from typing import ClassVar
 
 from cadbuildr.foundation import (
@@ -117,6 +118,14 @@ class MicroMetalGearmotor(Part):
             add_box_y(self, 1.5, 0.3, y_can - 2.5, y_can, cx=sx * 3.5, cz=zc + 2.5)
         if self.back_shaft:
             add_cylinder_y(self, 0.5, y_can - 1.2 - 4.5, y_can - 1.2, cz=zc)
+            back = self.add_anchor(
+                make_anchor("back_shaft_end", (0.0, y_can - 1.2 - 4.5, zc), z_axis=(0, -1, 0))
+            )
+            self.add_interface(ShaftEnd(d=1.0), back)
+        # the rear boss face (+Z out of the back): an encoder board sits on it
+        self.add_anchor(
+            make_anchor("rear", (0.0, y_can - 1.2, zc), z_axis=(0, -1, 0), x_axis=(1, 0, 0))
+        )
         # bushing + D-shaft (the flat: 0.5 mm off the top, past the bushing)
         add_cylinder_y(self, 2.0, 0.0, 0.7, cz=zc)
         add_cylinder_y(self, self.SHAFT_D / 2.0, 0.0, self.SHAFT_L, cz=zc)
@@ -217,14 +226,27 @@ class PololuWheel(Part):
     ``WHEELS``). A body of revolution about +Z: tyre, a central web, the
     hub; the D-bore is cut through the hub.
 
+    The 60 / 70 / 80 / 90 mm wheels carry the hub-hole pattern of the
+    drawing (:attr:`HUB_HOLES`) and a ``hub_mount`` anchor for a
+    :class:`~cadbuildr.electronics.drive_metal.UniversalMountingHub`; the hub
+    is 6.6 mm across (Pololu wheel drawing, /file/0J1708/pololu-wheel-dimensions.pdf).
+
     Estimated: tyre thickness (8 % of the diameter, at least 2 mm), web
-    thickness (1.6 mm), hub diameter (8 mm).
+    thickness (1.6 mm), the hub length (kept to the wheel width; the
+    drawing's hub stands 1.8 .. 3 mm proud on one side).
 
     Args:
         size: diameter x width in mm.
     """
 
     SIZES: ClassVar[dict] = WHEELS
+    # hub holes (count, circle diameter): Pololu wheel drawing
+    # /file/0J1708/pololu-wheel-dimensions.pdf -- 60 / 70 mm: 2 x 3.1 mm
+    # 12.7 mm apart (4 / 5 mm universal hubs), 80 / 90 mm: 6 x 3.1 mm on
+    # 19.1 mm (6 mm hubs), for #4-40 / M3 screws.
+    HUB_HOLES: ClassVar[dict] = {
+        "60x8": (2, 12.7), "70x8": (2, 12.7), "80x10": (6, 19.1), "90x10": (6, 19.1),
+    }
 
     def __init__(self, size: OneOf[WHEELS] = "60x8"):
         super().__init__()
@@ -237,7 +259,7 @@ class PololuWheel(Part):
         r = d / 2.0
         tyre = max(2.0, 0.08 * d)
         rim_in = r - tyre - 1.0
-        hub_r, bore_r, web = 4.0, 1.5, 1.6
+        hub_r, bore_r, web = 3.3, 1.5, 1.6
         zc = w / 2.0
         c = 0.6  # tyre edge chamfer
         add_revolved_z(
@@ -251,10 +273,18 @@ class PololuWheel(Part):
         )
         # D-flat: fill a 0.5 mm segment of the bore back in
         add_box(self, 3.2, 0.5, w, cy=bore_r - 0.25, z0=0.0)
+        if size in self.HUB_HOLES:
+            n, pcd = self.HUB_HOLES[size]
+            for k in range(n):
+                a = math.radians(k * 360.0 / n)
+                add_cylinder_z(self, 1.55, w + 0.2, cx=pcd / 2.0 * math.cos(a),
+                               cy=pcd / 2.0 * math.sin(a), z0=-0.1, cut=True)
         self.paint(BLACK)
         bore = self.add_anchor(make_anchor("bore", (0.0, 0.0, 0.0)))
         self.add_interface(Bore(d=3.0, fit="press"), bore)
         self.add_anchor(make_anchor("outer", (0.0, 0.0, w)))
+        # wheel face on a universal hub's ``flange`` (+Z out of the face)
+        self.add_anchor(make_anchor("hub_mount", (0.0, 0.0, 0.0), z_down=True))
 
 
 # Pololu ball casters: ball, hole spacing, overall length, housing diameter,

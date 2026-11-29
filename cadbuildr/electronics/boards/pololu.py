@@ -14,10 +14,29 @@ Sizes from the Pololu product "Specs" tabs:
   D24V25F5 (/product/2850): 0.7" x 0.7" x 0.35", two 0.086" holes for #2 /
   M2 screws; D24V50F5 (/product/2851): 0.7" x 0.8" x 0.35".
 
+Wave 2 regulators, from the dimension drawings and drill files (inches,
+origin lower-left):
+
+* S9V11F5 (/product/2836): 0.3" x 0.45", 1.02 mm board, 1 x 3 row at
+  0.05" (/file/0J1272/pololu-5v-step-up-step-down-voltage-regulator-s9v11f5-dimensions.pdf,
+  drill /file/0J1271/reg20a-drill.dxf);
+* D24V10F5 (/product/2831): 0.5" x 0.7", 1.02 mm board, 1 x 5 row, 2.8 mm
+  overall (/file/0J1662/d24v10fx-step-down-voltage-regulator-dimensions.pdf,
+  drill /file/0J1027/reg17a01-drill.dxf);
+* D36V28F5 (/product/3782): 0.7" x 0.8" x 0.345", 1.57 mm board, 1 x 5
+  row from x = 0.25" plus a pad at (0.25, 0.15), two 0.086" holes for M2 /
+  #2 at (0.085, 0.085) and (0.615, 0.715)
+  (/file/0J1659/d36v28fx-step-down-voltage-regulators-dimensions.pdf,
+  drill /file/0J1658/reg24g-drill.dxf);
+* U3V40F5 (/product/4012): 0.6" x 0.6" x 0.22", 1.02 mm board, 1 x 6 row
+  (/file/0J1844/step-up-voltage-regulator-u3v40fx-dimensions.pdf, drill
+  /file/0J1846/reg28a-drill.dxf).
+
 Estimated: chip and trimmer positions, the DRV8833 header rows (2 x 8, 0.4"
 apart), regulator header rows (one row along the bottom edge), the D24V
 mounting-hole positions (0.1" in from the top corners) and the inductor
-blocks that give the D24V boards their 0.35" height.
+blocks that give the D24V / D36V / U3V boards their overall height (sized
+so the module height matches the drawing).
 """
 
 from __future__ import annotations
@@ -27,6 +46,7 @@ from typing import ClassVar
 from cadbuildr.foundation.library import OneOf, assembly
 
 from .._solids import add_box
+from ._pololu import build_carrier, row
 from ..components import PinHeader, Trimmer
 from ..constants import INCH
 from ..errors import ElectronicsError
@@ -122,16 +142,20 @@ class _Inductor(ElectronicComponent):
 @assembly(
     category="Modules/Pololu",
     name="Voltage regulator",
-    standard="Pololu S7V8F5 / D24V25F5 / D24V50F5",
+    standard="Pololu S7V8F5 / S9V11F5 / D24V10F5 / D24V25F5 / D24V50F5 / D36V28F5 / U3V40F5",
     configurations={
         "S7V8F5 (5 V step-up/down)": dict(model="S7V8F5"),
         "D24V25F5 (5 V 2.5 A buck)": dict(model="D24V25F5"),
         "D24V50F5 (5 V 5 A buck)": dict(model="D24V50F5"),
+        "S9V11F5 (5 V 1.5 A step-up/down)": dict(model="S9V11F5"),
+        "D24V10F5 (5 V 1 A buck)": dict(model="D24V10F5"),
+        "D36V28F5 (5 V 3.2 A buck)": dict(model="D36V28F5"),
+        "U3V40F5 (5 V boost)": dict(model="U3V40F5"),
     },
 )
 class VoltageRegulator(PCB):
-    """Pololu switching regulator module; the D24V boards expose two M2
-    ``mount_<n>`` holes.
+    """Pololu switching regulator module; the D24V25 / D24V50 / D36V28
+    boards expose two M2 ``mount_<n>`` holes.
 
     Args:
         model: the regulator.
@@ -141,6 +165,20 @@ class VoltageRegulator(PCB):
         "S7V8F5": dict(w=0.45, h=0.65, pins=4, holes=False, inductor=None),
         "D24V25F5": dict(w=0.7, h=0.7, pins=5, holes=True, inductor=(7.3, 7.2)),
         "D24V50F5": dict(w=0.7, h=0.8, pins=5, holes=True, inductor=(7.3, 7.2)),
+        # wave 2: drill-file specs (see the module docstring)
+        "S9V11F5": dict(w=0.3, h=0.45, t=1.0, inductor=None, chip=(0.15, 0.27),
+                        drill=dict(size=(0.3, 0.45), headers=[("J1", *row(0.05, 0.05, 3))])),
+        "D24V10F5": dict(w=0.5, h=0.7, t=1.0, inductor=((4.0, 1.8), (0.33, 0.45)),
+                         chip=(0.15, 0.42),
+                         drill=dict(size=(0.5, 0.7), headers=[("J1", *row(0.05, 0.05, 5))])),
+        "D36V28F5": dict(w=0.7, h=0.8, t=1.6, inductor=((7.3, 0.345 * INCH - 1.6), (0.45, 0.48)),
+                         chip=(0.2, 0.45),
+                         drill=dict(size=(0.7, 0.8), headers=[("J1", *row(0.05, 0.25, 5))],
+                                    pads=[(0.25, 0.15, 0.04)],
+                                    holes=[(0.085, 0.085), (0.615, 0.715)])),
+        "U3V40F5": dict(w=0.6, h=0.6, t=1.0, inductor=((7.0, 0.22 * INCH - 1.0), (0.3, 0.38)),
+                        chip=(0.1, 0.35),
+                        drill=dict(size=(0.6, 0.6), headers=[("J1", *row(0.05, 0.05, 6))])),
     }
 
     def __init__(self, model: OneOf[MODELS] = "D24V25F5"):
@@ -148,8 +186,20 @@ class VoltageRegulator(PCB):
             raise ElectronicsError(f"Unknown regulator {model!r}; pick {list(self.MODELS)}")
         m = self.MODELS[model]
         w, h = m["w"] * INCH, m["h"] * INCH
-        super().__init__(w, h, color=POLOLU_GREEN, name=f"Pololu {model}")
+        super().__init__(w, h, thickness=m.get("t", 1.6), color=POLOLU_GREEN,
+                         name=f"Pololu {model}")
         self.model = model
+        if "drill" in m:
+            spec = m["drill"]
+            build_carrier(self, spec)
+            if m["inductor"]:
+                (size, height), (ix, iy) = m["inductor"]
+                self.place(_Inductor(size, height), ref="L1", x=(ix - m["w"] / 2) * INCH,
+                           y=(iy - m["h"] / 2) * INCH)
+            cx, cy = m["chip"]
+            self.place(QFNPackage("QFN-16_3x3"), ref="U1", x=(cx - m["w"] / 2) * INCH,
+                       y=(cy - m["h"] / 2) * INCH)
+            return
         self.place(PinHeader(positions=m["pins"]), ref="J1", x=0.0,
                    y=-h / 2.0 + 0.05 * INCH, side="bottom")
         if m["inductor"]:

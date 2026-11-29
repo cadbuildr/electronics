@@ -211,6 +211,8 @@ def _boards() -> dict[str, Any]:
         "Teensy41": boards.Teensy41,
         "StemmaQTBreakout": boards.StemmaQTBreakout,
         "QwiicBreakout": boards.QwiicBreakout,
+        "TicStepperController": boards.TicStepperController,
+        "JrkG2": boards.JrkG2,
     }
 
 
