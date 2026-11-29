@@ -7,12 +7,14 @@ HDMI, microSD, JST PH/XH/SH/GH, FPC, DF40, RJ45, barrel jacks, ICs in DIP/SOIC/Q
 packages, RF modules, switches, displays) plus a footprint-driven framework: one `place(...)`
 call drills the land pattern into the board and seats the 3D body, so holes and bodies can never
 drift apart. Ready boards (Arduino incl. Nano ESP32, Raspberry Pi 5 / Zero 2 W / Pico W / CM4 +
-IO board, ESP32-S3 DevKitC-1, STM32 Nucleo-64, Teensy 4.1, Feather, Pololu carriers, STEMMA QT /
+IO board, ESP32-S3 DevKitC-1, STM32 Nucleo-64, Teensy 4.1, Feather, Pololu carriers, drivers, Tic /
+Jrk controllers, QTR / ToF / IMU sensors, regulators and power switches, STEMMA QT /
 Qwiic breakouts, OLED / TFT / LCD modules) take their outline, holes and connector positions
 from the vendors' mechanical drawings (cited in each module), expose their mounting holes as
 `ScrewHole` interfaces and their connectors / display windows as `ConnectorPort`s, so
 standoffs, stdlib screws and the generated enclosure tray `connect` to them. Pololu drive parts
-(micro metal gearmotors, brackets, wheels, ball casters) connect through `Shaft` / `Bore`.
+(micro / 25D / 37D / mini plastic gearmotors, encoders, L-brackets, universal hubs, wheels, ball
+casters) connect through `Shaft` / `Bore`; the Romi chassis is assembled from them by joints.
 Every item is a library configurable (manifest + widgets).
 
 ## Tags
@@ -169,7 +171,11 @@ Rendered in the CADbuildr Prototype from [`examples/two_sided.py`](examples/two_
 | Hardware | `Standoff` (M2/M2.5/M3, F-F / M-F) |
 | Boards | `ArduinoUno`, `ArduinoNano`, `ArduinoNanoESP32`, `ArduinoMega`, `RaspberryPi`, `RaspberryPi5`, `RaspberryPiZero`, `RaspberryPiZero2W`, `RaspberryPiPico` (Pico / Pico W, castellated), `ComputeModule4`, `CM4IOBoard`, `ESP32DevKit`, `ESP32S3DevKitC1`, `Nucleo64`, `Teensy41`, `Feather`, `FeatherWing` |
 | Modules | `OledModule`, `CharacterLCD`, `TFTModule` (2.8" ILI9341), `StepperDriverCarrier` (A4988 / DRV8825), `MotorDriverCarrier` (TB6612FNG / DRV8833), `VoltageRegulator` (S7V8F5 / D24V25F5 / D24V50F5), `StemmaQTBreakout`, `QwiicBreakout` |
-| Pololu drive | `MicroMetalGearmotor`, `GearmotorBracket`, `PololuWheel` (32x7 .. 90x10), `BallCaster` (3/8", 1/2"), `GearmotorWheel` |
+| Pololu drivers / controllers | `SingleMotorDriver` (DRV8874 / DRV8876 / DRV8876 QFN / MAX14870), `TB67H420FTGCarrier`, `TicStepperController` (T825 / T500 / 36v4), `JrkG2` (21v3 / 18v19 / 24v13 / 18v27 / 24v21); outlines, rows, #2 holes and USB from Pololu's drill files |
+| Pololu sensors | `QTRSensorArray` (QTR-8A / 8RC, QTR-MD-08A / 08RC; `port_U1..U8`), `ToFSensorCarrier` (VL53L0X / VL53L1X), `IMUCarrier` (LSM6DS33, MinIMU-9 v5, AltIMU-10 v5), `MicroGearmotorEncoder` (#3081 pins / #4760 JST SH) + `EncoderMagnetDisc` |
+| Pololu power | `VoltageRegulator` (+ S9V11F5 / D24V10F5 / D36V28F5 / U3V40F5), `PowerSwitch` (Mini LV / SV, Big MP / HP pushbutton; `port_SW1`) |
+| Pololu drive | `MicroMetalGearmotor`, `GearmotorBracket`, `PololuWheel` (32x7 .. 90x10; 60–90 mm with hub holes), `BallCaster` (3/8", 1/2"), `GearmotorWheel`, `MicroGearmotorWithEncoder`, `Gearmotor25D` / `Gearmotor37D` (gearbox length per ratio, encoder versions), `MetalGearmotorBracket` (25D / 37D L-brackets), `UniversalMountingHub` (4 / 5 / 6 mm, M3 / #4-40), `ScooterWheelAdapter` (4 / 6 mm), `MiniPlasticGearmotor`, `MetalGearmotorWheel` |
+| Robots | `RomiChassis` (base plate with 6 x AA holder, motors, 70 x 8 wheels, 1" caster, by joints), `ThreePiPlusEnvelope` (keep-out) |
 | Enclosures | `PCBEnclosure` (tray from mounts + ports), `BoardInEnclosure` |
 | Showcase | `MacroKeypad` |
 

@@ -2,6 +2,35 @@
 
 All notable changes to this project are documented in this file.
 
+## 0.3.0 - 2026-11-29
+
+Pololu wave 2, from Pololu's dimension drawings and drill files (cited per
+module; estimates listed under `Estimated:` in the docstrings).
+
+- Motor drivers and controllers (`boards.pololu_drivers`):
+  `SingleMotorDriver` (DRV8874 / DRV8876 / DRV8876 QFN / MAX14870),
+  `TB67H420FTGCarrier`, `TicStepperController` (T825 / T500 / 36v4), `JrkG2`
+  (21v3 / 18v19 / 24v13 / 18v27 / 24v21): outlines, header rows, #2 holes,
+  power pads, `port_J-USB`, optional terminal blocks (`port_J-PWR` /
+  `port_J-MOT`).
+- Sensors (`boards.pololu_sensors`): `QTRSensorArray` (QTR-8A / 8RC,
+  QTR-MD-08A / 08RC; one `reflectance` port per sensor), `ToFSensorCarrier`
+  (VL53L0X / VL53L1X), `IMUCarrier` (LSM6DS33, MinIMU-9 v5, AltIMU-10 v5),
+  `MicroGearmotorEncoder` (#3081 / #4760) and `EncoderMagnetDisc`.
+- Power: `VoltageRegulator` gains S9V11F5, D24V10F5, D36V28F5 and U3V40F5;
+  `PowerSwitch` (Mini LV / SV, Big MP / HP pushbutton switches).
+- Drive (`drive_metal`): `Gearmotor25D` / `Gearmotor37D` with the gearbox
+  length per ratio and encoder versions, `MetalGearmotorBracket` (25D / 37D
+  L-brackets), `UniversalMountingHub` (4 / 5 / 6 mm, M3 / #4-40),
+  `ScooterWheelAdapter` (4 / 6 mm), `MiniPlasticGearmotor`,
+  `MetalGearmotorWheel` and `MicroGearmotorWithEncoder`, all by joints.
+  `PololuWheel` 60–90 mm wheels get their hub-hole pattern and a `hub_mount`
+  anchor (hub diameter now 6.6 mm per the drawing); `MicroMetalGearmotor`
+  gets `rear` and, with the back shaft, `back_shaft_end` anchors.
+- Robots (`robots`): `RomiChassis` (base plate with its six-AA holder, mini
+  plastic gearmotors, 70 x 8 wheels, 1" caster), `ThreePiPlusEnvelope`.
+- `BoardInEnclosure` accepts `TicStepperController` and `JrkG2`.
+
 ## 0.2.0 - 2026-11-28
 
 Sync of the Nov-27 refactor from the CADbuildr monorepo.
