@@ -17,8 +17,10 @@ plus a footprint-driven framework for assembling them into boards.
   Pololu carriers, STEMMA QT / Qwiic breakouts, OLED / TFT / LCD modules,
   and an enclosure tray generated from a board's mounting holes and
   connector ports.
-* **Drive parts** — Pololu micro metal gearmotors, brackets, wheels and
-  ball casters, connected through ``Shaft`` / ``Bore`` interfaces.
+* **Drive parts** — Pololu micro / 25D / 37D / mini plastic gearmotors,
+  encoders, brackets, universal hubs, wheels and ball casters, connected
+  through ``Shaft`` / ``Bore`` interfaces; the Romi chassis and a 3pi+
+  envelope.
 
 Every configurable is declared with ``cadbuildr.foundation.library``
 (``python -m cadbuildr.foundation.library manifest cadbuildr.electronics``).
@@ -109,6 +111,17 @@ from .drive import (  # noqa: E402
     MicroMetalGearmotor,
     PololuWheel,
 )
+from .drive_metal import (  # noqa: E402
+    Gearmotor25D,
+    Gearmotor37D,
+    MetalGearmotorBracket,
+    MetalGearmotorWheel,
+    MicroGearmotorWithEncoder,
+    MiniPlasticGearmotor,
+    ScooterWheelAdapter,
+    UniversalMountingHub,
+)
+from .robots import AACell, CasterBall, RomiBasePlate, RomiChassis, ThreePiPlusEnvelope  # noqa: E402
 
 # Scale layer: data-driven catalog (parts → packages → family generators) and
 # the parametric generators behind it. Lets the library grow to catalogue size
@@ -213,6 +226,20 @@ __all__ = [
     "PololuWheel",
     "BallCaster",
     "GearmotorWheel",
+    "Gearmotor25D",
+    "Gearmotor37D",
+    "MetalGearmotorBracket",
+    "MetalGearmotorWheel",
+    "MicroGearmotorWithEncoder",
+    "MiniPlasticGearmotor",
+    "ScooterWheelAdapter",
+    "UniversalMountingHub",
+    # robots
+    "RomiChassis",
+    "RomiBasePlate",
+    "CasterBall",
+    "AACell",
+    "ThreePiPlusEnvelope",
     # scale layer
     "GeneratedComponent",
     "PackageFamily",
