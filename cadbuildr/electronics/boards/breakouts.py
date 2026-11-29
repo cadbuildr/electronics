@@ -53,15 +53,38 @@ SENSORS: dict[str, dict] = {
 }
 
 
+# Chips that only appear on other vendors' carriers (Pololu), kept out of
+# ``SENSORS`` so the breakout configurations above stay the real products.
+# ST datasheets: VL53L0X optical LGA12 4.4 x 2.4 x 1.0 mm
+# (https://www.st.com/resource/en/datasheet/vl53l0x.pdf), LSM6DS33 LGA-16
+# 3 x 3 x 0.86 mm (https://www.pololu.com/file/0J1087/LSM6DS33.pdf),
+# LIS3MDL LGA-12 2 x 2 x 1 mm (https://www.pololu.com/file/0J1089/LIS3MDL.pdf),
+# LPS25H HCLGA-10 2.5 x 2.5 x 1 mm (https://www.pololu.com/file/0J761/LPS25H.pdf).
+EXTRA_CHIPS: dict[str, dict] = {
+    "VL53L0X": dict(body=(4.4, 2.4, 1.0), window=(3.6, 1.6),
+                    url="https://www.st.com/resource/en/datasheet/vl53l0x.pdf"),
+    "LSM6DS33": dict(body=(3.0, 3.0, 0.86), window=None,
+                     url="https://www.pololu.com/file/0J1087/LSM6DS33.pdf"),
+    "LIS3MDL": dict(body=(2.0, 2.0, 1.0), window=None,
+                    url="https://www.pololu.com/file/0J1089/LIS3MDL.pdf"),
+    "LPS25H": dict(body=(2.5, 2.5, 1.0), window=None,
+                   url="https://www.pololu.com/file/0J761/LPS25H.pdf"),
+}
+
+
 class SensorChip(ElectronicComponent):
-    """A sensor package body (LGA / DFN) from :data:`SENSORS`; optical
-    sensors export their window as ``port`` (kind ``optical``, +Z)."""
+    """A sensor package body (LGA / DFN) from :data:`SENSORS` (or
+    :data:`EXTRA_CHIPS`); optical sensors export their window as ``port``
+    (kind ``optical``, +Z).
+
+    Estimated: the VL53L0X window size (the two apertures' envelope)."""
 
     def __init__(self, sensor: str = "BME280"):
         super().__init__()
-        if sensor not in SENSORS:
-            raise ElectronicsError(f"Unknown sensor {sensor!r}; pick {list(SENSORS)}")
-        s = SENSORS[sensor]
+        table = {**SENSORS, **EXTRA_CHIPS}
+        if sensor not in table:
+            raise ElectronicsError(f"Unknown sensor {sensor!r}; pick {list(table)}")
+        s = table[sensor]
         l, w, h = s["body"]
         self.sensor, self._l, self._w = sensor, l, w
         add_box(self, l, w, h, z0=0.0)
@@ -219,4 +242,5 @@ class FeatherWing(PCB):
                 self.mounting_hole(sx * hole[0], sy * hole[1], diameter=2.5)
 
 
-__all__ = ["StemmaQTBreakout", "QwiicBreakout", "FeatherWing", "SensorChip", "SENSORS"]
+__all__ = ["StemmaQTBreakout", "QwiicBreakout", "FeatherWing", "SensorChip", "SENSORS",
+           "EXTRA_CHIPS"]

@@ -21,6 +21,16 @@ from .nucleo import Nucleo64
 from .teensy import Teensy41
 from .pololu import MotorDriverCarrier, StepperDriverCarrier, VoltageRegulator
 from .breakouts import FeatherWing, QwiicBreakout, SensorChip, StemmaQTBreakout
+from .pololu_drivers import JrkG2, SingleMotorDriver, TB67H420FTGCarrier, TicStepperController
+from .pololu_sensors import (
+    EncoderMagnetDisc,
+    IMUCarrier,
+    MicroGearmotorEncoder,
+    QTRSensorArray,
+    ReflectanceSensor,
+    ToFSensorCarrier,
+)
+from .pololu_power import PowerSwitch, SMDPushbutton
 
 __all__ = [
     "ArduinoUno",
@@ -49,4 +59,16 @@ __all__ = [
     "StemmaQTBreakout",
     "QwiicBreakout",
     "SensorChip",
+    "SingleMotorDriver",
+    "TB67H420FTGCarrier",
+    "TicStepperController",
+    "JrkG2",
+    "QTRSensorArray",
+    "ToFSensorCarrier",
+    "IMUCarrier",
+    "MicroGearmotorEncoder",
+    "EncoderMagnetDisc",
+    "ReflectanceSensor",
+    "PowerSwitch",
+    "SMDPushbutton",
 ]
