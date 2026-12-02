@@ -2,6 +2,27 @@
 
 All notable changes to this project are documented in this file.
 
+## Unreleased
+
+- KiCad import (`cadbuildr.electronics.kicad`): any `.kicad_pcb` (KiCad 4 to
+  10) becomes a populated `PCB` with a true-arc outline, cut-outs, mounting
+  holes as `mount_<n>` interfaces, library parts where their land pattern
+  fits the KiCad pads, and `KicadPart` bodies elsewhere. Holes always come
+  from KiCad. `kicad_to_python` writes the board as a standalone foundation
+  script. CLI: `python -m cadbuildr.electronics.kicad list|info|code|compare`.
+- `kicad_rule` to map your own footprints; `OPEN_BOARDS` registry of 16
+  pinned open-hardware boards (Arduino re-creations, Olimex, Easyduino), fetched on demand, never vendored.
+- `compare_boards`: checks a library board's mounting holes and header /
+  connector holes against a KiCad layout.
+- Fixed from that check: `ArduinoUno` and `ArduinoMega` shield headers now
+  sit on the R3 0.1" grid (were 0.5 to 4.75 mm off), both gain `J-ICSP`,
+  USB and barrel jack moved to their real centre lines (y 11.43 / -18.36);
+  `ArduinoNano` header rows 15.24 mm apart (were 15.0); `ArduinoMega` gets
+  its stepped right-end outline.
+- `PCBBoard.add_cutout(outline)` for internal slots and windows.
+- `scripts/render.py --kicad <file|name>`; the renderer strips `LibraryRef`
+  metadata before compiling, as the viewer does.
+
 ## 0.2.0 - 2026-11-28
 
 Sync of the Nov-27 refactor from the CADbuildr monorepo.

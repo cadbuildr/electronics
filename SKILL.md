@@ -194,3 +194,30 @@ sits above the face.
 - Errors: `ElectronicsError` (a `ValueError`) and its subclasses
   `PlacementError`, `FootprintError`, `UnknownPackage`, `UnknownPart`,
   `EnclosureError` — read the message, it names the fix.
+
+## KiCad boards
+
+**Never re-model a board that has a `.kicad_pcb`: import it.**
+
+```python
+from cadbuildr.electronics.kicad import import_kicad_pcb, open_board, kicad_to_python
+
+res = import_kicad_pcb("board.kicad_pcb")   # KiCad 4..10; or open_board("arduino-uno")
+pcb = res.pcb                               # PCB: ports, mount_<n>, check(), bom()
+print(res.report())                         # library vs generic vs mounting holes
+src = kicad_to_python(res)                  # standalone foundation script
+```
+
+- Holes always come from KiCad. A footprint becomes a library part only if a
+  rule proposes it and its land pattern fits the KiCad pads (`fit`);
+  otherwise a `KicadPart` (exact pads, box / can body from the `*.Fab`
+  outline). Edge.Cuts circles of screw size and `MountingHole_*` become
+  `mount_<n>` interfaces.
+- Map your own footprints: `@kicad_rule(r"^MyConn_(\d+)P")` returning a part.
+- `pads="auto"|"all"|"holes"|"none"`: use `"holes"` on very large boards.
+- `python -m cadbuildr.electronics.kicad list|info|code|compare`;
+  `compare_boards(library_pcb, res)` checks a hand-modelled board's holes and
+  headers against KiCad.
+- Open boards (`OPEN_BOARDS`) are pinned to a commit and fetched with git into
+  `~/.cache/cadbuildr/kicad`; never commit the `.kicad_pcb`.
+

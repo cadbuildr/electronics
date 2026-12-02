@@ -254,6 +254,27 @@ class PCBBoard(Part):
         """``(x, y, drill)`` of every castellated edge hole."""
         return list(self._castellations)
 
+    def add_cutout(self, outline: list[tuple]) -> "PCBBoard":
+        """Cut a closed region clean through the board: ``outline`` is a
+        board-centred ``(x, y)`` / ``(x, y, bulge)`` vertex list, like the
+        board outline (an internal slot, window or notch)."""
+        if len(outline) < 2:
+            raise PlacementError("a cut-out needs at least 2 vertices (with arcs) or 3")
+        sketch = Sketch(self.xy())
+        if has_arcs(outline):
+            shape = CompactPolygon.from_points(
+                sketch, [tuple(float(c) for c in v) for v in outline]
+            )
+        else:
+            pts = [Point(sketch, float(v[0]), float(v[1])) for v in outline]
+            shape = Polygon(
+                lines=[Line(p1=pts[i], p2=pts[(i + 1) % len(pts)]) for i in range(len(pts))]
+            )
+        self.add_operation(
+            Extrusion(shape, -_DRILL_MARGIN, self.thickness + _DRILL_MARGIN, cut=True)
+        )
+        return self
+
     def drill(self, x: float, y: float, diameter: float) -> "PCBBoard":
         """Cut a single round hole clean through the board at ``(x, y)``."""
         at = self.anchor("top").offset([x, y, 0.0], name="drill")

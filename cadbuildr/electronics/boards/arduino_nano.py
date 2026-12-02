@@ -45,8 +45,9 @@ class ArduinoNano(PCB):
         self.place(Crystal("16MHz"), ref="Y1", x=0.0, y=-9.0, rotation=90)
 
         # --- the two 1x15 header rows down the long edges ---
-        self.place(PinHeader(positions=15), ref="J1", x=-7.5, y=-0.5, rotation=90)
-        self.place(PinHeader(positions=15), ref="J2", x=7.5, y=-0.5, rotation=90)
+        # rows 0.6" (15.24 mm) apart, like a DIP: the Nano plugs into a breadboard
+        self.place(PinHeader(positions=15), ref="J1", x=-7.62, y=-0.5, rotation=90)
+        self.place(PinHeader(positions=15), ref="J2", x=7.62, y=-0.5, rotation=90)
 
         # --- reset button + power/TX/RX indicator LEDs (LEDs dropped clear of
         #     the reset button body) ---

@@ -58,7 +58,7 @@ from cadbuildr.electronics import (
     Crystal,
     TactileButton,
 )
-from cadbuildr.electronics.boards import ArduinoUno, RaspberryPi
+from cadbuildr.electronics.boards import ArduinoMega, ArduinoNano, ArduinoUno, RaspberryPi
 
 
 # --- known build targets ----------------------------------------------------
@@ -95,6 +95,8 @@ COMPONENTS = {
 BOARDS = {
     "blinky": _blinky,
     "arduino": ArduinoUno,
+    "arduino_mega": ArduinoMega,
+    "arduino_nano": ArduinoNano,
     "raspberry": RaspberryPi,
 }
 
@@ -197,10 +199,22 @@ def _mat(tf16: list[float]) -> np.ndarray:
     return np.array(tf16, dtype=float).reshape(4, 4)
 
 
+def strip_library_refs(dag: dict) -> dict:
+    """Drop the ``library`` dep (``LibraryRef`` metadata) from every node,
+    as the web viewer does before compiling: it is editor metadata, and a
+    kernel-api without a ``LibraryRef`` handler rejects it."""
+    for node in (dag.get("DAG") or {}).values():
+        deps = node.get("deps") if isinstance(node, dict) else None
+        if isinstance(deps, dict):
+            deps.pop("library", None)
+    return dag
+
+
 def fetch_colored_triangles(client: KernelApiClient, obj, kernel: str):
     """Return (tris Nx3x3, facecolors Nx3) for every placed instance, with
     each instance's paint colour and placement transform applied."""
-    mesh = client.compile_mesh(dag=show_dag(obj), kernel=kernel)["mesh"]
+    dag = strip_library_refs(show_dag(obj))
+    mesh = client.compile_mesh(dag=dag, kernel=kernel)["mesh"]
     store = mesh["store"]
     instances = mesh["partInstances"]
 
@@ -248,6 +262,11 @@ def main() -> int:
     ap.add_argument("--target", choices=sorted(TARGETS), help="component or board to render")
     ap.add_argument("--part", help="catalog part MPN to render (data-driven), e.g. NE555P")
     ap.add_argument("--gallery", action="store_true", help="render every component + board")
+    ap.add_argument(
+        "--kicad",
+        help="a .kicad_pcb path or open-board name (python -m cadbuildr.electronics.kicad list)",
+    )
+    ap.add_argument("--pads", default="auto", choices=["auto", "all", "holes", "none"], help="with --kicad")
     ap.add_argument("-o", "--out", required=True, help="output PNG (or dir with --gallery)")
     ap.add_argument(
         "--base-url",
@@ -291,8 +310,22 @@ def main() -> int:
         print(f"{args.part} -> {args.out} ({len(tris)} tris)")
         return 0
 
+    if args.kicad:
+        from cadbuildr.electronics.kicad import import_kicad_pcb, open_board, OPEN_BOARDS
+
+        res = (
+            open_board(args.kicad, pads=args.pads)
+            if args.kicad in OPEN_BOARDS
+            else import_kicad_pcb(args.kicad, pads=args.pads)
+        )
+        print(res.report())
+        tris, cols = fetch_colored_triangles(client, res.pcb, args.kernel)
+        render_png(tris, cols, args.out, str(res.pcb.name.value))
+        print(f"{args.kicad} -> {args.out} ({len(tris)} tris)")
+        return 0
+
     if not args.target:
-        ap.error("pass --target NAME, --part MPN, or --gallery")
+        ap.error("pass --target NAME, --part MPN, --kicad BOARD or --gallery")
     tris, cols = fetch_colored_triangles(client, TARGETS[args.target](), args.kernel)
     render_png(tris, cols, args.out, args.target)
     print(f"{args.target} -> {args.out} ({len(tris)} tris)")

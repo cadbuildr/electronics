@@ -7,6 +7,12 @@ in the viewer: the USB and barrel jack hang off the left edge, the ATmega DIP
 lies lengthwise along the lower-right (parallel to the power/analog headers),
 and the four 0.1" header banks line the top and bottom edges.
 
+The shield headers and the ICSP header sit on the R3 0.1" grid (verified
+against two independent KiCad layouts of the board: the open-board
+``arduino-uno`` and Alarm-Siren's ``Arduino_Uno_R3_Shield`` footprint,
+https://github.com/Alarm-Siren/arduino-kicad-library), so shields and
+enclosures built on it line up to the pin.
+
 The board outline is the **genuine** Arduino Uno R3 edge-cut shape — the iconic
 profile with the chamfered top-right corner and the right-edge notch where the
 board steps in from 68.58 mm to 66.04 mm wide. The vertices were taken from the
@@ -67,8 +73,10 @@ class ArduinoUno(PCB):
 
         # --- left-edge connectors (mouths overhang the board edge, as on the
         #     real Uno: USB-B above the barrel power jack) ---
-        self.place(USBTypeA(), ref="J-USB", x=-28.0, y=14.0, rotation=-90)
-        self.place(BarrelJack(), ref="J-PWR", x=-28.0, y=-14.0, rotation=-90)
+        #     Centre lines y = 11.43 (USB) and y = -18.36 (jack), the jack
+        #     mouth ~2 mm past the left edge, per both KiCad layouts) ---
+        self.place(USBTypeA(), ref="J-USB", x=-28.0, y=11.43, rotation=-90)
+        self.place(BarrelJack(), ref="J-PWR", x=-29.0, y=-18.36, rotation=-90)
 
         # --- the microcontroller + clock (ATmega long axis parallel to the
         #     long board edge, lower-right above the analog header, as on the
@@ -76,12 +84,18 @@ class ArduinoUno(PCB):
         self.place(DIP(28), ref="U1", x=11.5, y=-13.5, rotation=0)
         self.place(Crystal("16MHz"), ref="Y1", x=-7.0, y=7.0, rotation=0)
 
-        # --- the four header banks (digital top, power+analog bottom), spans
-        #     matched to the real R3 0.1" rows ---
-        self.place(PinHeader(positions=10), ref="J-D8-13", x=-6.0, y=24.13)
-        self.place(PinHeader(positions=8), ref="J-D0-7", x=18.0, y=24.13)
-        self.place(PinHeader(positions=8), ref="J-PWRHDR", x=2.0, y=-24.13)
-        self.place(PinHeader(positions=6), ref="J-ANALOG", x=21.0, y=-24.13)
+        # --- the four shield header banks (digital top, power+analog bottom)
+        #     on the R3 0.1" grid, incl. the 0.16" D7/D8 offset. Pin centres
+        #     from the origin at the board's bottom-left: D8-13+GND/AREF/SDA/SCL
+        #     x = 18.796..41.656, D0-7 x = 45.72..63.5 (y = 50.8); power
+        #     x = 27.94..45.72, A0-5 x = 50.8..63.5 (y = 2.54); ICSP at
+        #     x = 63.627 / 66.167, y = 22.86..27.94. Cross-checked with
+        #     `python -m cadbuildr.electronics.kicad compare arduino-uno` ---
+        self.place(PinHeader(positions=10), ref="J-D8-13", x=-4.064, y=24.13)
+        self.place(PinHeader(positions=8), ref="J-D0-7", x=20.32, y=24.13)
+        self.place(PinHeader(positions=8), ref="J-PWRHDR", x=2.54, y=-24.13)
+        self.place(PinHeader(positions=6), ref="J-ANALOG", x=22.86, y=-24.13)
+        self.place(PinHeader(positions=3, rows=2), ref="J-ICSP", x=30.607, y=1.27, rotation=90)
 
         # --- user IO + indicators (reset clear of the USB shell; ON/L LEDs
         #     beside the ATmega) ---
