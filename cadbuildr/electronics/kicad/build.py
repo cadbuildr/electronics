@@ -25,7 +25,7 @@ from ..footprint import Footprint, Pad
 from ..pcb import PCB
 from .generic import BodyHint, KicadPart, _pads_bbox, body_hint
 from .mapping import candidates, fit, kicad_pads_in_frame
-from .model import KBoard, KFootprint, read_kicad_pcb
+from .model import KBoard, KFootprint, read_kicad_pcb, rotate
 from .outline import board_outline
 
 _MOUNT = re.compile(r"^MountingHole|^MountHole|Mounting_?Hole", re.IGNORECASE)
@@ -326,6 +326,17 @@ def import_kicad_pcb(
                 # as one footprint): its outline is the board, not a body
                 hint = BodyHint(0.0, "#1c1c1c", "none")
                 it.note = "board-sized footprint: pads only"
+            # Frame the part on its body centre (KiCad's footprint origin is
+            # arbitrary, often a pin or a point past the board edge).
+            cx, cy = (body[0] + body[1]) / 2.0, (body[2] + body[3]) / 2.0
+            loc = (cx, -cy) if it.side == "bottom" else (cx, cy)
+            dx, dy = rotate(loc, it.rotation)
+            it.x, it.y = it.x + dx, it.y + dy
+            it.pads = [
+                Pad(p.x - cx, p.y - cy, drill=p.drill, pad_diameter=p.pad_diameter, name=p.name)
+                for p in it.pads
+            ]
+            body = (body[0] - cx, body[1] - cx, body[2] - cy, body[3] - cy)
             part_hint = hint or body_hint(fp.name, any(p.drill > 0 for p in it.pads))
             court = (0.0, 0.0) if part_hint.shape == "none" else _courtyard(fp)  # flat: no collisions
             it.part = KicadPart(fp.name, it.pads, body=body, courtyard=court, hint=part_hint)
