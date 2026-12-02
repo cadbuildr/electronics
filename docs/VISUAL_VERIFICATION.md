@@ -33,11 +33,20 @@ python scripts/render.py --target led     -o /tmp/led.png
 python scripts/render.py --gallery -o /tmp/pcb_gallery
 ```
 
+`--kicad` renders any `.kicad_pcb` or open board
+(`python scripts/render.py --kicad arduino-uno -o /tmp/uno.png`).
+
 `--target` accepts any component (`resistor`, `led`, `dip28`, `rj45`, …) or
 board (`blinky`, `arduino`, `raspberry`). Point at a different kernel with
 `--base-url` / `$CAD_COMPILE_API_BASE_URL`, or use `--kernel truck`.
 
 ## How it works
+
+- The renderer drops the `library` dep (`LibraryRef` editor metadata) from
+  every node before compiling, as the web viewer does; a kernel-api build
+  without a `LibraryRef` handler rejects it otherwise.
+- Large boards can exceed kernel-api's default 30 s budget: start it with
+  `KERNEL_API_TIMEOUT_MS=600000`.
 
 - `show_dag(obj)` produces the wrapped DAG the kernel expects
   (`{version, rootNodeId, DAG, serializableNodes}` — note: **not** the raw

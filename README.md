@@ -124,6 +124,30 @@ generator class. Land patterns are generated to **IPC-7351B**. Full design in
 
 ![generated parts](docs/gallery/catalog_generated.png)
 
+## KiCad import
+
+Any `.kicad_pcb` (KiCad 4 to 10) becomes a populated `PCB`, or the foundation
+code that builds it. Footprints become library parts when their land pattern
+fits the KiCad pads; everything else gets the exact KiCad pads and a stand-in
+body. Holes always come from KiCad.
+
+```python
+from cadbuildr.electronics.kicad import import_kicad_pcb, kicad_to_python, open_board
+
+res = import_kicad_pcb("board.kicad_pcb")   # or open_board("olimex-esp32-poe")
+print(res.report())
+open("board.py", "w").write(kicad_to_python(res))
+```
+
+```bash
+python -m cadbuildr.electronics.kicad list               # 16 pinned open-hardware boards
+python -m cadbuildr.electronics.kicad compare arduino-uno
+```
+
+![Arduino Uno imported from KiCad](docs/gallery/kicad_arduino_uno.png)
+
+Details, rules and the open-board registry: [`docs/KICAD.md`](docs/KICAD.md).
+
 ## How the dual-action works
 
 ```
