@@ -212,9 +212,7 @@ class PCBBoard(Part):
         sketch = Sketch(anchor_plane(at))
         rect = Rectangle.from_center_and_sides(sketch.origin, w, h)
         return [
-            Extrusion(
-                rect, _DRILL_MARGIN, -(self.thickness + _DRILL_MARGIN), cut=True
-            )
+            Extrusion(rect, _DRILL_MARGIN, -(self.thickness + _DRILL_MARGIN), cut=True)
         ]
 
     def add_castellation(
@@ -253,6 +251,27 @@ class PCBBoard(Part):
     def castellations(self) -> list[tuple[float, float, float]]:
         """``(x, y, drill)`` of every castellated edge hole."""
         return list(self._castellations)
+
+    def cut_outline(self, outline: list) -> "PCBBoard":
+        """Cut a closed loop clean through the board: an inner cut-out of an
+        imported outline. ``outline`` is board-centred ``(x, y)`` or
+        ``(x, y, bulge)`` vertices, like the board outline itself."""
+        sketch = Sketch(self.xy())
+        if has_arcs(outline):
+            shape = CompactPolygon.from_points(
+                sketch, [tuple(float(c) for c in v) for v in outline]
+            )
+        else:
+            pts = [Point(sketch, float(v[0]), float(v[1])) for v in outline]
+            shape = Polygon(
+                lines=[
+                    Line(p1=pts[i], p2=pts[(i + 1) % len(pts)]) for i in range(len(pts))
+                ]
+            )
+        self.add_operation(
+            Extrusion(shape, -_DRILL_MARGIN, self.thickness + _DRILL_MARGIN, cut=True)
+        )
+        return self
 
     def drill(self, x: float, y: float, diameter: float) -> "PCBBoard":
         """Cut a single round hole clean through the board at ``(x, y)``."""

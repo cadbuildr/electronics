@@ -1,0 +1,32 @@
+"""``part`` / ``assembly`` for the sub-libraries ``batteries`` and
+``enclosures``: each item gets the id ``electronics.<sub>:<ClassName>``.
+
+Foundation derives an item id from the ``cadbuildr.libraries`` entry point
+that covers its module. Those entry points exist in an installed wheel, but
+not in a plain source tree or a web-archive load, where every module here would
+fall back to ``electronics`` and ``enclosures.Enclosure`` would collide with
+the board-level ``electronics`` items. An explicit id is the same everywhere.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from cadbuildr.foundation.library import assembly as _assembly
+from cadbuildr.foundation.library import part as _part
+
+
+def _scoped(decorator: Any) -> Any:
+    def wrapper(_cls: Any = None, **kwargs: Any) -> Any:
+        def apply(cls: Any) -> Any:
+            sub = cls.__module__.split(".")[2]  # cadbuildr.electronics.<sub>...
+            kwargs.setdefault("id", f"electronics.{sub}:{cls.__name__}")
+            return decorator(**kwargs)(cls)
+
+        return apply(_cls) if _cls is not None else apply
+
+    return wrapper
+
+
+part = _scoped(_part)
+assembly = _scoped(_assembly)

@@ -403,7 +403,16 @@ def test_enclosure_cutouts_follow_ports_and_loops_close():
 
 
 @pytest.mark.parametrize(
-    "board", ["RaspberryPi", "RaspberryPiZero", "Feather", "ArduinoNano", "MacroKeypad"]
+    "board",
+    [
+        "RaspberryPi",
+        "RaspberryPiZero",
+        "Feather",
+        "ArduinoNano",
+        "MacroKeypad",
+        "RaspberryPiPico",
+        "ESP32DevKit",
+    ],
 )
 def test_enclosure_for_each_board(board):
     box = BoardInEnclosure(board=board, screws=False)
@@ -424,6 +433,14 @@ def test_examples_build(name):
     spec.loader.exec_module(module)
     build = getattr(module, "build", None) or getattr(module, name)
     assert show_dag(build())["DAG"]
+
+
+def test_through_holes_are_the_top_side_legs_in_board_coordinates():
+    pcb = PCB(50, 30)
+    pcb.place(PinHeader(positions=2), "J1", x=5, y=3, rotation=90)
+    pcb.place(PinHeader(positions=2), "J2", x=-5, y=0, side="bottom")
+    holes = sorted(pcb.through_holes())
+    assert holes == [pytest.approx((5.0, 1.73, 1.0)), pytest.approx((5.0, 4.27, 1.0))]
 
 
 def test_enclosure_needs_a_pcb():

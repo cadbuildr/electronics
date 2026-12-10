@@ -9,7 +9,7 @@ Pipeline (no GPU / no display required):
 The kernel-api is the same CAD kernel the web viewer uses. Run it locally with
 no auth (see the README "Visual verification" section):
 
-    cd tsjs && PORT=8087 node apps/kernel-api/dist/server.js
+    KERNEL_API_TIMEOUT_MS=300000 PORT=8087 <your kernel-api server>
 
 then point this script at it (default ``http://localhost:8087`` or
 ``$CAD_COMPILE_API_BASE_URL``).
@@ -263,7 +263,7 @@ def main() -> int:
     except Exception as exc:  # noqa: BLE001
         print(
             f"kernel-api not reachable at {args.base_url}: {exc}\n"
-            "Start it: cd tsjs && PORT=8087 node apps/kernel-api/dist/server.js",
+            "Start a kernel-api server on that port (see docs/VISUAL_VERIFICATION.md)",
             file=sys.stderr,
         )
         return 2

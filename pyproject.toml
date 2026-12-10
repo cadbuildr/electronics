@@ -1,24 +1,41 @@
 [project]
 name = "cadbuildr-electronics"
-version = "0.2.0"
-description = "3D models of common PCB components plus a footprint-driven framework for assembling them into boards"
+version = "0.3.0"
+description = "Electronics as code for CADbuildr: PCB components and a footprint-driven board framework, reference dev boards; battery cells, holders, busbars and packs (cadbuildr.electronics.batteries); enclosures generated around their contents (cadbuildr.electronics.enclosures)"
 readme = "README.md"
+license = "MIT"
 requires-python = ">=3.10.0,<4.0.0"
 authors = [
     {name = "CADbuildr Team"},
 ]
 dependencies = [
-    "cadbuildr-foundation>=0.3.0,<0.4.0",
-    "cadbuildr-stdlib>=0.5.0,<0.6.0",
+    "cadbuildr-foundation>=0.3.0,<0.5.0",
+    "cadbuildr-stdlib>=0.5.0,<0.7.0",
 ]
 
 # Library discovery (cadbuildr.foundation.library): id = import root.
 [project.entry-points."cadbuildr.libraries"]
 electronics = "cadbuildr.electronics"
+"electronics.batteries" = "cadbuildr.electronics.batteries"
+"electronics.enclosures" = "cadbuildr.electronics.enclosures"
+"electronics.fpv" = "cadbuildr.electronics.fpv"
+
+[project.optional-dependencies]
+# KiCad import: 3D models embedded in .kicad_pcb files (KiCad 9+) are
+# zstd-compressed. Python 3.14+ reads them without it (compression.zstd).
+kicad = [
+    "zstandard>=0.22.0,<1.0.0; python_version < '3.14'",
+]
 
 [dependency-groups]
 dev = [
     "pytest>=8.0.0,<9.0.0",
+    "zstandard>=0.22.0,<1.0.0; python_version < '3.14'",
+]
+
+[tool.pytest.ini_options]
+testpaths = [
+    "tests",
 ]
 
 [tool.cadbuildr.dependencies]
@@ -34,3 +51,4 @@ requires = [
     "hatchling>=1.27.0",
 ]
 build-backend = "hatchling.build"
+

@@ -1,68 +1,52 @@
 # Changelog
 
-All notable changes to this project are documented in this file.
+All notable changes to `cadbuildr-electronics` are listed here. The format
+follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions
+follow [Semantic Versioning](https://semver.org/).
 
-## 0.2.0 - 2026-11-28
+## [0.3.0] - 2026-12-09
 
-Sync of the Nov-27 refactor from the CADbuildr monorepo.
+`cadbuildr-batteries` and `cadbuildr-enclosures` (both 0.1.0, never published
+on PyPI) merge into `cadbuildr-electronics`, following the CADbuildr library taxonomy.
 
-- Requires `cadbuildr-foundation>=0.3.0,<0.4.0` (checks, `owner_of`, joints and
-  interfaces) and `cadbuildr-stdlib>=0.5.0,<0.6.0`.
-- Placement is anchor + joint based: `PCB.place` adds a `place_<ref>` board
-  anchor, a footprint `PartModifier` and a `RigidJoint` to the part's `seat`;
-  bottom-side parts mirror their land pattern.
-- Every public part / board / module is a typed `@part` / `@assembly` with
-  presets; `cadbuildr.libraries` entry point and manifest.
-- Interfaces: board `ScrewHole` mounts (`mount_<n>`, `mount_<n>_under`),
-  `PlaneFace` faces, `ConnectorPort` ports (`port_<ref>`), `HeaderPins` /
-  `HeaderSocket`, standoff `NutSeat` / `ScrewHead`.
-- New components: `FemaleHeader`, `USBTypeC`, `HDMIConnector`, `MicroSDSocket`,
-  `JSTConnector`, `SlideSwitch`, `Buzzer`, 12x12 `TactileButton`, displays.
-- New package families: SOT, QFN/DFN (`nolead`), TO-92 / TO-220, plus more
-  catalog rows.
-- New boards: `ArduinoMega`, `RaspberryPiZero`, `Feather`, `OledModule`,
-  `CharacterLCD`; `PCBEnclosure` tray and `BoardInEnclosure`; `MacroKeypad`.
-- Named errors (`ElectronicsError` family).
-- `SKILL.md` for agents.
+### Added
 
-Boards and vendor catalogues (outline, holes and connector positions from
-the vendors' mechanical drawings, cited per module):
+- `cadbuildr.electronics.batteries` (was `cadbuildr.batteries`): sourced cell
+  catalogue (cylindrical, prismatic LFP, pouch, coin, primary, SLA), IEC 61960
+  designations, `CellHolder`, `CellPack`, `NickelStrip`, `Busbar`,
+  `CompressionFixture` and the pack checks.
+- `cadbuildr.electronics.enclosures` (was `cadbuildr.enclosures`): `Enclosure`
+  and `BoardEnclosure` with printed, sheet-metal, flat-pack, extruded and rack
+  styles, glands, membrane vents, DIN / rack hardware, stacks and displays.
+- Library entry points `electronics.batteries` and `electronics.enclosures`.
+- `cadbuildr.electronics.kicad`: `import_kicad_pcb` turns a `.kicad_pcb`
+  (KiCad 5 to 10) into a `PCB` with real STEP bodies, catalog or box
+  stand-ins for missing models, inferred ports and mounting holes, and an
+  `ImportReport`. `pcb_from_step` wraps a whole-board vendor STEP.
+  `scripts/validate_kicad_import.py` checks an import against KiCad exports.
+- `PCBBoard.cut_outline` and the `kicad` extra (zstandard, Python < 3.14).
 
-- Raspberry Pi 5, Zero 2 W, Pico / Pico W (castellated pins), Compute
-  Module 4 on the CM4 IO board (DF40 stack).
-- ESP32-S3-DevKitC-1, Arduino Nano ESP32, STM32 Nucleo-64, Teensy 4.1.
-- Pololu: A4988 / DRV8825 stepper carriers, TB6612FNG / DRV8833 motor
-  drivers, S7V8F5 / D24V25F5 / D24V50F5 regulators, micro metal gearmotor,
-  bracket, wheels 32x7 .. 90x10, 3/8" and 1/2" ball casters,
-  `GearmotorWheel`.
-- Adafruit / SparkFun: FeatherWing (OLED 128x32, TFT 2.4"), STEMMA QT and
-  Qwiic sensor breakouts; Feather with arc corners.
-- 2.8" ILI9341 TFT module; display panels export their real active area.
-- Connectors: JST PH / XH / SH / GH top and side entry with hollow
-  housings; USB-C top / mid mount (Type-C spec shell, board slot); dual
-  stacked USB-A; barrel jack 5.5 x 2.1 / 2.5 with open bore; WR-PHD header
-  and socket geometry; FPC, Hirose DF40, RF modules, SMD trimmer.
-- Board outlines with true arcs (`rounded_rect`, `CompactPolygon`),
-  `PCB(corner_radius=...)`, castellations, footprint board slots.
-- `PCB.__checks__`: off-board parts, collisions, mid-mount board thickness.
-- CI workflow (`.github/workflows/python.yml`).
+### Changed
 
-## 0.1.1 - 2026-07-16
+- Item ids of the moved items: `batteries:<Class>` is now
+  `electronics.batteries:<Class>` and `enclosures:<Class>` is now
+  `electronics.enclosures:<Class>` (for example
+  `electronics.enclosures:BoardEnclosure`). The ids are set explicitly, so they
+  are the same in an installed wheel, a source tree and a web-archive load.
+  Items of `cadbuildr.electronics` itself keep their `electronics:<Class>` ids.
+- `BatteryError` and `cadbuildr.electronics.enclosures.EnclosureError` now
+  derive from `ElectronicsError` (still `ValueError`s); the enclosures error
+  is a subclass of the board-tray `cadbuildr.electronics.EnclosureError`.
+- `get_manifest("cadbuildr.electronics")` now also lists the batteries and
+  enclosures items.
 
-- Pin `cadbuildr-stdlib>=0.1.0,<0.2.0`.
+### Deprecated
 
-## 0.1.0 - 2026-06-26
+- `import cadbuildr.batteries` / `import cadbuildr.enclosures` (and their
+  sub-modules) resolve to the new modules, the same module objects, with a
+  DeprecationWarning. Removed in the next release.
 
-- Initial public release of `cadbuildr.electronics`.
-- 3D PCB component library (resistors, capacitors, LEDs, pin headers, USB /
-  Ethernet connectors, DIP / SOIC / QFP ICs, crystals, buttons) with a
-  footprint-driven `PCB` assembly that drills the board and seats parts in one
-  call.
-- Reference boards built from the library: Arduino Uno (genuine R3 edge-cut
-  outline), Arduino Nano, Raspberry Pi, Raspberry Pi Pico, ESP32 DevKitC —
-  reviewed against real layouts and verified collision-free
-  (`scripts/check_collisions.py`).
-- Components live in a `components` sub-assembly so the viewer can show a bare,
-  drilled board and reveal the population via the assembly tree.
-- `github-io/` interactive demo (Pyodide + `@cadbuildr/sdk-react`) with a
-  GitHub Pages deploy workflow.
+## [0.2.0] and earlier
+
+Published on PyPI before this changelog was started; see the git history of
+this repository.

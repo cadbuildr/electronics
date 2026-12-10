@@ -15,10 +15,17 @@ hidden by the board).
 
 ## 1. Point at a kernel-api
 
-Any `kernel-api` endpoint works. Use the hosted one
-(`https://kernel-api.cadbuildr.com`, the default) or run your own and set
-`$CAD_COMPILE_API_BASE_URL` (or `--base-url`). A self-hosted kernel-api needs no
-auth when `KERNEL_API_TOKEN` / `CLOUD_AGENT_API_TOKEN` are unset.
+Run a local kernel-api (the script defaults to `http://localhost:8087`; override
+with `$CAD_COMPILE_API_BASE_URL` or `--base-url`). A self-hosted kernel-api needs
+no auth when `KERNEL_API_TOKEN` is unset; the hosted
+`https://kernel-api.cadbuildr.com` rejects requests without a bearer token.
+
+```bash
+KERNEL_API_TIMEOUT_MS=300000 PORT=8087 <your kernel-api server>
+```
+
+Full reference boards (e.g. `arduino`, ~36k triangles) take ~2 min on replicad,
+well past the default 30 s `KERNEL_API_TIMEOUT_MS`, so raise it as above.
 
 ## 2. Render
 

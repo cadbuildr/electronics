@@ -373,6 +373,21 @@ class PCB(Assembly):
         """``{"port_<ref>": interface}`` of every placed connector."""
         return dict(self._ports)
 
+    def through_holes(self) -> list[tuple[float, float, float]]:
+        """``(x, y, drill)`` in board coordinates of every through-hole pad of
+        a top-side part: where its legs stick out under the board."""
+        out = []
+        for p in self.placements:
+            if p.side != "top":
+                continue
+            a = math.radians(p.rotation)
+            c, s = math.cos(a), math.sin(a)
+            for pad in p.component.footprint().pads:
+                if pad.is_through_hole:
+                    x, y = p.x + c * pad.x - s * pad.y, p.y + s * pad.x + c * pad.y
+                    out.append((x, y, pad.drill))
+        return out
+
     # -- design checks ------------------------------------------------------
 
     def courtyard_box(self, placement: Placement) -> tuple[float, float, float, float]:
@@ -444,7 +459,9 @@ class PCB(Assembly):
                 oy = min(a[3], b[3]) - max(a[2], b[2])
                 if ox <= 0 or oy <= 0:
                     continue
-                smaller = min((a[1] - a[0]) * (a[3] - a[2]), (b[1] - b[0]) * (b[3] - b[2]))
+                smaller = min(
+                    (a[1] - a[0]) * (a[3] - a[2]), (b[1] - b[0]) * (b[3] - b[2])
+                )
                 if smaller > 0 and ox * oy > 0.5 * smaller:
                     found.append(
                         issue(

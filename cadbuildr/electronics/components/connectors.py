@@ -120,7 +120,7 @@ class PinHeader(ElectronicComponent):
 
     @property
     def pin_top(self) -> float:
-        """Height of the post tips above the board (mm)."""
+        """Height of the post tips above the board (1 mm)."""
         return self.INSULATOR + self.POST_ABOVE
 
     def footprint(self) -> Footprint:

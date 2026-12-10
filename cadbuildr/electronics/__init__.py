@@ -133,6 +133,18 @@ from .packages import (  # noqa: E402
 )
 from .enclosure import BoardInEnclosure, PCBEnclosure  # noqa: E402
 from .showcase import MacroKeypad  # noqa: E402
+from .power import (  # noqa: E402
+    BMS_BOARDS,
+    FUSES,
+    POWER_CONNECTORS,
+    BMSBoard,
+    Fuse,
+    PowerConnector,
+    UnknownDimension,
+    balance_header,
+    connector_for,
+    ring_terminal,
+)
 
 # Parametric @cadbuildr_project entry points (best-effort: needs a foundation
 # new enough to expose the SDK parameter decorators).
@@ -143,6 +155,16 @@ except Exception:  # pragma: no cover - older pinned foundations
 
 __all__ = [
     "LIBRARY_ID",
+    "BMS_BOARDS",
+    "BMSBoard",
+    "FUSES",
+    "Fuse",
+    "POWER_CONNECTORS",
+    "PowerConnector",
+    "UnknownDimension",
+    "balance_header",
+    "connector_for",
+    "ring_terminal",
     "LIBRARY_NAME",
     "LIBRARY_TAB",
     "COLORS",

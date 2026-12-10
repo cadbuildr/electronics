@@ -5,7 +5,8 @@ port the board exports.
 The tray is derived, never hand-placed:
 
 * bosses come from the board's ``mount_<n>_under`` ``ScrewHole``\\s (each
-  boss top is a ``NutSeat`` — a heat-set insert / self-tapping face);
+  boss top is a ``NutSeat`` — a heat-set insert / self-tapping face), with a
+  relief wherever a through-hole leg (``PCB.through_holes``) would hit one;
 * cutouts come from the board's ``port_<ref>`` ``ConnectorPort``\\s: a port
   pointing sideways within ``reach`` of a wall gets a rectangular opening
   there, with a ``PanelCutout`` interface on its outer face;
@@ -18,6 +19,7 @@ against the board, so a moved connector or hole fails loudly.
 
 from __future__ import annotations
 
+import math
 from typing import Any, ClassVar
 
 from cadbuildr.foundation import (
@@ -44,6 +46,8 @@ ENCLOSURE_GREY = "#d9dde3"
 
 # Pilot hole (for a self-tapping screw / heat-set insert) per screw size, mm.
 _PILOT = {"M2": 1.6, "M2.5": 2.1, "M3": 2.5, "M4": 3.3}
+# Gap kept around a through-hole leg where it passes a boss, mm.
+_LEG_GAP = 0.5
 
 
 def _wall_of(direction: list[float]) -> tuple[int, float] | None:
@@ -121,14 +125,23 @@ class PCBEnclosure(Part):
 
     def _bosses(self, pcb: PCB, z_pcb: float) -> list[str]:
         names = []
+        legs = pcb.through_holes()
         for node in pcb.interfaces:
             if node.group is None or node.group.value != "mount_under":
                 continue
             t, _ = tf_in_component(node.anchor.frame, pcb)
             size = str(node.spec.size)
             d = float(size.lstrip("M"))
-            boss = Circle(Point(Sketch(self.xy()), t[0], t[1]), d + 1.2)
+            radius = d + 1.2
+            boss = Circle(Point(Sketch(self.xy()), t[0], t[1]), radius)
             self.add_operation(Extrusion(boss, self.floor - 0.01, z_pcb))
+            for x, y, drill in legs:  # relieve the boss around legs it would hit
+                r = drill / 2.0 + _LEG_GAP
+                if math.hypot(x - t[0], y - t[1]) < radius + r:
+                    relief = Circle(Point(Sketch(self.xy()), x, y), r)
+                    self.add_operation(
+                        Extrusion(relief, self.floor, z_pcb + 0.01, cut=True)
+                    )
             pilot = Circle(
                 Point(Sketch(self.xy()), t[0], t[1]), _PILOT.get(size, d * 0.8) / 2.0
             )
