@@ -73,12 +73,28 @@ def plane(
     z_axis: Sequence[float] = (0.0, 0.0, 1.0),
     x_axis: Optional[Sequence[float]] = None,
 ) -> Sketch:
-    """A sketch on the plane through ``position`` with normal ``z_axis``."""
+    """A sketch on the plane through ``position`` with normal ``z_axis``.
+
+    The anchor is not added to a part, so its frame is rooted explicitly at
+    the part origin (identity ``*_origin`` frame): the replicad kernel takes a
+    parentless sketch frame as "already in component space" and dropped its
+    position and rotation, so every such plane collapsed onto the part's XY
+    plane (wall cut-outs, display windows and pane pockets were cut at the
+    origin or not at all, bezels extruded the wrong way)."""
+    from cadbuildr.foundation.gen.models import BoolParameter, Frame, StringParameter
+
     anchor = make_anchor(
         "_sketch",
         [float(v) for v in position],
         z_axis=[float(v) for v in z_axis],
         x_axis=None if x_axis is None else [float(v) for v in x_axis],
+    )
+    anchor.frame.top_frame = Frame(
+        top_frame=None,
+        name=StringParameter(value="sketch_plane_origin"),
+        display=BoolParameter(value=False),
+        position=[0.0, 0.0, 0.0],
+        quaternion=[1.0, 0.0, 0.0, 0.0],
     )
     return Sketch(anchor_plane(anchor))
 

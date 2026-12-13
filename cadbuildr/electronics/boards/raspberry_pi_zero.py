@@ -28,6 +28,7 @@ from ..components import (
 )
 from ..outline import rounded_rect
 from ..pcb import PCB
+from ..purchase import Purchase, bom_of
 
 WIDTH = 65.0
 HEIGHT = 30.0
@@ -83,6 +84,28 @@ class RaspberryPiZero2W(RaspberryPiZero):
 
     def __init__(self):
         super().__init__(name="RaspberryPiZero2W")
+
+    PURCHASE = Purchase(
+        part_number="SC0510",
+        designation="Raspberry Pi Zero 2 W (RP3A0, 512 MB, Wi-Fi / BT)",
+        manufacturer="Raspberry Pi Ltd",
+        vendor="Adafruit",
+        sku="5291",
+        url="https://www.adafruit.com/product/5291",
+        unit_cost=19.05,
+        mass_g=10.0,
+        sources=(
+            "https://datasheets.raspberrypi.com/rpizero2/raspberry-pi-zero-2-w-mechanical-drawing.pdf",
+        ),
+        category="Boards/Raspberry Pi",
+        extra={
+            "mass_note": "estimate",
+            "alt_us": "SparkFun DEV-18713 $19.00, PiShop $17.25",
+        },
+    )
+
+    def __bom__(self):
+        return bom_of(self.PURCHASE, explode=False)
 
 
 __all__ = ["RaspberryPiZero", "RaspberryPiZero2W"]

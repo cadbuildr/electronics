@@ -4,12 +4,95 @@ All notable changes to `cadbuildr-electronics` are listed here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions
 follow [Semantic Versioning](https://semver.org/).
 
-## [0.3.0] - 2026-12-09
+## [0.5.0] - 2026-12-13
+
+### Added
+
+- Bought parts with purchase data: `Purchase` and `bom_of` give a part an
+  orderable BOM line (manufacturer, MPN, vendor link, unit price, mass)
+  through `__bom__()`, without depending on `cadbuildr-bom`.
+- Switches: `MicroSwitch` (Omron SS limit switches), `PanelSlideSwitch`.
+- Cable ends and media: `DCBarrelPlug`, `DCBarrelSocket`, `USBPlug`,
+  `USBCable`, `MicroSDCard`.
+- Power modules: `UBEC` (5 V switching BEC), `USBCCharger` (USB-C 2S Li-ion
+  charger board).
+- Audio: `Speaker`, `AudioAmplifier` (MAX98357A I2S, PAM8302),
+  `I2SMicrophone`.
+- Lighting: `PowerLED` (1 W emitter), `AcrylicDisc`, `LEDReflector`.
+- Robot boards: `BNO055Breakout` (IMU), `BusServoAdapter` (Feetech serial
+  bus servos).
+- `cadbuildr.electronics.batteries.WiredCellHolder`: the open 2 x 18650 tray
+  with spring contacts and leads.
+- `cadbuildr.electronics.fpv`: FPV drone electronics from real SKUs (FC/ESC
+  stack, micro camera, VTX and antenna, ELRS receiver, LiPo pack); ids
+  `electronics.fpv:<Class>`.
+- `cadbuildr.electronics.pc104`: PC/104 boards and stacks, previously part of
+  another CADbuildr package; PC/104 is a general board standard. `PC104Board`, `PC104Stack`, `PC104Pcb`, `StackHeader`,
+  `ComponentBlock`, the `BOARD` / `HEADER` specs (PC/104 v2.4 outline and
+  holes, CubeSat Kit H1/H2 stack-through headers), and the catalog building
+  blocks `compose_board` / `daughter_holes`. Library ids are now
+  `electronics.pc104:<Class>` (were `space:<Class>`).
+
+### Changed
+
+- Requires `cadbuildr-foundation>=0.4.1,<0.5.0` and
+  `cadbuildr-stdlib>=0.6.1,<0.7.0`; the `bom` extra needs
+  `cadbuildr-bom>=0.3.0,<0.4.0`.
+- README cut to install, example and an overview; the reference sections
+  moved to `docs/PCB.md`, `docs/BATTERIES.md`, `docs/CABLES.md`,
+  `docs/ENCLOSURES.md` and `docs/DEVELOPING.md`.
+
+## [0.4.0]
+
+### Added
+
+- `cadbuildr.electronics.harness`: wiring harnesses as real CAD. Connector
+  housings (JST EH/PH/SH/ZHR, XT30, PicoBlade, Dupont, FFC, USB) with `mate` /
+  `wire` anchors; `Segment`s from `End` to `End` through link-tagged `Via`s,
+  with service and slack loops at joints, filleted to the bend radius and swept;
+  cut list, BOM and mass; `harness_checks` HRN-001…009 (bend radius, clashes,
+  joint stretch, current and thermal, envelopes, kernel-valid sweeps). The
+  mesh-based checks need the `harness-checks` extra (trimesh, libigl, scipy).
+- `cadbuildr.electronics.power`: a power network model (`Source`, `Rated`,
+  `Rail`, `Load`, `PowerNetwork`, `AWG_AMPACITY`) and `power_budget`
+  (PWR-001…006), next to the existing power connectors, fuses and BMS boards.
+- `cadbuildr.electronics.modules`: generic electronics modules (`ModulePart`)
+  with keep-out footprints.
+
+`cadbuildr.electronics.cables` is unchanged.
+
+## [0.3.2]
+
+The `v0.3.0` tag on github.com/cadbuildr/electronics predates
+`cadbuildr.electronics.cables`. 0.3.2 is the first release here that ships
+it; the entries below cover both.
+
+### Packaging
+
+- New extra `bom` (`cadbuildr-bom`): harness crimp contacts as BOM lines.
+
+## [0.3.0]
 
 `cadbuildr-batteries` and `cadbuildr-enclosures` (both 0.1.0, never published
 on PyPI) merge into `cadbuildr-electronics`, following the CADbuildr library taxonomy.
 
 ### Added
+
+- Bought robot parts (the Open Duck Mini v2 purchase list), each with
+  datasheet geometry, mounting holes, connector anchors and purchase data
+  (MPN, US vendor link, USD list price, mass) through `__bom__`:
+  `MicroSwitch` (Omron SS-10 / SS-5, pin or hinge lever), `PanelSlideSwitch`,
+  `DCBarrelPlug`, `DCBarrelSocket`, `USBPlug`, `USBCable`, `MicroSDCard`,
+  `UBEC`, `USBCCharger`, `Speaker`, `AudioAmplifier` (MAX98357A / PAM8302),
+  `I2SMicrophone` (SPH0645), `PowerLED`, `AcrylicDisc`, `LEDReflector`,
+  `BNO055Breakout` (Adafruit 2472 / 4646), `BusServoAdapter` (Waveshare),
+  `batteries.WiredCellHolder` (2 x 18650 with leads).
+- `Purchase` / `bom_of`: one way to write a bought part's BOM line.
+- Cable-facing port kinds: `feetech-3p` (`FeetechBusSocket` on the bus servo
+  adapter) and `xt30` / `xt60` / ... on `PowerConnector` (`port` anchor).
+- Molicel INR18650-P30B cell [S150], 2S BMS rows (`HX-2S-JH20`,
+  `2S 20A (Open Duck)`), and purchase data on `CylindricalCell`, `BMSBoard`,
+  `PowerConnector("XT30")`, `RaspberryPiZero2W` and `HeatSetInsert`.
 
 - `cadbuildr.electronics.batteries` (was `cadbuildr.batteries`): sourced cell
   catalogue (cylindrical, prismatic LFP, pouch, coin, primary, SLA), IEC 61960
@@ -25,6 +108,20 @@ on PyPI) merge into `cadbuildr-electronics`, following the CADbuildr library tax
   `ImportReport`. `pcb_from_step` wraps a whole-board vendor STEP.
   `scripts/validate_kicad_import.py` checks an import against KiCad exports.
 - `PCBBoard.cut_outline` and the `kicad` extra (zstandard, Python < 3.14).
+- `cadbuildr.electronics.cables`: routed cables and wire harnesses.
+  - `Harness` / `Run` route between `ConnectorPort`s through `Via` waypoints
+    and `ServiceLoop`s; every corner is filleted.
+  - Sections: round (AWG, conductors, OD) and flat (FFC), bulk or in stock
+    lengths, with an optional sleeve.
+  - `CablePlug` covers JST PH/XH/SH/GH, Dupont, Feetech 3-pin, XT30/60,
+    USB, barrel and FFC, and mates `ConnectorPort` by kind.
+  - Cut lengths, cables/connectors/cut-list CSVs and BOM rows.
+  - Checks CBL-001..005: bend radius, reach over joint range, stock length,
+    missing service loop, FFC hard-way bend.
+  - `cadbuildr.motion` hooks: `link_parts`, `flexible`, `collide_part`,
+    `sources`, `reach`, `posed`.
+  - Library entry point `electronics.cables`; demo
+    `examples/servo_bus_harness.py`.
 
 ### Changed
 

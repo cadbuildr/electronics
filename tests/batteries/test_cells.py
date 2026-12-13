@@ -133,7 +133,7 @@ def test_pouch_coin_primary_sla_rows():
 
 def test_every_row_cites_a_map_source():
     assert all_sources_known()
-    assert len(SOURCES) == 149
+    assert len(SOURCES) == 150
 
 
 # --------------------------------------------------------------------------- #

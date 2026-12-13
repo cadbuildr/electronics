@@ -1,7 +1,7 @@
 [project]
 name = "cadbuildr-electronics"
-version = "0.3.0"
-description = "Electronics as code for CADbuildr: PCB components and a footprint-driven board framework, reference dev boards; battery cells, holders, busbars and packs (cadbuildr.electronics.batteries); enclosures generated around their contents (cadbuildr.electronics.enclosures)"
+version = "0.5.0"
+description = "Electronics as code for CADbuildr: PCB components and a footprint-driven board framework, reference dev boards; battery cells, holders, busbars and packs (cadbuildr.electronics.batteries); enclosures generated around their contents (cadbuildr.electronics.enclosures); routed cables and wire harnesses (cadbuildr.electronics.cables); PC/104 boards and stacks (cadbuildr.electronics.pc104)"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.10.0,<4.0.0"
@@ -9,8 +9,8 @@ authors = [
     {name = "CADbuildr Team"},
 ]
 dependencies = [
-    "cadbuildr-foundation>=0.3.0,<0.5.0",
-    "cadbuildr-stdlib>=0.5.0,<0.7.0",
+    "cadbuildr-foundation>=0.4.1,<0.5.0",
+    "cadbuildr-stdlib>=0.6.1,<0.7.0",
 ]
 
 # Library discovery (cadbuildr.foundation.library): id = import root.
@@ -19,12 +19,26 @@ electronics = "cadbuildr.electronics"
 "electronics.batteries" = "cadbuildr.electronics.batteries"
 "electronics.enclosures" = "cadbuildr.electronics.enclosures"
 "electronics.fpv" = "cadbuildr.electronics.fpv"
+"electronics.cables" = "cadbuildr.electronics.cables"
+"electronics.pc104" = "cadbuildr.electronics.pc104"
 
 [project.optional-dependencies]
+# Harness crimp contacts as BOM lines (Harness.add_to); without it the
+# crimps are still listed by bom_rows().
+bom = [
+    "cadbuildr-bom>=0.3.0,<0.4.0",
+]
 # KiCad import: 3D models embedded in .kicad_pcb files (KiCad 9+) are
 # zstd-compressed. Python 3.14+ reads them without it (compression.zstd).
 kicad = [
     "zstandard>=0.22.0,<1.0.0; python_version < '3.14'",
+]
+# Mesh-based harness checks (harness_checks with meshes: HRN-002 clashes,
+# HRN-007 sweeps, bundle proximity).
+harness-checks = [
+    "scipy>=1.10",
+    "trimesh>=4",
+    "libigl>=2.5",
 ]
 
 [dependency-groups]
@@ -39,7 +53,7 @@ testpaths = [
 ]
 
 [tool.cadbuildr.dependencies]
-cadbuildr-foundation = "^0.3.0"
+cadbuildr-foundation = "^0.4.1"
 
 [tool.hatch.build.targets.wheel]
 packages = [
@@ -52,3 +66,7 @@ requires = [
 ]
 build-backend = "hatchling.build"
 
+[tool.uv.sources]
+cadbuildr-bom = { git = "https://github.com/cadbuildr/bom", tag = "v0.3.0" }
+cadbuildr-foundation = { git = "https://github.com/cadbuildr/foundation", tag = "v0.4.1" }
+cadbuildr-stdlib = { git = "https://github.com/cadbuildr/stdlib", tag = "v0.6.1" }

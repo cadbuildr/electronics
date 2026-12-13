@@ -1,6 +1,6 @@
 name: python
 
-# Tests for cadbuildr-electronics. Everything installs from PyPI.
+# Tests for cadbuildr-electronics. Dependencies install from PyPI, or from a git tag set in [tool.uv.sources].
 
 on:
   push:

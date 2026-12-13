@@ -21,11 +21,17 @@ Sources:
 - S90..S93 Anderson PP / SB50 / SB120 / SB175 datasheets
 - S94 https://waytekwire.com/userfiles/content%20page%20images/tools%20and%20resources/wire%20and%20cable/terminals/terminals%20guides.pdf
 - S99..S109 Littelfuse / Eaton fuse datasheets
+- S110 https://www.rotorama.com/assets/docs/b44c1efac18d74bc06d6cbcc02bbcd47/45426-1/manual-xt30u-en.pdf
+  (Amass XT30U drawing: mated pair 20.1 long, 10.2 high); masses XT30U-M
+  0.7 g / -F 0.9 g (https://hobbyking.com/xt30u-m-f-male-female-5pairs-per-bag.html)
+- S111 https://shillehtek.com/products/hx-2s-jh20-2s-7-4v-18650-lithium-battery-protection-board-10a-with-balancer
+  (HX-2S-JH20 46.7 x 23 x 3.15); S112 Open Duck Mini v2 ``bms.stl``
+  (the upstream 2S 20 A board, measured 40.6 x 15.9 x 3.6)
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Dict, Optional, Tuple
 
 from cadbuildr.foundation import Part, make_anchor
@@ -35,6 +41,8 @@ from cadbuildr.foundation.library import OneOf, part
 from ._solids import add_box
 from .components.jst import JSTConnector
 from .errors import ElectronicsError
+from .interfaces import ConnectorPort
+from .purchase import Purchase, bom_of
 
 HOUSING_YELLOW = "#e1b12c"
 HOUSING_RED = "#c0392b"
@@ -205,6 +213,7 @@ class PowerConnector(Part):
         add_box(self, W, L, H)
         self.paint(HOUSING_YELLOW)
         self.size, self.amps = (W, L, H), s.amps
+        self.name_key = name
         _face(self, "bottom", 0.0, True)
         self.add_interface(
             PlaneFace(name="mate"),
@@ -217,6 +226,52 @@ class PowerConnector(Part):
                 )
             ),
         )
+        # the mouth as a connector port (kind "xt30", "xt60", ...), for cables
+        self.add_interface(
+            ConnectorPort(kind=name.lower(), width=W, height=H),
+            self.add_anchor(
+                make_anchor(
+                    "port",
+                    (0.0, L / 2, H / 2),
+                    z_axis=(0.0, 1.0, 0.0),
+                    x_axis=(1.0, 0.0, 0.0),
+                )
+            ),
+            group="ports",
+        )
+
+    def __bom__(self):
+        buy = CONNECTOR_PURCHASE.get(self.name_key)
+        if buy is None:
+            return {
+                "part_number": self.name_key,
+                "procurement": "buy",
+                "category": "Connectors/Power",
+            }
+        return bom_of(buy)
+
+
+CONNECTOR_PURCHASE: Dict[str, Purchase] = {
+    "XT30": Purchase(
+        part_number="XT30U-F",
+        designation="Amass XT30U female (battery side), 15 A / 30 A peak",
+        manufacturer="Amass (Gator RC XT30U pair in the US)",
+        vendor="Gator RC",
+        sku="GRC-BPC-526",
+        url="https://www.gator-rc.com/products/gator-rc-xt30u-connector-1-pair",
+        unit_cost=2.15,
+        mass_g=0.9,
+        sources=(
+            "https://www.rotorama.com/assets/docs/b44c1efac18d74bc06d6cbcc02bbcd47/45426-1/manual-xt30u-en.pdf",
+        ),
+        category="Connectors/Power",
+        extra={
+            "mate": "XT30U-M (0.7 g)",
+            "price_note": "price of one M/F pair",
+            "alt": "TME XT30U-M $0.71 https://www.tme.com/mx/en/details/xt30u-m/dc-power-connectors/amass/",
+        },
+    ),
+}
 
 
 # --------------------------------------------------------------------------- #
@@ -411,7 +466,56 @@ BMS_BOARDS: Dict[str, BMSSpec] = {
         ),
         BMSSpec("Daly 4S LFP 60A", 80.0, 61.0, 16.0, ("S84",), "4", amps=60.0),
         BMSSpec("JK B2A24S20P", 162.0, 102.0, 20.4, ("S85",), "8-24", amps=200.0),
+        BMSSpec(
+            "HX-2S-JH20",
+            46.7,
+            23.0,
+            3.15,
+            ("S111",),
+            "2",
+            amps=10.0,
+            note="balanced 2S Li-ion 8.4 V; another vendor gives 50 x 22 x 3.5",
+        ),
+        BMSSpec(
+            "2S 20A (Open Duck)",
+            40.6,
+            15.9,
+            3.6,
+            ("S112",),
+            "2",
+            amps=20.0,
+            note="upstream Open Duck Mini v2 BMS, outline from its model",
+        ),
     )
+}
+BMS_PURCHASE: Dict[str, Purchase] = {
+    "2S 20A (Open Duck)": Purchase(
+        part_number="2S-20A-BMS",
+        designation="2S 7.4 V Li-ion BMS protection board, 20 A",
+        manufacturer="generic",
+        vendor="upstream BOM (shorturl.at/OEXM1)",
+        url="https://shorturl.at/OEXM1",
+        unit_cost=None,
+        mass_g=3.0,
+        category="Electronics/BMS",
+        extra={
+            "upstream_price_eur": 8.4,
+            "mass_note": "estimate",
+            "alt_us": "HX-2S-JH20 (10 A) at ShillehTek, $6.99",
+        },
+    ),
+    "HX-2S-JH20": Purchase(
+        part_number="HX-2S-JH20",
+        designation="HX-2S-JH20 2S 7.4 V Li-ion BMS with balancing, 10 A",
+        manufacturer="generic",
+        vendor="ShillehTek",
+        sku="ST-GC2VNNJQIF5M",
+        url="https://shillehtek.com/products/hx-2s-jh20-2s-7-4v-18650-lithium-battery-protection-board-10a-with-balancer",
+        unit_cost=6.99,
+        mass_g=3.0,
+        category="Electronics/BMS",
+        extra={"mass_note": "estimate"},
+    ),
 }
 XH_MAX_S = (
     9  # 10S and above uses multi-row / proprietary connectors (unknown per vendor)
@@ -440,6 +544,7 @@ def balance_header(series: int, entry: str = "top") -> JSTConnector:
     configurations={
         "Daly 4S LFP 60A": dict(model="Daly 4S LFP 60A"),
         "JK B2A24S20P": dict(model="JK B2A24S20P"),
+        "2S 20A (Open Duck)": dict(model="2S 20A (Open Duck)"),
     },
 )
 class BMSBoard(Part):
@@ -462,10 +567,217 @@ class BMSBoard(Part):
         _face(self, "bottom", 0.0, True)
         _face(self, "top", s.h, False)
 
+    def __bom__(self):
+        buy = BMS_PURCHASE.get(self.spec.model)
+        if buy is None:
+            return {
+                "part_number": self.spec.model,
+                "procurement": "buy",
+                "category": "Electronics/BMS",
+            }
+        return bom_of(buy)
+
+
+# ---------------------------------------------------------------------------
+# Power network model + budget checks
+# ---------------------------------------------------------------------------
+# Power network model + budget checks for battery-powered devices (robots, gadgets).
+#
+# Describe the source, the protection chain, the regulated rails and the loads;
+# :func:`power_budget` returns findings (as plain dicts → convert with your
+# review layer) for every rating that is exceeded or too tight:
+#
+# PWR-001 error  peak current exceeds a protection/connector/switch/source rating (warn when it stays within the
+#                part's short-time rating ``short_a``: a time-bounded peak, e.g. a stall the servos' own overload
+#                shutdown ends — the bound must be argued by the caller)
+# PWR-002 warn   typical current above 80 % of a continuous rating
+# PWR-003 error  a load's voltage window does not contain its rail voltage range
+# PWR-004 error  regulator output current exceeded (peak); warn when within the regulator's ``short_a``
+# PWR-005 warn   wire gauge below ampacity for the branch current
+# PWR-006 info   estimated runtime at typical draw
+
+
+# Chassis-wiring ampacity (A) for short runs, silicone-insulated stranded copper (conservative).
+AWG_AMPACITY = {
+    26: 2.2,
+    24: 3.5,
+    22: 5.0,
+    20: 7.5,
+    18: 10.0,
+    16: 13.0,
+    14: 17.0,
+    12: 23.0,
+}
+
+
+@dataclass
+class Source:
+    name: str
+    v_min: float
+    v_nom: float
+    v_max: float
+    capacity_ah: float
+    max_continuous_a: float
+
+
+@dataclass
+class Rated:
+    """Anything in series with the source: fuse, switch, connector, BMS, main lead."""
+
+    name: str
+    continuous_a: float
+    awg: int | None = None
+    short_a: float | None = None  # short-time / burst rating (datasheet), if any
+
+
+@dataclass
+class Rail:
+    name: str
+    v: float | None  # None = unregulated (battery voltage)
+    max_out_a: float | None = None
+    efficiency: float = 0.9
+    short_a: float | None = (
+        None  # short-time output limit (e.g. the regulator's instantaneous current limit)
+    )
+
+
+@dataclass
+class Load:
+    name: str
+    rail: str
+    typ_a: float
+    peak_a: float
+    count: int = 1
+    v_window: tuple[float, float] | None = None
+    awg: int | None = None  # branch wire
+
+
+@dataclass
+class PowerNetwork:
+    source: Source
+    series: list[Rated] = field(default_factory=list)
+    rails: list[Rail] = field(default_factory=list)
+    loads: list[Load] = field(default_factory=list)
+
+    def rail(self, name):
+        return next(r for r in self.rails if r.name == name)
+
+
+def power_budget(net: PowerNetwork) -> list[dict]:
+    out: list[dict] = []
+    s = net.source
+
+    def f(rule, sev, parts, msg, value=None, threshold=None):
+        out.append(
+            dict(
+                rule=rule,
+                severity=sev,
+                parts=tuple(parts),
+                message=msg,
+                value=value,
+                threshold=threshold,
+            )
+        )
+
+    # current drawn from the battery, per rail
+    batt_typ = batt_peak = 0.0
+    for rail in net.rails:
+        loads = [l for l in net.loads if l.rail == rail.name]
+        typ = sum(l.typ_a * l.count for l in loads)
+        peak = sum(l.peak_a * l.count for l in loads)
+        if rail.max_out_a is not None and peak > rail.max_out_a:
+            short = rail.short_a is not None and peak <= rail.short_a
+            f(
+                "PWR-004",
+                "warn" if short else "error",
+                (rail.name,),
+                f"rail peak {peak:.2f} A > regulator {rail.max_out_a} A"
+                + (
+                    f" (within its {rail.short_a:g} A short-time limit: time-bounded peak only)"
+                    if short
+                    else ""
+                ),
+                peak,
+                rail.max_out_a,
+            )
+        if rail.v is None:
+            batt_typ += typ
+            batt_peak += peak
+        else:
+            batt_typ += typ * rail.v / (s.v_nom * rail.efficiency)
+            batt_peak += peak * rail.v / (s.v_min * rail.efficiency)
+        for l in loads:
+            lo, hi = (s.v_min, s.v_max) if rail.v is None else (rail.v, rail.v)
+            if l.v_window and not (l.v_window[0] <= lo and hi <= l.v_window[1]):
+                f(
+                    "PWR-003",
+                    "error",
+                    (l.name, rail.name),
+                    f"rail spans {lo:.1f}–{hi:.1f} V but {l.name} accepts {l.v_window[0]}–{l.v_window[1]} V",
+                )
+            if l.awg is not None and l.peak_a * l.count > AWG_AMPACITY.get(l.awg, 0):
+                f(
+                    "PWR-005",
+                    "warn",
+                    (l.name,),
+                    f"{l.awg} AWG carries {l.peak_a * l.count:.1f} A peak > {AWG_AMPACITY.get(l.awg)} A",
+                )
+    for r in [Rated(s.name, s.max_continuous_a), *net.series]:
+        if batt_peak > r.continuous_a:
+            short = r.short_a is not None and batt_peak <= r.short_a
+            f(
+                "PWR-001",
+                "warn" if short else "error",
+                (r.name,),
+                f"peak draw {batt_peak:.1f} A > {r.name} {r.continuous_a} A rating"
+                + (
+                    f" (within its {r.short_a:g} A short-time rating: time-bounded peak only)"
+                    if short
+                    else ""
+                ),
+                batt_peak,
+                r.continuous_a,
+            )
+        elif batt_typ > 0.8 * r.continuous_a:
+            f(
+                "PWR-002",
+                "warn",
+                (r.name,),
+                f"typical {batt_typ:.1f} A is >80 % of {r.continuous_a} A",
+                batt_typ,
+                r.continuous_a,
+            )
+        if r.awg is not None and batt_peak > AWG_AMPACITY.get(r.awg, 0):
+            f(
+                "PWR-005",
+                "warn",
+                (r.name,),
+                f"{r.awg} AWG main lead carries {batt_peak:.1f} A peak > {AWG_AMPACITY.get(r.awg)} A",
+            )
+    if batt_typ > 0:
+        f(
+            "PWR-006",
+            "info",
+            (s.name,),
+            f"runtime ≈ {60 * 0.8 * s.capacity_ah / batt_typ:.0f} min at {batt_typ:.1f} A typical (80 % usable)",
+            batt_typ,
+            None,
+        )
+    return out
+
 
 __all__ = [
+    "AWG_AMPACITY",
+    "Source",
+    "Rated",
+    "Rail",
+    "Load",
+    "PowerNetwork",
+    "power_budget",
     "BMSBoard",
     "BMS_BOARDS",
+    "BMS_PURCHASE",
+    "CONNECTOR_PURCHASE",
     "FUSES",
     "Fuse",
     "POWER_CONNECTORS",

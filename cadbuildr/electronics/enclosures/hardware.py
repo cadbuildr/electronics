@@ -587,6 +587,47 @@ class HeatSetInsert(Part):
             NutSeat(size=size), self.add_anchor(make_anchor("top", (0.0, 0.0, 0.0)))
         )
 
+    def __bom__(self):
+        """M3 is the ruthex RX-M3x5.7 class insert most printed robots buy
+        (OD 4.6, 4.0 mm hole, 5.7 long; this model is 5.0 long, the
+        generic table value); other sizes get a generic line."""
+        h = self.SIZES[self.size]
+        out = {
+            "part_number": f"HEATSET-{self.size}",
+            "designation": f"Brass heat-set insert {self.size} for 3D prints ({h['hole']:g} mm hole)",
+            "procurement": "buy",
+            "category": "Fasteners/Inserts",
+            "material": "brass",
+        }
+        if self.size == "M3":
+            out.update(
+                part_number="RX-M3x5.7",
+                designation="ruthex RX-M3x5.7 brass heat-set insert (4.0 mm hole)",
+                vendors=[
+                    {
+                        "vendor": "3DJake (ruthex)",
+                        "sku": "RUT-GE-M3x57-001",
+                        "url": "https://www.3djake.com/ruthex/threaded-insert-m3-100-pieces",
+                        "pack_size": 100,
+                        "unit_cost": 8.15,
+                        "currency": "USD",
+                    }
+                ],
+                unit_cost=0.0815,
+                currency="USD",
+                mass_kg=0.0005,
+                mass_source="estimate",
+                extra={
+                    "sources": [
+                        "https://www.3djake.com/ruthex/threaded-insert-m3-100-pieces",
+                        "https://uk.rs-online.com/web/p/threaded-inserts/2040616",
+                    ],
+                    "upstream": "https://www.amazon.fr/dp/B09ZPF48VK",
+                    "price_checked": "2026-12-09",
+                },
+            )
+        return out
+
 
 @part(
     category="Hardware/Buttons",

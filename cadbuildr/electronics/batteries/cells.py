@@ -150,6 +150,17 @@ CYLINDRICAL: Dict[str, CylSpec] = {
             ("S3", "S15", "S16", "S17"),
             note="50.0 g max [S16], ~48 g measured [S17]; ~68 mm long with protection [S3]",
         ),
+        CylSpec(
+            "18650",
+            "Molicel INR18650-P30B",
+            18,
+            65,
+            18.6,
+            65.2,
+            47.0,
+            ("S3", "S150"),
+            note="3000 mAh, 36 A continuous; Open Duck Mini v2 pack cell",
+        ),
         CylSpec("20700", "Sanyo NCR20700B", 20, 70, 20.35, 70.3, 63.0, ("S3", "S18")),
         CylSpec(
             "21700",
@@ -259,6 +270,31 @@ TOP_LENGTH_DELTA: Dict[str, float] = {"flat": 0.0, "button": 2.0, "protected": 4
 TOP_SRC = ("S30", "S31", "S32")
 
 
+# Where to buy a catalogued SKU (ids are keys of CYLINDRICAL).
+def _cell_purchase():
+    from ..purchase import Purchase
+
+    return {
+        "Molicel INR18650-P30B": Purchase(
+            part_number="INR-18650-P30B",
+            designation="Molicel INR18650-P30B Li-ion cell, 3000 mAh, 36 A",
+            manufacturer="Molicel",
+            vendor="18650BatteryStore",
+            url="https://www.18650batterystore.com/products/molicel-p30b-18650-3000mah-36a-battery",
+            unit_cost=6.99,
+            mass_g=47.0,
+            sources=("https://fsaeonline.com/content/INR-18650-P30B-80111.pdf",),
+            category="Batteries/Cells",
+            extra={
+                "upstream": "https://www.nkon.nl/molicel-inr18650-p30b-3000mah-30a.html"
+            },
+        ),
+    }
+
+
+CELL_PURCHASE: Dict = _cell_purchase()
+
+
 def cylindrical(cell: str) -> CylSpec:
     """The catalogue row for a size (``"18650"``) or SKU (``"Molicel P45B"``)."""
     if cell in CYLINDRICAL:
@@ -358,6 +394,25 @@ class CylindricalCell(Part):
         datum(self, "negative", 0.0, True)
         datum(self, "positive", self.l, False)
         self.size = (self.d, self.d, self.l)
+
+    def __bom__(self):
+        """Part number = the cell SKU, catalogue mass; vendor and price
+        when :data:`CELL_PURCHASE` lists the SKU."""
+        out = {
+            "part_number": self.spec.sku,
+            "designation": f"{self.spec.size} {self.spec.chemistry} cell {self.spec.sku}",
+            "procurement": "buy",
+            "category": "Batteries/Cells",
+        }
+        if self.spec.mass_g is not None:
+            out["mass_kg"] = self.spec.mass_g / 1000.0
+            out["mass_source"] = "catalog"
+        buy = CELL_PURCHASE.get(self.spec.sku)
+        if buy is not None:
+            from ..purchase import bom_of
+
+            return bom_of(buy)
+        return out
 
 
 # --------------------------------------------------------------------------- #

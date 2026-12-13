@@ -14,9 +14,16 @@ plus a footprint-driven framework for assembling them into boards.
   TO-220... as ``OneOf`` tables read from ``data/packages.json``) and parts by MPN.
 * **Ready boards, modules, enclosures** — Arduino / Raspberry Pi (5, Zero 2 W,
   Pico, CM4 + IO board) / ESP32 / STM32 Nucleo / Teensy / Feather boards,
-  Pololu carriers, STEMMA QT / Qwiic breakouts, OLED / TFT / LCD modules,
+  Pololu carriers, STEMMA QT / Qwiic breakouts (BNO055 IMU), OLED / TFT /
+  LCD modules, the Waveshare bus-servo adapter, audio amplifier and I2S
+  microphone breakouts,
   and an enclosure tray generated from a board's mounting holes and
   connector ports.
+* **Bought modules** — switches (Omron SS microswitches, panel slide
+  switch), DC barrel plug / socket, USB cable plugs and short cables, a
+  microSD card, a 5 V UBEC, a USB-C 2S charger, a speaker, 1 W LEDs,
+  diffusers and reflectors. Each carries purchase data (MPN, vendor, link,
+  USD price, mass) through ``__bom__`` for ``cadbuildr-bom``.
 * **Drive parts** — Pololu micro metal gearmotors, brackets, wheels and
   ball casters, connected through ``Shaft`` / ``Bore`` interfaces.
 
@@ -146,6 +153,20 @@ from .power import (  # noqa: E402
     ring_terminal,
 )
 
+from .purchase import Purchase, bom_of  # noqa: E402
+from .switches import MicroSwitch, PanelSlideSwitch  # noqa: E402
+from .accessories import (  # noqa: E402
+    DCBarrelPlug,
+    DCBarrelSocket,
+    MicroSDCard,
+    USBCable,
+    USBPlug,
+)
+from .power_modules import UBEC, USBCCharger  # noqa: E402
+from .audio import AudioAmplifier, I2SMicrophone, Speaker  # noqa: E402
+from .lighting import AcrylicDisc, LEDReflector, PowerLED  # noqa: E402
+from .boards.robot_boards import BNO055Breakout, BusServoAdapter  # noqa: E402
+
 # Parametric @cadbuildr_project entry points (best-effort: needs a foundation
 # new enough to expose the SDK parameter decorators).
 try:
@@ -256,6 +277,26 @@ __all__ = [
     "PCBEnclosure",
     "BoardInEnclosure",
     "MacroKeypad",
+    # bought modules (purchase data for cadbuildr-bom)
+    "Purchase",
+    "bom_of",
+    "MicroSwitch",
+    "PanelSlideSwitch",
+    "DCBarrelPlug",
+    "DCBarrelSocket",
+    "MicroSDCard",
+    "USBCable",
+    "USBPlug",
+    "UBEC",
+    "USBCCharger",
+    "AudioAmplifier",
+    "I2SMicrophone",
+    "Speaker",
+    "AcrylicDisc",
+    "LEDReflector",
+    "PowerLED",
+    "BNO055Breakout",
+    "BusServoAdapter",
     # projects
     "demo_board",
     "header_strip",

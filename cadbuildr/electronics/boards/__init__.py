@@ -21,6 +21,7 @@ from .nucleo import Nucleo64
 from .teensy import Teensy41
 from .pololu import MotorDriverCarrier, StepperDriverCarrier, VoltageRegulator
 from .breakouts import FeatherWing, QwiicBreakout, SensorChip, StemmaQTBreakout
+from .robot_boards import BNO055Breakout, BusServoAdapter
 
 __all__ = [
     "ArduinoUno",
@@ -49,4 +50,6 @@ __all__ = [
     "StemmaQTBreakout",
     "QwiicBreakout",
     "SensorChip",
+    "BNO055Breakout",
+    "BusServoAdapter",
 ]

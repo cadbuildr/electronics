@@ -1,6 +1,6 @@
 ---
 name: cadbuildr-electronics
-description: PCBs on foundation anchors + interfaces — parametric components (resistors, caps, LEDs, headers/sockets, USB-A/Micro-B/C, HDMI, microSD, JST, RJ45, DIP/SOIC/QFP, SOT/QFN/TO packages from catalog data) that carry their own footprint; PCB.place(part, ref, x, y, rotation, side) drills the board and seats the body from one anchor, top or bottom side. Ready boards (Arduino Uno/Nano/Mega, Raspberry Pi/Zero/Pico, ESP32, Feather, OLED/LCD modules) expose ScrewHole mounting holes (mount_<n>) and ConnectorPort anchors (port_<ref>); standoffs, stdlib screws and a generated enclosure tray connect to them. Also batteries (cadbuildr.electronics.batteries: sourced cell catalogue cylindrical/prismatic LFP/pouch/coin/primary/SLA, IEC 61960 designations, holders, CellPack, nickel strips, busbars, compression fixtures, pack.check() and the 12-step pack design guide) and enclosures (cadbuildr.electronics.enclosures: Enclosure(contents=[...], style=PrintedShell|SheetMetalShell|FlatPackBox|ExtrudedBox|RackShell) derives a case from its contents' extents, mounting holes and ports, with glands, membrane vents, gaskets and IP intent; BoardEnclosure for one ready board); FPV drone electronics from real SKUs (cadbuildr.electronics.fpv: FlightStack FC/ESC stack, MicroCamera, VideoTransmitter, LollipopAntenna, Receiver, LipoPack).
+description: PCBs on foundation anchors + interfaces — parametric components (resistors, caps, LEDs, headers/sockets, USB-A/Micro-B/C, HDMI, microSD, JST, RJ45, DIP/SOIC/QFP, SOT/QFN/TO packages from catalog data) that carry their own footprint; PCB.place(part, ref, x, y, rotation, side) drills the board and seats the body from one anchor, top or bottom side. Ready boards (Arduino Uno/Nano/Mega, Raspberry Pi/Zero/Pico, ESP32, Feather, OLED/LCD modules) expose ScrewHole mounting holes (mount_<n>) and ConnectorPort anchors (port_<ref>); standoffs, stdlib screws and a generated enclosure tray connect to them. Also batteries (cadbuildr.electronics.batteries: sourced cell catalogue cylindrical/prismatic LFP/pouch/coin/primary/SLA, IEC 61960 designations, holders, CellPack, nickel strips, busbars, compression fixtures, pack.check() and the 12-step pack design guide) and enclosures (cadbuildr.electronics.enclosures: Enclosure(contents=[...], style=PrintedShell|SheetMetalShell|FlatPackBox|ExtrudedBox|RackShell) derives a case from its contents' extents, mounting holes and ports, with glands, membrane vents, gaskets and IP intent; BoardEnclosure for one ready board); FPV drone electronics from real SKUs (cadbuildr.electronics.fpv: FlightStack FC/ESC stack, MicroCamera, VideoTransmitter, LollipopAntenna, Receiver, LipoPack); routed cables and wire harnesses (cadbuildr.electronics.cables: Harness runs between ConnectorPorts with filleted routes, service loops over robot joints, plug kinds matching port kinds, cut lengths, cables/connectors/cut-list CSVs and BOM rows, bend/stock/reach checks CBL-001..005).
 ---
 
 # cadbuildr-electronics
@@ -156,6 +156,51 @@ sits above the face.
 - Errors: `ElectronicsError` (a `ValueError`) and its subclasses
   `PlacementError`, `FootprintError`, `UnknownPackage`, `UnknownPart`,
   `EnclosureError` — read the message, it names the fix.
+
+## Bought robot parts (purchase-ready)
+
+Each one carries purchase data: `part.__bom__()` gives the MPN, a US vendor
+link, the USD list price (checked 2026-12-09; `None` where no US listing was
+found) and the mass, and `cadbuildr.bom.build_bom` turns it into one line.
+
+```python
+from cadbuildr.electronics import (MicroSwitch, PanelSlideSwitch, UBEC, USBCCharger,
+    BNO055Breakout, BusServoAdapter, AudioAmplifier, I2SMicrophone, Speaker,
+    PowerLED, AcrylicDisc, LEDReflector, DCBarrelPlug, DCBarrelSocket, USBCable, MicroSDCard)
+from cadbuildr.electronics.batteries import WiredCellHolder
+
+MicroSwitch("SS-10", actuator="hinge-lever")  # mount_1/2 (M2), actuator, operate, term_*
+BNO055Breakout("Adafruit 4646")              # 4 x mount_n, "imu" face, STEMMA QT ports
+BusServoAdapter()                            # port_J-USB, port_J-DC, port_J-SERVO1/2
+I2SMicrophone()                              # "sound" acoustic port on the underside
+WiredCellHolder()                            # 2 x 18650 series, mount_1/2 (M3), leads
+```
+
+Write a new bought part's line with `Purchase(...)` + `bom_of(...)`
+(`cadbuildr.electronics.purchase`). Boards bought as one item return
+`explode=False`, so the BOM shows one line, not their chips.
+
+## PC/104 boards and stacks (`cadbuildr.electronics.pc104`)
+
+```python
+from cadbuildr.electronics.pc104 import BOARD, HEADER, PC104Board, PC104Stack
+
+eps = PC104Board(top_height=11, label="EPS", pn="SPC-1101")    # components block 11 mm tall
+obc = PC104Board(top_height=0, label="OBC carrier", carry=[(module, (0, -8))])
+stack = PC104Stack([eps, obc])        # bottom-up on four M3 tie rods + spacers
+```
+
+- `BOARD`: PC/104 v2.4 outline 3.550 x 3.775 in, the four (asymmetric)
+  mounting holes, 0.600 in stack pitch, component height limits.
+  `HEADER`: CubeSat Kit H1/H2 stack-through headers (2 x 26, 2.54 mm).
+- Board frame: centre on Z, bottom face z = 0, +Z component side, headers
+  along the +Y edge. Interfaces `h1_socket`/`h2_socket` (top) and
+  `h1_pins`/`h2_pins` (bottom) mate board to board; anchors `bottom`, `top`.
+- `carry=[(module, (x, y))]`: daughter modules on M2 x 9 standoffs instead
+  of the component block. `compose_board` / `daughter_holes` are the blocks
+  catalog templates use to build vendor boards.
+- `APPROXIMATED` lists what is drawn without a published value (header
+  position and body, component block, tie-rod clamping).
 
 ## Batteries (`cadbuildr.electronics.batteries`)
 
@@ -386,6 +431,69 @@ pack = LipoPack("tattu-r-line-v3-6s-1300")   # V4 / V6 too (LIPOS)
 - `LipoPack`: wrap, label, cell edges, main leads to an XT60 (`xt60`,
   mates the stack's), balance lead + JST-XH, `bottom`. `pack.lead_end`
   says where the XT60 hangs (pack frame), for sizing the pigtail.
+
+## Cables and harnesses (`cadbuildr.electronics.cables`)
+
+Routed cables between device ports, with cut lengths and wiring tables.
+Items have ids `electronics.cables:<Class>`.
+
+```python
+from cadbuildr.electronics.cables import End, Harness, ServiceLoop, Via
+
+bus = Harness("WH-110 HARNESS, SERVO BUS")       # PN prefix = first word
+bus.run(
+    "BUS-1", "servo-3c-awg24",                    # section: SECTIONS key or custom_round(...)
+    start=End(servo1_port, label="SERVO-1", link="base"),
+    end=End(servo2_port, label="SERVO-2", link="arm"),
+    via=[Via((-41, 5, 50), link="base"),          # waypoints; every corner is filleted
+         ServiceLoop(75, toward=(0, 0, 1)),       # extra length over a moving joint
+         Via((-1, -5, 50), link="arm")],
+)
+bus.build(assembly)          # "<PN> CABLE ASSY, <run>" sub-assemblies: swept body + plugs
+bus.findings()               # CBL-001 bend < min radius, CBL-003 longer than stock,
+                             # CBL-004 crosses links w/o ServiceLoop, CBL-005 FFC bent the hard way
+bus.write("out/")            # cables.csv, connectors.csv, cut_list.csv
+bus["BUS-1"].cut_length      # (route + terminations) x slack, rounded up to 5 mm
+```
+
+- **Ends.** `End(target, connector="auto", label, link, lead)`. `target` is a
+  `ConnectorPort` (`pcb.port("J1")`, any part's `port_<ref>`), a `HeaderPins`
+  (gets a `dupont-<n>` plug), an anchor, or a `(point, direction[, x_axis])`
+  tuple. `connector="auto"` takes the port's kind. A different kind raises
+  `MateError`. `connector=None` means soldered, with no plug.
+- **Plug kinds** are the same strings as `ConnectorPort.kind`: `jst-ph-<n>`,
+  `jst-xh-<n>`, `jst-sh-<n>`, `jst-gh-<n>`, `dupont-<n>`, `feetech-3p` (STS
+  bus servo, Molex 5264-03), `xt30`, `xt60`, `usb-c`, `usb-micro-b`,
+  `usb-a`, `barrel-5.5x2.1`, `barrel-5.5x2.5` and `ffc-<pins>-<pitch>`
+  (e.g. `ffc-15-1.0` and `ffc-22-0.5` for Pi cameras; a board-side `fpc-15` /
+  `fpc-22` port gets the same plug). `wire-pair`, `solder-pads` and
+  `screw-terminal` ports take bare wire, no plug. `CablePlugFace`
+  mates `ConnectorPort` (rigid, same kind).
+- **Folds.** `Via(point, fold=True)` marks a deliberate crease in a flat cable, e.g. a 45° fold
+  that turns a camera FFC 90° in its own plane. CBL-005 skips that corner, and `cables.csv`
+  counts the folds.
+- **Sections.** Round sections carry AWG, conductors and OD. Flat FFC
+  sections carry width and thickness. Some are bought in bulk (cut list,
+  metres to buy), others as ready-made assemblies in stock lengths (USB, FFC).
+  `sleeve=("PET braid", 0.5)` adds a sheath. The minimum bend radius is
+  3×OD when static and 6×OD when moving (10/30× for FFC).
+- **BOM.** Cable bodies and plugs carry `__bom__`: bulk cable is
+  `procurement="stock"` with a `cut_length`, plugs are bought by housing
+  PN, and crimps are added as `add_bom_line` rows. `bom_rows()` /
+  `sources()` feed `cadbuildr.motion` `project.bom_lines`.
+- **Robots** (`cadbuildr.motion`). A run whose ends sit on different
+  `link`s splits in the middle of its service loop:
+  - `link_parts("arm")` goes in `Link.make` (each half rides its link).
+  - `flexible()` returns globs for `RomSpec.flexible`.
+  - `collide_part` is the `export_mjcf` filter.
+  - `reach(robot)` (CBL-002) sweeps the joints between the run's links and
+    fails if the taut path at any pose is longer than the routed cable.
+  - `posed(robot, pose)` draws each run as one cable at a pose, with the
+    loop re-formed to the same length.
+
+Runnable demo: `examples/servo_bus_harness.py`. Two STS3215 servos are
+daisy-chained across a ±90° joint. A battery feeds a switch, which feeds a
+barrel jack.
 
 ## Enclosures generated around their contents (`cadbuildr.electronics.enclosures`)
 

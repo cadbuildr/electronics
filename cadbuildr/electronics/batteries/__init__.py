@@ -27,6 +27,7 @@ from .cells import (
     prismatic,
 )
 from .designation import Designation, parse
+from .holders import WIRED_HOLDERS, WiredCellHolder
 from .interconnect import (
     BUSBAR_AMPACITY,
     STRIP_TABLE_A,
@@ -90,6 +91,7 @@ TOOLBAR = {
             "label": "Pack internals",
             "items": [
                 "CellHolder",
+                "WiredCellHolder",
                 "CellPack",
                 "NickelStrip",
                 "Busbar",
@@ -118,6 +120,8 @@ __all__ = [
     "FITS",
     "VENT_CLEARANCE",
     "CellHolder",
+    "WIRED_HOLDERS",
+    "WiredCellHolder",
     "CellPack",
     "CompressionFixture",
     "cell_grid",

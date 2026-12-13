@@ -154,6 +154,7 @@ SOURCES: dict = {
     "S147": "https://ul.org/wp-content/uploads/2024/11/Finegan_ULBatterySafetySeminar_Aug2020_0.pdf",
     "S148": "https://ntrs.nasa.gov/api/citations/20210024752/downloads/Battery%20Relevant%20SWR%20Characterization%20Results%20-%20Final%20for%20NABC%20posting.pdf",
     "S149": "https://ntrs.nasa.gov/api/citations/20240000661/downloads/TB%2009%2002%20Battery%20Protection.pdf",
+    "S150": "https://fsaeonline.com/content/INR-18650-P30B-80111.pdf",
 }
 
 
