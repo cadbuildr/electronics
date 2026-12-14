@@ -65,8 +65,3 @@ requires = [
     "hatchling>=1.27.0",
 ]
 build-backend = "hatchling.build"
-
-[tool.uv.sources]
-cadbuildr-bom = { git = "https://github.com/cadbuildr/bom", tag = "v0.3.0" }
-cadbuildr-foundation = { git = "https://github.com/cadbuildr/foundation", tag = "v0.4.1" }
-cadbuildr-stdlib = { git = "https://github.com/cadbuildr/stdlib", tag = "v0.6.1" }
