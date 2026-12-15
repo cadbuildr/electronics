@@ -1,0 +1,184 @@
+{
+  "examples": [
+    {
+      "id": "arduino-uno",
+      "mode": "boards",
+      "title": "Arduino Uno",
+      "description": "The genuine Uno R3 edge-cut outline (chamfer + right-edge notch) populated with USB, ATmega DIP, crystal and the four header banks.",
+      "camera": [
+        120,
+        110,
+        120
+      ],
+      "python": "from cadbuildr.foundation import show\nfrom cadbuildr.electronics.boards import ArduinoUno\n\nshow(ArduinoUno())"
+    },
+    {
+      "id": "arduino-nano",
+      "mode": "boards",
+      "title": "Arduino Nano",
+      "description": "The compact 18 x 45 mm Nano: a TQFP ATmega328, two 1x15 header rows, mini-USB, crystal and indicator LEDs.",
+      "camera": [
+        70,
+        70,
+        70
+      ],
+      "python": "from cadbuildr.foundation import show\nfrom cadbuildr.electronics.boards import ArduinoNano\n\nshow(ArduinoNano())"
+    },
+    {
+      "id": "raspberry-pi",
+      "mode": "boards",
+      "title": "Raspberry Pi",
+      "description": "The 85 x 56 mm Pi Model B with rounded corners: 40-pin GPIO header, SoC QFP, stacked USB and an RJ45 Ethernet jack.",
+      "camera": [
+        130,
+        120,
+        130
+      ],
+      "python": "from cadbuildr.foundation import show\nfrom cadbuildr.electronics.boards import RaspberryPi\n\nshow(RaspberryPi())"
+    },
+    {
+      "id": "raspberry-pi-pico",
+      "mode": "boards",
+      "title": "Raspberry Pi Pico",
+      "description": "The 21 x 51 mm Pico: castellated 0.1\" headers down both edges, RP2040 in the centre, micro-USB and BOOTSEL button.",
+      "camera": [
+        70,
+        70,
+        70
+      ],
+      "python": "from cadbuildr.foundation import show\nfrom cadbuildr.electronics.boards import RaspberryPiPico\n\nshow(RaspberryPiPico())"
+    },
+    {
+      "id": "esp32-devkit",
+      "mode": "boards",
+      "title": "ESP32 DevKitC",
+      "description": "The ESP32 dev board: WROOM module up top, micro-USB + USB-serial bridge below, EN/BOOT buttons and two 1x19 headers.",
+      "camera": [
+        90,
+        85,
+        90
+      ],
+      "python": "from cadbuildr.foundation import show\nfrom cadbuildr.electronics.boards import ESP32DevKit\n\nshow(ESP32DevKit())"
+    },
+    {
+      "id": "resistor",
+      "mode": "components",
+      "title": "Resistor (axial)",
+      "description": "A through-hole axial resistor with colour-banded body and formed leads.",
+      "camera": [
+        26,
+        22,
+        26
+      ],
+      "python": "from cadbuildr.foundation import show\nfrom cadbuildr.electronics import Resistor\n\nshow(Resistor(\"220\"))"
+    },
+    {
+      "id": "led",
+      "mode": "components",
+      "title": "LED (5 mm)",
+      "description": "A 5 mm through-hole LED with domed lens and two leads.",
+      "camera": [
+        22,
+        18,
+        22
+      ],
+      "python": "from cadbuildr.foundation import show\nfrom cadbuildr.electronics import LED\n\nshow(LED(\"red\"))"
+    },
+    {
+      "id": "electrolytic-cap",
+      "mode": "components",
+      "title": "Electrolytic capacitor",
+      "description": "A radial electrolytic can with polarity stripe.",
+      "camera": [
+        26,
+        22,
+        26
+      ],
+      "python": "from cadbuildr.foundation import show\nfrom cadbuildr.electronics import ElectrolyticCapacitor\n\nshow(ElectrolyticCapacitor(\"47u\"))"
+    },
+    {
+      "id": "pin-header",
+      "mode": "components",
+      "title": "Pin header (2x10)",
+      "description": "A 2x10 0.1\" pin header — the workhorse board-to-board connector.",
+      "camera": [
+        40,
+        32,
+        40
+      ],
+      "python": "from cadbuildr.foundation import show\nfrom cadbuildr.electronics import PinHeader\n\nshow(PinHeader(positions=10, rows=2))"
+    },
+    {
+      "id": "dip",
+      "mode": "components",
+      "title": "DIP-28 IC",
+      "description": "A 28-pin dual-in-line package with the classic notch and gull-wing leads.",
+      "camera": [
+        55,
+        45,
+        55
+      ],
+      "python": "from cadbuildr.foundation import show\nfrom cadbuildr.electronics import DIP\n\nshow(DIP(28))"
+    },
+    {
+      "id": "qfp",
+      "mode": "components",
+      "title": "QFP-64 IC",
+      "description": "A quad-flat-pack with leads on all four sides — an SoC stand-in.",
+      "camera": [
+        40,
+        34,
+        40
+      ],
+      "python": "from cadbuildr.foundation import show\nfrom cadbuildr.electronics import QFP\n\nshow(QFP(64))"
+    },
+    {
+      "id": "usb-a",
+      "mode": "components",
+      "title": "USB Type-A",
+      "description": "A full-size USB-A receptacle with metal shell.",
+      "camera": [
+        40,
+        32,
+        40
+      ],
+      "python": "from cadbuildr.foundation import show\nfrom cadbuildr.electronics import USBTypeA\n\nshow(USBTypeA())"
+    },
+    {
+      "id": "rj45",
+      "mode": "components",
+      "title": "RJ45 jack",
+      "description": "An 8P8C Ethernet jack.",
+      "camera": [
+        50,
+        40,
+        50
+      ],
+      "python": "from cadbuildr.foundation import show\nfrom cadbuildr.electronics import RJ45\n\nshow(RJ45())"
+    },
+    {
+      "id": "crystal",
+      "mode": "components",
+      "title": "Crystal (HC-49)",
+      "description": "A 16 MHz HC-49 crystal in a metal can.",
+      "camera": [
+        26,
+        22,
+        26
+      ],
+      "python": "from cadbuildr.foundation import show\nfrom cadbuildr.electronics import Crystal\n\nshow(Crystal(\"16MHz\"))"
+    },
+    {
+      "id": "tactile-button",
+      "mode": "components",
+      "title": "Tactile button",
+      "description": "A 6 mm tactile push-button switch.",
+      "camera": [
+        26,
+        22,
+        26
+      ],
+      "python": "from cadbuildr.foundation import show\nfrom cadbuildr.electronics import TactileButton\n\nshow(TactileButton())"
+    }
+  ]
+}

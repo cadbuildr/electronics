@@ -420,3 +420,38 @@ code {
     border-bottom: 1px solid var(--cb-border);
   }
 }
+
+/* An example drawn from the files built with the site. */
+.canvas-status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #9fb0b3;
+  font-size: 0.85rem;
+}
+
+.built-downloads {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  z-index: 3;
+  display: flex;
+  gap: 8px;
+}
+
+.built-downloads a {
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #e6eef0;
+  background: rgba(20, 26, 28, 0.85);
+  border: 1px solid #33414a;
+  border-radius: 6px;
+  padding: 5px 10px;
+  text-decoration: none;
+}
+
+.built-downloads a:hover {
+  border-color: #6b8088;
+}

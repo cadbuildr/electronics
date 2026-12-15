@@ -1,9 +1,28 @@
 # electronics demo (github-io)
 
-GitHub Pages–style showcase for the **`cadbuildr.electronics`** library. It runs
-Python in the browser (Pyodide + `cadbuildr.foundation`), builds PCB examples,
-posts the DAG to **kernel-api**, and renders the populated boards in R3F via
+Showcase for the **`cadbuildr.electronics`** library, drawn with
 [`@cadbuildr/sdk-react`](https://www.npmjs.com/package/@cadbuildr/sdk-react).
+The examples are in `src/examples.json`. Each is shown one of two ways:
+
+1. **Built when the site is published.** The site workflow writes every
+   example as a Python file, and the CADbuildr CLI turns each into a mesh, a
+   GLB, a STEP zip and a thumbnail, with a `manifest.json` that lists them.
+   From the repository root, in an environment that has the package installed:
+
+   ```bash
+   node github-io/scripts/examples.mjs
+   cadbuildr artifact build github-io/.examples/*.py -o /tmp/electronics-built
+   python github-io/scripts/site_files.py /tmp/electronics-built github-io/public/cadbuildr --budget-mb 44
+   ```
+
+   The last step keeps the site inside what a CADbuildr project site holds
+   (50 MB, 10 MB a file): the largest examples are left out when they do not
+   fit. The page reads `cadbuildr/manifest.json` and draws the example's
+   `mesh.json`. Nothing else is downloaded.
+
+2. **In the browser, when an example has no built mesh.** The page starts
+   Pyodide, installs `cadbuildr.foundation` and this package's wheel, runs the
+   example, posts the DAG to **kernel-api** and draws the answer.
 
 ## Run it
 

@@ -1,1 +1,4 @@
 public/local-pcb/*.whl
+# Written by the site build (scripts/examples.mjs, cadbuildr artifact build).
+.examples/
+public/cadbuildr/
