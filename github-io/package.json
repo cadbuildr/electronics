@@ -7,6 +7,7 @@
     "build:pcb-wheel": "cd .. && uv build --out-dir dist",
     "sync-pcb-wheel": "pnpm run build:pcb-wheel && mkdir -p public/local-pcb && cp ../dist/cadbuildr_electronics-*.whl public/local-pcb/",
     "dev": "vite",
+    "examples": "node scripts/examples.mjs",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "type-check": "tsc --noEmit"
@@ -14,7 +15,7 @@
   "dependencies": {
     "@cadbuildr/cad-kernel-r3f": "^0.2.0",
     "@cadbuildr/cad-pyodide-runtime": "^0.1.1",
-    "@cadbuildr/sdk-react": "^0.4.0",
+    "@cadbuildr/sdk-react": "^0.5.0",
     "@react-three/drei": "^10.7.7",
     "@react-three/fiber": "^9.5.0",
     "pyodide": "^0.29.3",

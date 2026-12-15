@@ -47,6 +47,20 @@ jobs:
           mkdir -p github-io/public/local-pcb
           cp dist/cadbuildr_electronics-*.whl github-io/public/local-pcb/
 
+      # The page shows each example from these files, so a visitor needs no
+      # Python download and no kernel call (github-io/README.md).
+      - name: Build the examples the page shows (mesh, GLB, STEP, thumbnail)
+        run: |
+          uv venv --python 3.12 .site-venv
+          uv pip install --python .site-venv/bin/python .
+          uv tool install --python 3.12 "cadbuildr-cli[mcp] @ git+https://github.com/cadbuildr/cli@v0.2.0"
+          cadbuildr mcp --install-browser
+          node github-io/scripts/examples.mjs
+          cadbuildr artifact build github-io/.examples/*.py \
+            -o "$RUNNER_TEMP/cadbuildr" --python .site-venv/bin/python
+          python github-io/scripts/site_files.py "$RUNNER_TEMP/cadbuildr" \
+            github-io/public/cadbuildr --budget-mb 44
+
       - name: Build the site (Vite)
         working-directory: github-io
         env:

@@ -6,16 +6,26 @@ import {
   runCadPythonCode,
   type PyodideLike,
 } from "@cadbuildr/cad-pyodide-runtime";
-import { CadbuildrProvider, CadbuildrViewer } from "@cadbuildr/sdk-react";
+import {
+  CadbuildrProvider,
+  CadbuildrViewer,
+  type SerializedMeshPayload,
+} from "@cadbuildr/sdk-react";
 
+import { BuiltViewer } from "./BuiltViewer";
+import examplesFile from "./examples.json";
 import { resolveKernelApiBaseUrl } from "./kernelApiEnv";
 import { LOCAL_PCB_URL_SEGMENT, LOCAL_PCB_WHEEL_FILE } from "./pcbLocal";
 import {
   FOUNDATION_WHEEL_URL,
   KEYLESS_TOKEN,
   ON_CADBUILDR_SITE,
+  builtFileUrl,
   keylessFetch,
+  loadBuiltManifest,
+  loadBuiltMesh,
   siteUrl,
+  type BuiltManifest,
 } from "./site";
 import "./styles.css";
 
@@ -79,149 +89,24 @@ const DEFAULT_SDK_KEY_ID = "a6d0604231520821";
 
 type DemoMode = "components" | "boards";
 
+/**
+ * The examples live in src/examples.json so the site build can also write
+ * them as Python files (scripts/examples.mjs) and build each one's mesh.
+ */
 type DemoEntry = {
   id: string;
+  mode: DemoMode;
   title: string;
   description: string;
   /** Camera distance hint — small parts want a tight framing. */
   camera: [number, number, number];
-  buildPythonCode: () => string;
+  python: string;
 };
 
-const SHOW_HEADER = `from ${FOUNDATION_IMPORT_PATH} import show`;
-
-// --- Boards (full assemblies; components hidden by default via the tree) ---
-const BOARDS: DemoEntry[] = [
-  {
-    id: "arduino-uno",
-    title: "Arduino Uno",
-    description:
-      "The genuine Uno R3 edge-cut outline (chamfer + right-edge notch) populated with USB, ATmega DIP, crystal and the four header banks.",
-    camera: [120, 110, 120],
-    buildPythonCode: () =>
-      `${SHOW_HEADER}\nfrom ${PCB_IMPORT_PATH}.boards import ArduinoUno\n\nshow(ArduinoUno())`,
-  },
-  {
-    id: "arduino-nano",
-    title: "Arduino Nano",
-    description:
-      "The compact 18 x 45 mm Nano: a TQFP ATmega328, two 1x15 header rows, mini-USB, crystal and indicator LEDs.",
-    camera: [70, 70, 70],
-    buildPythonCode: () =>
-      `${SHOW_HEADER}\nfrom ${PCB_IMPORT_PATH}.boards import ArduinoNano\n\nshow(ArduinoNano())`,
-  },
-  {
-    id: "raspberry-pi",
-    title: "Raspberry Pi",
-    description:
-      "The 85 x 56 mm Pi Model B with rounded corners: 40-pin GPIO header, SoC QFP, stacked USB and an RJ45 Ethernet jack.",
-    camera: [130, 120, 130],
-    buildPythonCode: () =>
-      `${SHOW_HEADER}\nfrom ${PCB_IMPORT_PATH}.boards import RaspberryPi\n\nshow(RaspberryPi())`,
-  },
-  {
-    id: "raspberry-pi-pico",
-    title: "Raspberry Pi Pico",
-    description:
-      "The 21 x 51 mm Pico: castellated 0.1\" headers down both edges, RP2040 in the centre, micro-USB and BOOTSEL button.",
-    camera: [70, 70, 70],
-    buildPythonCode: () =>
-      `${SHOW_HEADER}\nfrom ${PCB_IMPORT_PATH}.boards import RaspberryPiPico\n\nshow(RaspberryPiPico())`,
-  },
-  {
-    id: "esp32-devkit",
-    title: "ESP32 DevKitC",
-    description:
-      "The ESP32 dev board: WROOM module up top, micro-USB + USB-serial bridge below, EN/BOOT buttons and two 1x19 headers.",
-    camera: [90, 85, 90],
-    buildPythonCode: () =>
-      `${SHOW_HEADER}\nfrom ${PCB_IMPORT_PATH}.boards import ESP32DevKit\n\nshow(ESP32DevKit())`,
-  },
-];
-
-// --- Individual components (single parts shown solo) ---
-const COMPONENTS: DemoEntry[] = [
-  {
-    id: "resistor",
-    title: "Resistor (axial)",
-    description: "A through-hole axial resistor with colour-banded body and formed leads.",
-    camera: [26, 22, 26],
-    buildPythonCode: () =>
-      `${SHOW_HEADER}\nfrom ${PCB_IMPORT_PATH} import Resistor\n\nshow(Resistor("220"))`,
-  },
-  {
-    id: "led",
-    title: "LED (5 mm)",
-    description: "A 5 mm through-hole LED with domed lens and two leads.",
-    camera: [22, 18, 22],
-    buildPythonCode: () =>
-      `${SHOW_HEADER}\nfrom ${PCB_IMPORT_PATH} import LED\n\nshow(LED("red"))`,
-  },
-  {
-    id: "electrolytic-cap",
-    title: "Electrolytic capacitor",
-    description: "A radial electrolytic can with polarity stripe.",
-    camera: [26, 22, 26],
-    buildPythonCode: () =>
-      `${SHOW_HEADER}\nfrom ${PCB_IMPORT_PATH} import ElectrolyticCapacitor\n\nshow(ElectrolyticCapacitor("47u"))`,
-  },
-  {
-    id: "pin-header",
-    title: "Pin header (2x10)",
-    description: "A 2x10 0.1\" pin header — the workhorse board-to-board connector.",
-    camera: [40, 32, 40],
-    buildPythonCode: () =>
-      `${SHOW_HEADER}\nfrom ${PCB_IMPORT_PATH} import PinHeader\n\nshow(PinHeader(positions=10, rows=2))`,
-  },
-  {
-    id: "dip",
-    title: "DIP-28 IC",
-    description: "A 28-pin dual-in-line package with the classic notch and gull-wing leads.",
-    camera: [55, 45, 55],
-    buildPythonCode: () =>
-      `${SHOW_HEADER}\nfrom ${PCB_IMPORT_PATH} import DIP\n\nshow(DIP(28))`,
-  },
-  {
-    id: "qfp",
-    title: "QFP-64 IC",
-    description: "A quad-flat-pack with leads on all four sides — an SoC stand-in.",
-    camera: [40, 34, 40],
-    buildPythonCode: () =>
-      `${SHOW_HEADER}\nfrom ${PCB_IMPORT_PATH} import QFP\n\nshow(QFP(64))`,
-  },
-  {
-    id: "usb-a",
-    title: "USB Type-A",
-    description: "A full-size USB-A receptacle with metal shell.",
-    camera: [40, 32, 40],
-    buildPythonCode: () =>
-      `${SHOW_HEADER}\nfrom ${PCB_IMPORT_PATH} import USBTypeA\n\nshow(USBTypeA())`,
-  },
-  {
-    id: "rj45",
-    title: "RJ45 jack",
-    description: "An 8P8C Ethernet jack.",
-    camera: [50, 40, 50],
-    buildPythonCode: () =>
-      `${SHOW_HEADER}\nfrom ${PCB_IMPORT_PATH} import RJ45\n\nshow(RJ45())`,
-  },
-  {
-    id: "crystal",
-    title: "Crystal (HC-49)",
-    description: "A 16 MHz HC-49 crystal in a metal can.",
-    camera: [26, 22, 26],
-    buildPythonCode: () =>
-      `${SHOW_HEADER}\nfrom ${PCB_IMPORT_PATH} import Crystal\n\nshow(Crystal("16MHz"))`,
-  },
-  {
-    id: "tactile-button",
-    title: "Tactile button",
-    description: "A 6 mm tactile push-button switch.",
-    camera: [26, 22, 26],
-    buildPythonCode: () =>
-      `${SHOW_HEADER}\nfrom ${PCB_IMPORT_PATH} import TactileButton\n\nshow(TactileButton())`,
-  },
-];
+const EXAMPLES = examplesFile.examples as unknown as DemoEntry[];
+// Boards are full assemblies; components are single parts shown solo.
+const BOARDS = EXAMPLES.filter((example) => example.mode === "boards");
+const COMPONENTS = EXAMPLES.filter((example) => example.mode === "components");
 
 function buildFoundationCompatibilityScript(foundationImportPath: string): string {
   return `
@@ -321,6 +206,15 @@ function App() {
   const [dag, setDag] = React.useState<KernelDag | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [runtimeReady, setRuntimeReady] = React.useState(false);
+  // The examples built when the site was published: undefined until the page
+  // knows, null when this copy of the site has none.
+  const [built, setBuilt] = React.useState<BuiltManifest | null | undefined>(undefined);
+  const [builtMesh, setBuiltMesh] = React.useState<{
+    id: string;
+    mesh: SerializedMeshPayload;
+  } | null>(null);
+  // Python is only downloaded once an example has to run in the browser.
+  const [runtimeWanted, setRuntimeWanted] = React.useState(false);
 
   const pyodideRef = React.useRef<PyodideLike | null>(null);
   const runCounterRef = React.useRef(0);
@@ -334,7 +228,50 @@ function App() {
     return COMPONENTS.find((c) => c.id === activeComponentId) ?? COMPONENTS[0];
   }, [isBoards, activeBoardId, activeComponentId]);
 
-  const pythonScript = React.useMemo(() => activeEntry.buildPythonCode(), [activeEntry]);
+  const pythonScript = activeEntry.python;
+
+  const builtEntry = React.useMemo(
+    () => built?.entries.find((entry) => entry.id === activeEntry.id) ?? null,
+    [built, activeEntry.id]
+  );
+  const shownBuilt = builtEntry && builtMesh?.id === builtEntry.id ? builtMesh.mesh : null;
+
+  React.useEffect(() => {
+    let cancelled = false;
+    void loadBuiltManifest().then((manifest) => {
+      if (!cancelled) setBuilt(manifest);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  React.useEffect(() => {
+    if (!builtEntry) return;
+    let cancelled = false;
+    setError(null);
+    loadBuiltMesh(builtEntry)
+      .then((mesh) => {
+        if (!cancelled) setBuiltMesh({ id: builtEntry.id, mesh });
+      })
+      .catch((loadError) => {
+        if (cancelled) return;
+        // Without its built mesh the example runs in the browser instead.
+        demoError("built mesh failed to load", loadError);
+        setBuilt((current) =>
+          current
+            ? { ...current, entries: current.entries.filter((entry) => entry.id !== builtEntry.id) }
+            : current
+        );
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [builtEntry]);
+
+  React.useEffect(() => {
+    if (built !== undefined && !builtEntry) setRuntimeWanted(true);
+  }, [built, builtEntry]);
 
   const kernelApiBaseUrl = React.useMemo(() => resolveKernelApiBaseUrl(), []);
   // Auth: prefer a pre-minted sessionToken (local dev / SSR); otherwise use the
@@ -355,6 +292,7 @@ function App() {
   );
 
   React.useEffect(() => {
+    if (!runtimeWanted) return;
     let cancelled = false;
     async function bootstrapRuntime() {
       try {
@@ -391,9 +329,11 @@ function App() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [runtimeWanted]);
 
   React.useEffect(() => {
+    // A built example is drawn from its file; nothing to run.
+    if (built === undefined || builtEntry) return;
     if (!runtimeReady || !pyodideRef.current) return;
     const runId = ++runCounterRef.current;
     let cancelled = false;
@@ -422,7 +362,7 @@ function App() {
     return () => {
       cancelled = true;
     };
-  }, [activeEntry.id, pythonScript, runtimeReady]);
+  }, [activeEntry.id, pythonScript, runtimeReady, built, builtEntry]);
 
   return (
     <div className="app-shell">
@@ -503,38 +443,71 @@ function App() {
             <pre>{error}</pre>
           </div>
         ) : null}
-        <CadbuildrProvider
-          baseUrl={kernelApiBaseUrl}
-          hubBaseUrl={hubBaseUrl}
-          projectKey="electronics"
-          {...(sessionToken
-            ? { sessionToken }
-            : ON_CADBUILDR_SITE
-              ? { sessionToken: KEYLESS_TOKEN, fetchImpl: keylessFetch }
-              : { keyId: sdkKeyId })}
-        >
-          <CadbuildrViewer
-            dag={dag}
-            background={SCENE_BG}
-            cameraPosition={activeEntry.camera}
-            fov={42}
-            meshPosition={MESH_SCENE_POSITION}
-            meshRotation={CAD_Z_UP_TO_Y_UP}
-            showTree={isBoards}
-            treeTitle={activeEntry.title}
-            defaultHiddenNodeNames={isBoards ? ["components"] : undefined}
-            loading={!runtimeReady}
-            loadingLabel={!runtimeReady ? "Loading Python runtime…" : "Rendering…"}
-            onRender={(meta) => {
-              demoLog("CadbuildrViewer: render ready", meta);
-              setError(null);
-            }}
-            onError={(meshError) => {
-              demoError("CadbuildrViewer: render failed", meshError);
-              setError(meshError.message);
-            }}
-          />
-        </CadbuildrProvider>
+        {builtEntry || built === undefined ? (
+          shownBuilt && builtEntry ? (
+            <>
+              <BuiltViewer
+                modelKey={builtEntry.id}
+                meshPayload={shownBuilt}
+                background={SCENE_BG}
+                cameraPosition={activeEntry.camera}
+                fov={42}
+                meshPosition={MESH_SCENE_POSITION}
+                meshRotation={CAD_Z_UP_TO_Y_UP}
+                treeTitle={isBoards ? activeEntry.title : undefined}
+              />
+              <nav className="built-downloads" aria-label="Download this model">
+                {builtEntry.artifacts.step ? (
+                  <a href={builtFileUrl(builtEntry.artifacts.step)} download>
+                    STEP
+                  </a>
+                ) : null}
+                {builtEntry.artifacts.glb ? (
+                  <a href={builtFileUrl(builtEntry.artifacts.glb)} download>
+                    GLB
+                  </a>
+                ) : null}
+              </nav>
+            </>
+          ) : error ? null : (
+            <div className="canvas-status" role="status">
+              Loading the model…
+            </div>
+          )
+        ) : (
+          <CadbuildrProvider
+            baseUrl={kernelApiBaseUrl}
+            hubBaseUrl={hubBaseUrl}
+            projectKey="electronics"
+            {...(sessionToken
+              ? { sessionToken }
+              : ON_CADBUILDR_SITE
+                ? { sessionToken: KEYLESS_TOKEN, fetchImpl: keylessFetch }
+                : { keyId: sdkKeyId })}
+          >
+            <CadbuildrViewer
+              dag={dag}
+              background={SCENE_BG}
+              cameraPosition={activeEntry.camera}
+              fov={42}
+              meshPosition={MESH_SCENE_POSITION}
+              meshRotation={CAD_Z_UP_TO_Y_UP}
+              showTree={isBoards}
+              treeTitle={activeEntry.title}
+              defaultHiddenNodeNames={isBoards ? ["components"] : undefined}
+              loading={!runtimeReady}
+              loadingLabel={!runtimeReady ? "Loading Python runtime…" : "Rendering…"}
+              onRender={(meta) => {
+                demoLog("CadbuildrViewer: render ready", meta);
+                setError(null);
+              }}
+              onError={(meshError) => {
+                demoError("CadbuildrViewer: render failed", meshError);
+                setError(meshError.message);
+              }}
+            />
+          </CadbuildrProvider>
+        )}
       </main>
     </div>
   );
