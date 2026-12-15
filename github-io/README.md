@@ -37,9 +37,25 @@ can instead set `VITE_CADBUILDR_SESSION_TOKEN` to any `cbv1.*` string.
 - **Components** tab — individual parts (resistor, LED, headers, ICs, connectors,
   …) shown solo from a dropdown.
 
-## Deploy (GitHub Pages)
+## Deploy
 
 `.github/workflows/deploy-pages.yml` builds the wheel, stages it under
-`github-io/public/local-pcb/`, Vite-builds with `VITE_APP_BASE_PATH=/electronics/`,
-and deploys to Pages. Set a repo secret `CADBUILDR_SDK_KEY_ID` to use a dedicated
-publishable key (the build falls back to the bundled origin-locked demo key).
+`github-io/public/local-pcb/` and builds the site with relative URLs, so the
+same files work under `/electronics/` on GitHub Pages and at the root of
+<https://cadbuildr--electronics.cadbuildr.io>.
+
+- GitHub Pages gets the build as a Pages artifact.
+- The build is also pushed to the `gh-pages` branch. `pyproject.toml` names
+  that branch in `[tool.cadbuildr.project.site]`, and the CADbuildr site host
+  publishes it on `cadbuildr.io`.
+
+The page installs Foundation 0.4.2 from its wasm wheel (Foundation 0.4+ has a
+compiled core, so PyPI has no wheel a browser can install) and
+`cadbuildr-stdlib` from PyPI; see `src/site.ts` and `src/main.tsx`.
+
+The wheel name is in `src/pcbLocal.ts`: change it when the package version in
+`pyproject.toml` changes. The build stops if that wheel is missing.
+
+Set a repo secret `CADBUILDR_SDK_KEY_ID` to use a dedicated publishable key
+on GitHub Pages (the build falls back to the bundled origin-locked demo key).
+On the `cadbuildr.io` site the viewer calls kernel-api without a key.
