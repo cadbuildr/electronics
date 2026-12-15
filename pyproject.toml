@@ -13,6 +13,12 @@ dependencies = [
     "cadbuildr-stdlib>=0.6.1,<0.7.0",
 ]
 
+# The demo site: deploy-pages.yml builds github-io/ and pushes the result to
+# the gh-pages branch, published at https://cadbuildr--electronics.cadbuildr.io
+[tool.cadbuildr.project.site]
+dir = "."
+branch = "gh-pages"
+
 # Library discovery (cadbuildr.foundation.library): id = import root.
 [project.entry-points."cadbuildr.libraries"]
 electronics = "cadbuildr.electronics"

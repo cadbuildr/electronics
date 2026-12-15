@@ -37,9 +37,24 @@ function serveLocalPcbWheelFromDist(): Plugin {
   };
 }
 
+/** Build: stop when the wheel the page will ask for is not in `public/` (a stale name in `src/pcbLocal.ts`). */
+function requirePcbWheelInPublic(): Plugin {
+  return {
+    name: "require-pcb-wheel-in-public",
+    apply: "build",
+    buildStart() {
+      const wheelPath = path.resolve(__dirname, "public", LOCAL_PCB_URL_SEGMENT, LOCAL_PCB_WHEEL_FILE);
+      if (!fs.existsSync(wheelPath) && !process.env.VITE_PCB_PACKAGE_WHEEL_URL) {
+        this.error(`Missing ${wheelPath}. Build the wheel into public/local-pcb/ and keep src/pcbLocal.ts on the package version.`);
+      }
+    },
+  };
+}
+
 export default defineConfig({
-  base: (process.env.VITE_APP_BASE_PATH as string | undefined) ?? "/",
-  plugins: [react(), serveLocalPcbWheelFromDist()],
+  // Relative, so one build is served at a domain root (cadbuildr.io) or under a path (GitHub Pages).
+  base: (process.env.VITE_APP_BASE_PATH as string | undefined) ?? "./",
+  plugins: [react(), serveLocalPcbWheelFromDist(), requirePcbWheelInPublic()],
   server: {
     host: "0.0.0.0",
     port: 3008,

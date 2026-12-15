@@ -10,6 +10,13 @@ import { CadbuildrProvider, CadbuildrViewer } from "@cadbuildr/sdk-react";
 
 import { resolveKernelApiBaseUrl } from "./kernelApiEnv";
 import { LOCAL_PCB_URL_SEGMENT, LOCAL_PCB_WHEEL_FILE } from "./pcbLocal";
+import {
+  FOUNDATION_WHEEL_URL,
+  KEYLESS_TOKEN,
+  ON_CADBUILDR_SITE,
+  keylessFetch,
+  siteUrl,
+} from "./site";
 import "./styles.css";
 
 const DEMO_LOG = "[pcb-demo]";
@@ -42,10 +49,8 @@ function summarizeDag(dag: KernelDag | null): Record<string, unknown> | null {
 
 const FOUNDATION_IMPORT_PATH =
   (import.meta.env.VITE_FOUNDATION_IMPORT_PATH as string | undefined) ?? "cadbuildr.foundation";
-const FOUNDATION_PACKAGE_NAME =
-  (import.meta.env.VITE_FOUNDATION_PACKAGE_NAME as string | undefined) ?? "cadbuildr-foundation";
-const FOUNDATION_VERSION =
-  (import.meta.env.VITE_FOUNDATION_VERSION as string | undefined) ?? "^0.2.0";
+/** Pure-Python libraries the package imports while it builds some boards (screws, standoffs, seals). */
+const PCB_EXTRA_REQUIREMENTS = ["cadbuildr-stdlib>=0.6.1,<0.7.0"];
 const FOUNDATION_DAG_UTILS_PATH = `${FOUNDATION_IMPORT_PATH}.dag_utils`;
 
 const PCB_IMPORT_PATH =
@@ -57,10 +62,7 @@ function resolvePcbWheelUrl(): string {
   const fromEnv = (import.meta.env.VITE_PCB_PACKAGE_WHEEL_URL as string | undefined)?.trim();
   if (fromEnv) return fromEnv;
   if (typeof window === "undefined") return "";
-  return new URL(
-    `${LOCAL_PCB_URL_SEGMENT}/${LOCAL_PCB_WHEEL_FILE}`,
-    window.location.origin + import.meta.env.BASE_URL
-  ).href;
+  return siteUrl(`${LOCAL_PCB_URL_SEGMENT}/${LOCAL_PCB_WHEEL_FILE}`);
 }
 
 /** Foundation / kernel STLs are Z-up; R3F is Y-up — lay the board flat. */
@@ -275,6 +277,12 @@ package_requirement = ${JSON.stringify(args.packageRequirement)}
 import_path = ${JSON.stringify(args.importPath)}
 install_errors = []
 
+for _extra in ${JSON.stringify(PCB_EXTRA_REQUIREMENTS)}:
+    try:
+        await micropip.install(_extra, deps=False)
+    except Exception as error:
+        install_errors.append(f"{_extra} install failed: {error}")
+
 try:
     importlib.import_module(import_path)
     _needs_install = False
@@ -353,7 +361,8 @@ function App() {
         setError(null);
         demoLog("bootstrap: starting (Pyodide + foundation + PCB wheel)");
         const pyodide = await initializeCadPyodideRuntime({
-          packages: { foundation: FOUNDATION_VERSION, foundationPackageName: FOUNDATION_PACKAGE_NAME },
+          // The runtime installs `<name><version>`; a wheel URL with "*" installs that wheel.
+          packages: { foundation: "*", foundationPackageName: FOUNDATION_WHEEL_URL },
           foundationImportPath: FOUNDATION_IMPORT_PATH,
           foundationDagUtilsPath: FOUNDATION_DAG_UTILS_PATH,
         });
@@ -498,7 +507,11 @@ function App() {
           baseUrl={kernelApiBaseUrl}
           hubBaseUrl={hubBaseUrl}
           projectKey="electronics"
-          {...(sessionToken ? { sessionToken } : { keyId: sdkKeyId })}
+          {...(sessionToken
+            ? { sessionToken }
+            : ON_CADBUILDR_SITE
+              ? { sessionToken: KEYLESS_TOKEN, fetchImpl: keylessFetch }
+              : { keyId: sdkKeyId })}
         >
           <CadbuildrViewer
             dag={dag}
