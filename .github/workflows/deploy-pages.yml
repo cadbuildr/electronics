@@ -57,7 +57,7 @@ jobs:
           cadbuildr mcp --install-browser
           node github-io/scripts/examples.mjs
           cadbuildr artifact build github-io/.examples/*.py \
-            -o "$RUNNER_TEMP/cadbuildr" --python .site-venv/bin/python --kernel replicad
+            -o "$RUNNER_TEMP/cadbuildr" --python .site-venv/bin/python
           python github-io/scripts/site_files.py "$RUNNER_TEMP/cadbuildr" \
             github-io/public/cadbuildr --budget-mb 44
 
