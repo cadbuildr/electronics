@@ -34,3 +34,6 @@ github-io/node_modules/
 .env.local
 .env.*.local
 **/.env.local
+
+# CADbuildr Prototype app: per-folder Python environment
+.cadbuildr_code/
