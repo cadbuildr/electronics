@@ -53,11 +53,11 @@ jobs:
         run: |
           uv venv --python 3.12 .site-venv
           uv pip install --python .site-venv/bin/python .
-          uv tool install --python 3.12 "cadbuildr-cli[mcp]==0.2.0"
+          uv tool install --python 3.12 "cadbuildr-cli[mcp] @ git+https://github.com/cadbuildr/cli@v0.3.1"
           cadbuildr mcp --install-browser
           node github-io/scripts/examples.mjs
           cadbuildr artifact build github-io/.examples/*.py \
-            -o "$RUNNER_TEMP/cadbuildr" --python .site-venv/bin/python
+            -o "$RUNNER_TEMP/cadbuildr" --python .site-venv/bin/python --kernel replicad
           python github-io/scripts/site_files.py "$RUNNER_TEMP/cadbuildr" \
             github-io/public/cadbuildr --budget-mb 44
 
