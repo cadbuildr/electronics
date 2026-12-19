@@ -13,6 +13,7 @@ from .esp32_devkit import ESP32DevKit
 from .feather import Feather
 from .displays import CharacterLCD, OledModule, TFTModule
 from .raspberry_pi5 import RaspberryPi5
+from .orange_pi5_pro import OrangePi5Pro
 from .raspberry_pi_zero import RaspberryPiZero2W
 from .compute_module import CM4IOBoard, ComputeModule4
 from .esp32_s3 import ESP32S3DevKitC1
@@ -36,6 +37,7 @@ __all__ = [
     "CharacterLCD",
     "TFTModule",
     "RaspberryPi5",
+    "OrangePi5Pro",
     "RaspberryPiZero2W",
     "ComputeModule4",
     "CM4IOBoard",

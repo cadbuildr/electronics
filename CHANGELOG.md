@@ -4,6 +4,24 @@ All notable changes to `cadbuildr-electronics` are listed here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [0.6.0] - 2026-12-19
+
+### Added
+
+- `boards.OrangePi5Pro`: Orange Pi 5 Pro (89 x 56 mm, RK3588S) with USB-C,
+  two HDMI, audio, Ethernet and two USB stacks as `port_<ref>` interfaces;
+  hole pattern and connector positions estimated (documented in the module).
+- `components.AudioJack`: 3.5 mm TRRS jack with an `audio-3.5` port.
+- `cadbuildr.electronics.fuses`: ISO 8820-3 `BladeFuse` (mini / regular /
+  maxi, colour code), `FuseBlock` (N-way block with the fuses plugged in),
+  `FuseSocket` <-> `FuseBlades` interfaces and mate rule.
+- `enclosures.FuseRack` and `enclosures.SLABatteryBox` configurables.
+- `PrintedShell(slot="2020" | "3030" | "4040")`: T-slot mounting tabs
+  (`ScrewHole` group `slot`), re-exported by `Enclosure`.
+- `BoardEnclosure(mount=..., bosses=...)`; `RaspberryPi5`, `OrangePi5Pro`
+  and `ESP32S3DevKitC1` in `BOARDS`.
+- `Enclosure(arrange="grid", columns=n)` / `compute_fit(..., columns=n)`.
+
 ## [0.5.0] - 2026-12-13
 
 ### Added

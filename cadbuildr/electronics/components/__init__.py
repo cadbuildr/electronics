@@ -19,6 +19,7 @@ from .connectors import (
     JSTConnector,
     RJ45,
     BarrelJack,
+    AudioJack,
 )
 from .ics import DIP, SOIC, QFP
 from .misc import Crystal, TactileButton, SlideSwitch, Buzzer
@@ -46,6 +47,7 @@ __all__ = [
     "JSTConnector",
     "RJ45",
     "BarrelJack",
+    "AudioJack",
     # ICs
     "DIP",
     "SOIC",

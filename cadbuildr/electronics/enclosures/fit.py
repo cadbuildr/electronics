@@ -150,6 +150,7 @@ def compute_fit(
     min_inner: Optional[Sequence[float]] = None,
     reach: float = 8.0,
     align: str = "centre",
+    columns: Optional[int] = None,
 ) -> Fit:
     """Lay ``contents`` out and size the cavity around them.
 
@@ -160,16 +161,18 @@ def compute_fit(
         standoff: seat height above the floor (raised to clear leads under a board).
         headroom: gap above the tallest item.
         gap: spacing between items.
-        arrange: ``row`` (along X) or ``column`` (along Y).
+        arrange: ``row`` (along X), ``column`` (along Y) or ``grid``
+            (rows of ``columns`` items along X, rows stacked along Y).
         rotate: per-item turn about Z, multiples of 90 deg.
         min_inner: minimum cavity (x, y, h).
         reach: how far from a wall an opening may sit and still get a cutout.
         align: across the arrange axis, ``centre`` the items or push them to the
             ``front`` (-Y for a row, -X for a column) so their ports reach that wall.
+        columns: items per row for ``arrange="grid"`` (default: ceil(sqrt(n))).
     """
     items = [c for c in (contents or []) if c is not None]
-    if arrange not in ("row", "column"):
-        raise FitError(f"arrange must be 'row' or 'column', got {arrange!r}")
+    if arrange not in ("row", "column", "grid"):
+        raise FitError(f"arrange must be 'row', 'column' or 'grid', got {arrange!r}")
     rotate = list(rotate or [])
     rotate += [0.0] * (len(items) - len(rotate))
     for r in rotate:
@@ -187,10 +190,28 @@ def compute_fit(
         p = Placed(i, info, float(r), np.zeros(3))
         lo, hi = p.lo_hi
         sizes.append((lo, hi))
+    if arrange == "grid":
+        n = len(sizes)
+        cols = int(columns) if columns else max(1, math.ceil(math.sqrt(n)))
+        if cols < 1:
+            raise FitError(f"columns must be >= 1, got {columns}")
+        cell_x = max([hi[0] - lo[0] for lo, hi in sizes], default=0.0)
+        cell_y = max([hi[1] - lo[1] for lo, hi in sizes], default=0.0)
+        nrows = math.ceil(n / cols) if n else 0
+        ncols = min(cols, n)
+        for i, (info, r) in enumerate(zip(infos, rotate)):
+            lo, hi = sizes[i]
+            row, col = divmod(i, cols)
+            cx = (col - (ncols - 1) / 2.0) * (cell_x + gap)
+            cy = ((nrows - 1) / 2.0 - row) * (cell_y + gap)
+            target = np.array(
+                [cx - (lo[0] + hi[0]) / 2.0, cy - (lo[1] + hi[1]) / 2.0, seat_z - info.seat_z]
+            )
+            placed.append(Placed(i, info, float(r), target))
     axis = 0 if arrange == "row" else 1
     total = sum(hi[axis] - lo[axis] for lo, hi in sizes) + gap * max(0, len(sizes) - 1)
     cursor = -total / 2.0
-    for i, (info, r) in enumerate(zip(infos, rotate)):
+    for i, (info, r) in enumerate(zip(infos, rotate) if arrange != "grid" else []):
         lo, hi = sizes[i]
         target = np.zeros(3)
         target[axis] = cursor - lo[axis]

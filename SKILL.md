@@ -561,13 +561,13 @@ class Sensor(Part):
 
 | Style | Key options | Notes |
 |---|---|---|
-| `PrintedShell` | `wall`, `floor`, `corner_radius`, `lid`, `closure` (`screws`/`snap`), `bosses` (`self_tap`/`insert`/`tapped`), `screw`, `vents`, `side_vents`, `gasket` (cord mm), `ears`, `din`, `label` | corner pillars grow the cavity only as much as needed |
+| `PrintedShell` | `wall`, `floor`, `corner_radius`, `lid`, `closure` (`screws`/`snap`), `bosses` (`self_tap`/`insert`/`tapped`), `screw`, `vents`, `side_vents`, `gasket` (cord mm), `ears`, `din`, `slot` (`2020`/`3030`/`4040` T-slot tabs), `label` | corner pillars grow the cavity only as much as needed |
 | `SheetMetalShell` | `wall` (sheet), `flange`, `screw`, `bend_radius`, `k_factor`, `vents` | bent U base + U lid (real inner radius, flat blanks), PEM clinch nuts, spacers or snap-in edge supports |
 | `FlatPackBox` | `wall` (sheet), `tab`, `kerf`, `fit`, `vents` | six plates, tab-and-slot (slots drawn kerf-tight, +fit across the sheet) |
 | `ExtrudedBox` | `series` (`auto`, `1455D`, `1455F`, `1455J`, `1455N`), `length`, `carrier` | board in the card guides, or on a carrier plate; ±X ports go through the end panels |
 
 Enclosure options: `clearance`, `standoff`, `headroom`, `gap`, `arrange`
-(`row`/`column`), `rotate=[0, 90]`, `min_inner=(x, y, h)` (empty box),
+(`row`/`column`/`grid` with `columns=`), `rotate=[0, 90]`, `min_inner=(x, y, h)` (empty box),
 `screws`, `glands` (`(wall, thread[, cable_od])`), `membrane_vents`
 (`(wall, "M12")`), `degassing_vent` (`(wall, model, hole)`), `ip` (`"IP54"`,
 `"IP67"`...).
@@ -599,8 +599,11 @@ Enclosure(contents=[...],
 
 ### Mounting the case
 
-`Enclosure` re-exports `din` (`DinClip`), `rim` and the ear `ScrewHole`s
-(group `wall`) on the assembly:
+`Enclosure` re-exports `din` (`DinClip`), `rim`, the ear `ScrewHole`s
+(group `wall`) and the T-slot tab `ScrewHole`s (group `slot`, anchors
+`slot_pos` / `slot_neg`, both screw slots on one line so both screws go into
+T-nuts in the same profile slot) on the assembly. `BoardEnclosure(mount=...)`
+picks one in a word: `none`, `wall`, `din`, `2020`, `3030`, `4040`:
 
 ```python
 from cadbuildr.foundation import Assembly
@@ -609,6 +612,27 @@ asm = Assembly()
 rail = DinRail(length=200); asm.ground(rail)
 asm.connect(BoardEnclosure(board="ArduinoUno", din=True).interface("din"), rail.interface("front"), dx=-40)
 ```
+
+### Power boxes: fuse rack and SLA battery box
+
+```python
+from cadbuildr.electronics.enclosures import FuseRack, SLABatteryBox
+from cadbuildr.electronics.fuses import FuseBlock, BladeFuse
+
+rack = FuseRack(ways=6, size="regular", ratings=[5, 10, 10, 15, 20, 30], mount="din")
+ups = SLABatteryBox(count=6, model="Yuasa NP7-12", columns=2, style="flatpack")
+```
+
+- `FuseBlock(ways, size, ratings)` is an N-way ISO 8820-3 blade fuse block
+  (common feed stud, 6.3 mm Faston outputs) with the fuses plugged in by
+  `FuseSocket` <-> `FuseBlades` (a mini fuse is refused by a regular socket).
+  Each way exports a `PanelFeature` kind `fuse`, so the `FuseRack` lid gets
+  a window over every fuse: pull and swap fuses with the lid on.
+- `SLABatteryBox` lays the blocks out in a grid, holds them down with the
+  lid and is always vented (lead-acid blocks vent hydrogen on overcharge).
+  A box wider than the printer bed takes `style="flatpack"` or
+  `"sheet_metal"`. Blocks with the same envelope (`Yuasa NP7-12`,
+  `CSB GP1272 F2`) swap without changing the box.
 
 ### Hardware
 

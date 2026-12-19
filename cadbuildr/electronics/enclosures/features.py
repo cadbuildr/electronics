@@ -597,9 +597,12 @@ def wall_ears(
     size: str = "M4",
     length: float = 12.0,
     width: float = 16.0,
+    group: str = "wall",
+    prefix: str = "ear",
 ) -> List[Any]:
     """Two flat mounting ears at the floor on the ±X ends, each with a
-    clearance slot; ``ScrewHole`` group ``wall`` on their top faces."""
+    clearance slot; ``ScrewHole`` group ``group`` (``wall``) on their top
+    faces, anchors ``<prefix>_pos`` / ``<prefix>_neg``."""
     out = []
     d = clearance_diameter(size_d(size))
     for sx, tag in ((1.0, "pos"), (-1.0, "neg")):
@@ -617,13 +620,38 @@ def wall_ears(
         s = plane((0.0, 0.0, 0.0))
         slot = rrect(s, hx, 0.0, d + 3.0, d, d / 2.0)
         part.add_operation(Extrusion(slot, thickness + 0.01, -0.01, cut=True))
-        anchor = part.add_anchor(make_anchor(f"ear_{tag}", (hx, 0.0, thickness)))
+        anchor = part.add_anchor(make_anchor(f"{prefix}_{tag}", (hx, 0.0, thickness)))
         out.append(
             part.add_interface(
-                ScrewHole(size=size, depth=thickness), anchor, group="wall"
+                ScrewHole(size=size, depth=thickness), anchor, group=group
             )
         )
     return out
+
+
+#: T-slot series a case can be screwed to: the T-nut screw and the slot
+#: opening (20 series: M5 in a 6 mm slot; 30 series: M6 in 8 mm; 40 series:
+#: M8 in 8 mm), as sold for 20x20 / 30x30 / 40x40 profiles.
+SLOT_SERIES = {
+    "2020": dict(screw="M5", slot=6.0),
+    "3030": dict(screw="M6", slot=8.0),
+    "4040": dict(screw="M8", slot=8.0),
+}
+
+
+def slot_tabs(part: Any, outer: Tuple[float, float], thickness: float, series: str = "2020") -> List[Any]:
+    """Two tabs at the floor on the ±X ends whose screw slots lie on one line
+    (Y = 0), so the case back sits flat on a T-slot profile face and both
+    screws go into T-nuts in the same slot. ``ScrewHole`` group ``slot``,
+    anchors ``slot_pos`` / ``slot_neg`` (top of the tab, +Z up: the screw
+    head side; the profile is under the back face)."""
+    if series not in SLOT_SERIES:
+        raise ValueError(f"unknown T-slot series {series!r}; pick {list(SLOT_SERIES)}")
+    screw = SLOT_SERIES[series]["screw"]
+    width = max(16.0, float(series[:2]) - 2.0)
+    return wall_ears(
+        part, outer, thickness, size=screw, length=14.0, width=width, group="slot", prefix="slot"
+    )
 
 
 def label_recess(

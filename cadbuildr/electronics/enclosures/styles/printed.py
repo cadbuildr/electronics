@@ -33,6 +33,7 @@ from ..features import (
     label_recess,
     slab,
     vent_cut,
+    slot_tabs,
     wall_ears,
 )
 from ..fit import Fit, corner_keepout
@@ -148,6 +149,9 @@ class PrintedShell(Style):
         gasket: round gasket cord diameter for a rim groove (0 = none).
         ears: wall-mount ears on the ±X ends.
         din: a DIN-rail clip on the back (``TS35x7.5``) or None.
+        slot: T-slot mounting tabs for a ``2020`` / ``3030`` / ``4040``
+            profile (screw slots on one line, ``ScrewHole`` group ``slot``)
+            or None.
         label: lid label recess text ("" = none, None = no recess).
         snap_strain: allowable strain of the snap hooks (2 % PLA / PETG; 4 % PA).
         pane: window-pane thickness pocketed under each display window (0 = no pane).
@@ -166,6 +170,7 @@ class PrintedShell(Style):
     gasket: float = 0.0
     ears: bool = False
     din: Optional[str] = None
+    slot: Optional[str] = None
     label: Optional[str] = None
     port_margin: float = 0.5
     lip: float = 2.5
@@ -324,6 +329,10 @@ class PrintedShell(Style):
         gland_holes(base, shell, fit, t, (f, z_rim))
         if self.ears:
             wall_ears(base, (OW, OD), max(f, 3.0))
+        if self.slot:
+            if self.ears:
+                raise FitError("pick wall ears or T-slot tabs, not both")
+            slot_tabs(base, (OW, OD), max(f, 4.0), str(self.slot))
         rim = base.add_anchor(make_anchor("rim", (0.0, 0.0, z_rim)))
         base.add_interface(PlaneFace(name="rim"), rim)
         if self.din:

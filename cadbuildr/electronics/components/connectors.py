@@ -642,6 +642,53 @@ class BarrelJack(ElectronicComponent):
         return Footprint(name="BARREL_JACK", pads=self._pads, courtyard=(10.0, 15.0))
 
 
+@part(
+    category="Connectors/Audio",
+    name="3.5 mm audio jack",
+    standard="3.5 mm TRRS, PJ-320 class SMD body",
+)
+class AudioJack(ElectronicComponent):
+    """3.5 mm TRRS headphone / microphone jack (SMD); the plug enters from
+    local -Y through a round nose standing proud of the body.
+
+    Estimated: a PJ-320 class body (6.0 x 12.0 x 5.0 mm, 5.0 mm nose 2 mm
+    long, plug axis 2.5 mm above the board) and its pad positions.
+    """
+
+    W: ClassVar[float] = 6.0
+    L: ClassVar[float] = 12.0
+    H: ClassVar[float] = 5.0
+    NOSE_D: ClassVar[float] = 5.0
+    NOSE_L: ClassVar[float] = 2.0
+
+    def __init__(self):
+        super().__init__()
+        self._pads = [
+            Pad(sx * 3.4, y, drill=0.0, pad_diameter=1.2, name=f"{n}")
+            for n, (sx, y) in enumerate(((-1, -3.0), (1, -1.0), (-1, 2.0), (1, 4.5)), 1)
+        ]
+        add_box(self, self.W, self.L, self.H, z0=0.0)
+        y_front = -self.L / 2.0
+        add_cylinder_y(
+            self, self.NOSE_D / 2.0, y_front - self.NOSE_L, y_front + 0.01, cz=self.H / 2.0
+        )
+        add_cylinder_y(
+            self, 1.8, y_front - self.NOSE_L - 0.01, y_front + 6.0, cz=self.H / 2.0, cut=True
+        )
+        self.paint(COLORS.plastic_black)
+        self.add_port(
+            "audio-3.5",
+            self.W,
+            self.H,
+            (0.0, y_front - self.NOSE_L, self.H / 2.0),
+            (0.0, -1.0, 0.0),
+        )
+        self.add_seat()
+
+    def footprint(self) -> Footprint:
+        return Footprint(name="AUDIO_JACK_3.5", pads=self._pads, courtyard=(7.0, 15.0))
+
+
 __all__ = [
     "PinHeader",
     "FemaleHeader",
@@ -654,4 +701,5 @@ __all__ = [
     "JSTConnector",
     "RJ45",
     "BarrelJack",
+    "AudioJack",
 ]

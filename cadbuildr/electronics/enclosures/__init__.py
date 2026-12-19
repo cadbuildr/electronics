@@ -40,6 +40,7 @@ from .styles import (
     make_style,
 )
 from .din import DinHousing
+from .power_boxes import FuseRack, SLABatteryBox
 from .displays import DISPLAYS, DisplayModule, WindowPane
 from .panel_parts import PANEL_PARTS, PanelMountPart
 from .stack import PiHat, PiHatStack, Stack
@@ -67,6 +68,8 @@ __all__ = [
     "PrismaticCell",
     "DISPLAYS",
     "DinHousing",
+    "FuseRack",
+    "SLABatteryBox",
     "DisplayModule",
     "PANEL_PARTS",
     "PanelMountPart",

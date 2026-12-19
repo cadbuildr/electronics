@@ -42,7 +42,8 @@ class Enclosure(Assembly):
         standoff: seat height above the floor (raised to clear leads).
         headroom: gap above the tallest item.
         gap: spacing between items.
-        arrange: ``row`` (X) or ``column`` (Y).
+        arrange: ``row`` (X), ``column`` (Y) or ``grid``.
+        columns: items per row for ``arrange="grid"``.
         rotate: per-item turn about Z (multiples of 90 deg).
         min_inner: minimum cavity (x, y, h).
         screws: put stdlib DIN 912 screws in the content mounting holes.
@@ -71,6 +72,7 @@ class Enclosure(Assembly):
         headroom: float = 3.0,
         gap: float = 4.0,
         arrange: str = "row",
+        columns: Optional[int] = None,
         rotate: Optional[Sequence[float]] = None,
         min_inner: Optional[Sequence[float]] = None,
         screws: bool = True,
@@ -102,6 +104,7 @@ class Enclosure(Assembly):
             headroom=headroom,
             gap=gap,
             arrange=arrange,
+            columns=columns,
             rotate=rotate,
             min_inner=min_inner,
         )
@@ -148,6 +151,7 @@ class Enclosure(Assembly):
                 if (owner is self.base and name in ("din", "rim")) or group in (
                     "wall",
                     "rack",
+                    "slot",
                 ):
                     self.expose(node, name, group=group)
 
@@ -292,6 +296,9 @@ def _boards() -> Dict[str, Any]:
     names = [
         "ArduinoUno",
         "ArduinoNano",
+        "RaspberryPi5",
+        "OrangePi5Pro",
+        "ESP32S3DevKitC1",
         "ArduinoMega",
         "ESP32DevKit",
         "RaspberryPi",
@@ -304,6 +311,8 @@ def _boards() -> Dict[str, Any]:
 
 BOARDS: Dict[str, Any] = _boards()
 VENTS = ["none", "slots", "hex", "round"]
+SLOT_MOUNTS = ["2020", "3030", "4040"]
+MOUNTS = ["none", "wall", "din"] + SLOT_MOUNTS
 
 
 @assembly(
@@ -317,6 +326,8 @@ VENTS = ["none", "slots", "hex", "round"]
         "Uno laser-cut box": dict(board="ArduinoUno", style="flatpack"),
         "Pico extruded aluminium": dict(board="RaspberryPiPico", style="extruded"),
         "Uno on DIN rail": dict(board="ArduinoUno", style="printed", din=True),
+        "Raspberry Pi 5 printed, vented": dict(board="RaspberryPi5", vents="hex"),
+        "Orange Pi 5 Pro on 2020 slot": dict(board="OrangePi5Pro", vents="slots", mount="2020"),
     },
 )
 class BoardEnclosure(Enclosure):
@@ -334,6 +345,11 @@ class BoardEnclosure(Enclosure):
         vents: vent pattern on the lid.
         ears: wall-mount ears (printed).
         din: DIN-rail clip on the back (printed).
+        mount: printed mounting in one word: ``none``, ``wall`` (ears),
+            ``din`` (TS35 clip) or ``2020`` / ``3030`` / ``4040`` (T-slot tabs);
+            overrides ``ears`` / ``din`` when not ``none``.
+        bosses: printed bosses as ``self_tap`` pilots or heat-set ``insert``
+            holes.
         gasket: rim gasket groove (printed, needs a 3.6 mm wall).
         gland: cable gland on the wall with fewest openings.
         screws: stdlib screws in the board mounting holes.
@@ -357,6 +373,8 @@ class BoardEnclosure(Enclosure):
         gasket: bool = False,
         gland: OneOf[["none", "M12", "M16", "M20", "PG7"]] = "none",
         screws: bool = True,
+        mount: OneOf[MOUNTS] = "none",
+        bosses: OneOf[["self_tap", "insert"]] = "self_tap",
     ):
         if board not in self.BOARDS:
             raise EnclosureError(
@@ -367,12 +385,18 @@ class BoardEnclosure(Enclosure):
         kwargs: Dict[str, Any] = {}
         if wall:
             kwargs["wall"] = float(wall)
+        if mount not in MOUNTS:
+            raise EnclosureError(f"Unknown mount {mount!r}; pick one of {MOUNTS}")
+        if mount != "none":
+            ears, din = mount == "wall", mount == "din"
         if style == "printed":
             kwargs.update(
                 closure=closure,
                 vents=vents,
                 ears=bool(ears),
                 din="TS35x7.5" if din else None,
+                slot=mount if mount in SLOT_MOUNTS else None,
+                bosses=bosses,
                 gasket=1.5 if gasket else 0.0,
             )
             if gasket and not wall:
@@ -380,6 +404,7 @@ class BoardEnclosure(Enclosure):
         elif vents != "none":
             kwargs["vents"] = vents
         self.board_name = board
+        self.mount = mount
         pcb = self.BOARDS[board]()
         glands = [] if gland == "none" else [("auto", gland)]
         super().__init__(
