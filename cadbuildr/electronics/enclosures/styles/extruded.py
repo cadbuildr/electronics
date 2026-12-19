@@ -213,7 +213,7 @@ class ExtrudedBox(Style):
         Lt = c.length - 2 * PANEL_T
         tube = Part()
         tube.name.value = "tube"  # type: ignore[attr-defined]
-        s = plane((-Lt / 2.0, 0.0, 0.0), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0))
+        s = plane(tube, (-Lt / 2.0, 0.0, 0.0), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0))
         tube.add_operation(Extrusion(rrect(s, 0.0, H / 2.0, W, H, 2.0), Lt))
         tube.add_operation(
             Extrusion(
@@ -230,7 +230,7 @@ class ExtrudedBox(Style):
             # rails as profiles along X, tips rounded (r 0.5), roots buried in the wall
             ym = (y_in + sy * 0.3 + y_tip) / 2.0
             rl = rail + 0.3
-            sk = plane((-Lt / 2.0, 0.0, 0.0), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0))
+            sk = plane(tube, (-Lt / 2.0, 0.0, 0.0), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0))
             rails = [
                 rrect(sk, ym, zsb - 0.6, rl, 1.2, 0.5),
                 rrect(sk, ym, zsb + SLOT_GAP + 0.6, rl, 1.2, 0.5),
@@ -244,7 +244,7 @@ class ExtrudedBox(Style):
             for z in (w + ch_r - 0.6, H - w - ch_r + 0.6)
         ]
         for y, z in chans:
-            sk = plane((-Lt / 2.0, y, z), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0))
+            sk = plane(tube, (-Lt / 2.0, y, z), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0))
             tube.add_operation(Extrusion(Circle(Point(sk, 0, 0), ch_r), Lt))
             tube.add_operation(
                 Extrusion(
@@ -332,7 +332,7 @@ class ExtrudedBox(Style):
             p = Part()
             p.name.value = f"end_panel_{side}"  # type: ignore[attr-defined]
             x_in, x_out = sx * Lt / 2, sx * (Lt / 2 + PANEL_T)
-            sk = plane((x_in, 0.0, 0.0), (sx, 0.0, 0.0), (0.0, 1.0, 0.0))
+            sk = plane(p, (x_in, 0.0, 0.0), (sx, 0.0, 0.0), (0.0, 1.0, 0.0))
             p.add_operation(Extrusion(rrect(sk, 0.0, H / 2.0, W, H, 2.0), PANEL_T))
             cut_side_openings(
                 p,
@@ -344,7 +344,7 @@ class ExtrudedBox(Style):
                 outer={wall: x_out},
             )
             for k, (y, z) in enumerate(chans, start=1):
-                sk2 = plane((x_out, y, z), (sx, 0, 0), (0, 1, 0))
+                sk2 = plane(p, (x_out, y, z), (sx, 0, 0), (0, 1, 0))
                 p.add_operation(
                     Extrusion(
                         Circle(

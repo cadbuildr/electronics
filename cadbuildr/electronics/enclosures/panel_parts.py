@@ -189,7 +189,7 @@ class PanelMountPart(Part):
         bw, bh, bt = p["bezel"]
         w, h, d = p["body"]
         cut, mw = p["cut"], p["max_wall"]
-        front = plane((0.0, 0.0, 0.0), (0, 0, -1), (1, 0, 0))  # sketch facing out
+        front = plane(self, (0.0, 0.0, 0.0), (0, 0, -1), (1, 0, 0))  # sketch facing out
         # bezel: the cut-out outline grown 1.5-2.5 mm, outside the wall
         grow = max((bw - float(cut[1])) / 2.0, 1.0)
         if cut[0] in ("round",):
@@ -199,7 +199,7 @@ class PanelMountPart(Part):
         else:
             self.add_operation(Extrusion(cutout_shape(front, cut, grow), bt))
         # neck through the wall: the exact cut-out less 0.1 mm
-        back = plane((0.0, 0.0, 0.0), (0, 0, 1), (1, 0, 0))
+        back = plane(self, (0.0, 0.0, 0.0), (0, 0, 1), (1, 0, 0))
         self.add_operation(Extrusion(cutout_shape(back, cut, -0.1), mw))
         box(self, (-w / 2, -h / 2, mw - 0.01), (w / 2, h / 2, d))  # body envelope
         self._front_detail(kind, p, bt)
@@ -211,7 +211,7 @@ class PanelMountPart(Part):
     def _front_detail(self, kind: str, p: dict, bt: float) -> None:
         if kind == "iec-c14":  # keyed pin recess with three pins (IEC 60320 C14 face)
             w, h = 24.0, 16.0
-            sk = plane((0.0, 0.0, -bt), (0, 0, -1), (1, 0, 0))
+            sk = plane(self, (0.0, 0.0, -bt), (0, 0, -1), (1, 0, 0))
             self.add_operation(
                 Extrusion(_polygon(sk, c14_outline(w, h, 3.2)), 0.01, -9.0, cut=True)
             )
@@ -226,7 +226,7 @@ class PanelMountPart(Part):
         elif (
             kind == "usb-c-panel"
         ):  # mouth (USB Type-C receptacle 8.94 x 3.26) and flange screws
-            sk = plane((0.0, 0.0, -bt), (0, 0, -1), (1, 0, 0))
+            sk = plane(self, (0.0, 0.0, -bt), (0, 0, -1), (1, 0, 0))
             self.add_operation(
                 Extrusion(rrect(sk, 0.0, 0.0, 8.94, 3.26, 1.6), 0.01, -6.0, cut=True)
             )

@@ -1,7 +1,7 @@
 """Enclosure features as plain operations: shells, bosses, opening cutouts,
 vent patterns, gasket grooves, wall-mount ears, label recesses.
 
-Every helper builds sketches on explicit planes (``plane(position, z, x)``)
+Every helper builds sketches on explicit planes (``plane(part, position, z, x)``)
 and adds ``Extrusion``\\s to a part, so the DAG stays kernel-agnostic. The
 functions that cut an opening or a hole also bind the interface the
 enclosure loop-checks against the content.
@@ -83,33 +83,26 @@ def boss_d(size: str, mode: str = "self_tap") -> float:
 
 
 def plane(
+    part: Any,
     position: Sequence[float],
     z_axis: Sequence[float] = (0.0, 0.0, 1.0),
     x_axis: Optional[Sequence[float]] = None,
 ) -> Sketch:
-    """A sketch on the plane through ``position`` with normal ``z_axis``.
+    """A sketch of ``part`` on the plane through ``position`` with normal
+    ``z_axis`` (part frame).
 
-    The anchor is not added to a part, so its frame is rooted explicitly at
-    the part origin (identity ``*_origin`` frame): the replicad kernel takes a
-    parentless sketch frame as "already in component space" and dropped its
-    position and rotation, so every such plane collapsed onto the part's XY
-    plane (wall cut-outs, display windows and pane pockets were cut at the
-    origin or not at all, bezels extruded the wrong way)."""
-    from cadbuildr.foundation.gen.models import BoolParameter, Frame, StringParameter
-
+    The sketch frame hangs off ``part``'s own frame, like ``part.xy()``: the
+    kernel then keeps its pose inside the part, and the part follows its
+    assembly when that assembly is moved. A sketch frame without a parent is
+    read as "already in component space" and loses its pose; one rooted at a
+    separate identity frame pins the part at the world origin."""
     anchor = make_anchor(
         "_sketch",
         [float(v) for v in position],
         z_axis=[float(v) for v in z_axis],
         x_axis=None if x_axis is None else [float(v) for v in x_axis],
     )
-    anchor.frame.top_frame = Frame(
-        top_frame=None,
-        name=StringParameter(value="sketch_plane_origin"),
-        display=BoolParameter(value=False),
-        position=[0.0, 0.0, 0.0],
-        quaternion=[1.0, 0.0, 0.0, 0.0],
-    )
+    anchor.frame.top_frame = part.frame
     return Sketch(anchor_plane(anchor))
 
 
@@ -135,7 +128,7 @@ def slab(
     cut: bool = False,
 ) -> Any:
     """A (rounded) rectangle in XY extruded from z0 to z1."""
-    s = plane((0.0, 0.0, 0.0))
+    s = plane(part, (0.0, 0.0, 0.0))
     op = Extrusion(rrect(s, cx, cy, w, h, r), float(z1), float(z0), cut=cut)
     part.add_operation(op)
     return op
@@ -150,7 +143,7 @@ def cylinders(
     *,
     cut: bool = False,
 ) -> Optional[Any]:
-    s = plane((0.0, 0.0, 0.0))
+    s = plane(part, (0.0, 0.0, 0.0))
     shapes = [Circle(Point(s, float(x), float(y)), float(radius)) for x, y in centres]
     if not shapes:
         return None
@@ -161,7 +154,7 @@ def cylinders(
 
 def box(part: Any, lo: Sequence[float], hi: Sequence[float], cut: bool = False) -> Any:
     """Axis-aligned box from ``lo`` to ``hi``."""
-    s = plane((0.0, 0.0, 0.0))
+    s = plane(part, (0.0, 0.0, 0.0))
     cx, cy = (lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0
     op = Extrusion(
         Rectangle.from_center_and_sides(Point(s, cx, cy), hi[0] - lo[0], hi[1] - lo[1]),
@@ -409,7 +402,7 @@ def cut_opening(
     (normal ``normal``); binds ``PanelCutout`` (or ``PanelWindow``) there."""
     n, x = opening_frame(normal, x_axis)
     w, h = float(width) + 2 * margin, float(height) + 2 * margin
-    s = plane(centre, n, x)
+    s = plane(part, centre, n, x)
     if round_:
         shape = Circle(Point(s, 0.0, 0.0), max(w, h) / 2.0)
         w = h = max(w, h)
@@ -468,7 +461,7 @@ def vent_cut(
     if width <= size or height <= size:
         return 0
     n, x = opening_frame(normal, x_axis)
-    s = plane(centre, n, x)
+    s = plane(part, centre, n, x)
     keep = [
         (k[0] - margin, k[1] - margin, k[2] + margin, k[3] + margin) for k in keepouts
     ]
@@ -631,7 +624,7 @@ def wall_ears(
             cx=cx,
         )
         hx = sx * (outer[0] / 2.0 + length / 2.0)
-        s = plane((0.0, 0.0, 0.0))
+        s = plane(part, (0.0, 0.0, 0.0))
         slot = rrect(s, hx, 0.0, d + 3.0, d, d / 2.0)
         part.add_operation(Extrusion(slot, thickness + 0.01, -0.01, cut=True))
         anchor = part.add_anchor(make_anchor(f"{prefix}_{tag}", (hx, 0.0, thickness)))
@@ -678,13 +671,13 @@ def label_recess(
 ) -> None:
     """A shallow recess for a stick-on label (and optional engraved text) on
     an upward face through ``centre``."""
-    s = plane(centre)
+    s = plane(part, centre)
     part.add_operation(Extrusion(rrect(s, 0.0, 0.0, w, h, 1.0), 0.01, -depth, cut=True))
     if text:
         from cadbuildr.foundation import Text
 
         t = Text(
-            sketch=plane((centre[0], centre[1], centre[2] - depth)),
+            sketch=plane(part, (centre[0], centre[1], centre[2] - depth)),
             text=text,
             size=min(h * 0.5, 8.0),
         )

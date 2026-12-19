@@ -105,9 +105,9 @@ class DinHousing(Part):
             (-H / 2 + t, sz - t),
         ]
         # profile in the YZ plane (sketch x = Y, sketch y = Z), extruded along X
-        s = plane((-width / 2, 0.0, 0.0), (1, 0, 0), (0, 1, 0))
+        s = plane(self, (-width / 2, 0.0, 0.0), (1, 0, 0), (0, 1, 0))
         self.add_operation(Extrusion(_profile(s, outer), width))
-        s2 = plane((-width / 2 + t, 0.0, 0.0), (1, 0, 0), (0, 1, 0))
+        s2 = plane(self, (-width / 2 + t, 0.0, 0.0), (1, 0, 0), (0, 1, 0))
         self.add_operation(Extrusion(_profile(s2, inner), width - 2 * t, cut=True))
         # terminal openings (screw access from the front, wire entry top / bottom)
         n = int(terminals)
@@ -132,7 +132,7 @@ class DinHousing(Part):
                     )
         # label window on the front step
         lw, lh = width - 3.0, min(sh * 0.4, 16.0)
-        sk = plane((0.0, 0.0, dep), (0, 0, 1), (1, 0, 0))
+        sk = plane(self, (0.0, 0.0, dep), (0, 0, 1), (1, 0, 0))
         self.add_operation(
             Extrusion(
                 rrect(sk, 0.0, sh / 2 - lh / 2 - 3.0, lw, lh, 1.0), 0.01, -0.5, cut=True

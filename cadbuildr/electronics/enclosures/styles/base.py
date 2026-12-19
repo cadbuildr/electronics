@@ -291,9 +291,9 @@ def gland_holes(
         n[ax] = sign
         x_axis = [0.0, 0.0, 0.0]
         x_axis[1 - ax] = 1.0
-        s = plane(pos, n, x_axis)
-        cut = cutout_shape(s, item["cut"])
         target = part[wall] if isinstance(part, dict) else part
+        s = plane(target, pos, n, x_axis)
+        cut = cutout_shape(s, item["cut"])
         target.add_operation(Extrusion(cut, 0.5, -(t + 0.5), cut=True))
         if item.get("screws"):  # flange screw holes either side (panel USB-C)
             pitch, size = item["screws"]

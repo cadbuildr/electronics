@@ -4,6 +4,15 @@ All notable changes to `cadbuildr-electronics` are listed here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- A moved `Enclosure` moves its shell: the base, lid, panes and every other
+  part built on `features.plane()` follow the enclosure instead of staying at
+  the world origin. `plane()` takes the part as its first argument and hangs
+  the sketch off that part's frame.
+
 ## [0.6.2] - 2026-12-19
 
 ### Fixed

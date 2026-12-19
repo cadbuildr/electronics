@@ -117,11 +117,11 @@ class SheetMetalShell(Style):
         base = Part()
         base.name.value = "base"  # type: ignore[attr-defined]
         # floor + side walls: one U across X, extruded along Y
-        sk = plane((0.0, D / 2 + t, 0.0), (0, -1, 0), (1, 0, 0))
+        sk = plane(base, (0.0, D / 2 + t, 0.0), (0, -1, 0), (1, 0, 0))
         base.add_operation(Extrusion(u_profile(sk, W + 2 * t, H, t, r), D + 2 * t))
         # end flanges: a U across Y with short legs, between the side bends
         relief = R + 0.5
-        sk = plane((-(W / 2 + t - relief), 0.0, 0.0), (1, 0, 0), (0, 1, 0))
+        sk = plane(base, (-(W / 2 + t - relief), 0.0, 0.0), (1, 0, 0), (0, 1, 0))
         base.add_operation(
             Extrusion(u_profile(sk, D + 2 * t, e, t, r), W + 2 * t - 2 * relief)
         )
@@ -143,7 +143,7 @@ class SheetMetalShell(Style):
         for s, tag in ((1, "pos"), (-1, "neg")):
             y_out = s * (D / 2 + t)
             for i, x in enumerate(xs, start=1):
-                sk = plane((x, y_out, z_s), (0, s, 0), (1, 0, 0))
+                sk = plane(base, (x, y_out, z_s), (0, s, 0), (1, 0, 0))
                 base.add_operation(
                     Extrusion(
                         Circle(Point(sk, 0, 0), cn["hole"] / 2.0),
@@ -214,7 +214,7 @@ class SheetMetalShell(Style):
         lid = Part()
         lid.name.value = "lid"  # type: ignore[attr-defined]
         # top + end walls: an inverted U across Y (sketch v down from the top face)
-        sk = plane((W / 2 + t, 0.0, H + t), (-1, 0, 0), (0, 1, 0))
+        sk = plane(lid, (W / 2 + t, 0.0, H + t), (-1, 0, 0), (0, 1, 0))
         lid.add_operation(Extrusion(u_profile(sk, D + 4 * t, H + t, t, r), W + 2 * t))
         self.blanks["lid"] = (
             round(W + 2 * t, 2),
@@ -288,7 +288,7 @@ class SheetMetalShell(Style):
             s = 1 if tag == "pos" else -1
             x = xs[i - 1]
             y_out = s * (D / 2 + 2 * t)
-            sk = plane((x, y_out, z_s), (0, s, 0), (1, 0, 0))
+            sk = plane(lid, (x, y_out, z_s), (0, s, 0), (1, 0, 0))
             lid.add_operation(
                 Extrusion(
                     Circle(Point(sk, 0, 0), (size_d(self.screw) + 0.4) / 2.0),

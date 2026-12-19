@@ -342,8 +342,9 @@ def test_din_rail_is_bent():
 
 def test_rounded_corner_that_does_not_fit_fails():
     from cadbuildr.electronics.enclosures.features import plane, rounded_polygon
+    from cadbuildr.foundation import Part
 
     with pytest.raises(FitError, match="does not fit"):
         rounded_polygon(
-            plane((0, 0, 0)), [(0, 0), (2, 0), (2, 2), (0, 2)], (0, 5.0, 0, 0)
+            plane(Part(), (0, 0, 0)), [(0, 0), (2, 0), (2, 2), (0, 2)], (0, 5.0, 0, 0)
         )

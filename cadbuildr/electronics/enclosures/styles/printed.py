@@ -396,7 +396,7 @@ class PrintedShell(Style):
 
         lid.add_operation(
             Extrusion(
-                rrect(plane(c, n, x), 0.0, 0.0, pw + 0.3, ph + 0.3, 0.5),
+                rrect(plane(lid, c, n, x), 0.0, 0.0, pw + 0.3, ph + 0.3, 0.5),
                 pt,
                 -0.5,
                 cut=True,
@@ -469,7 +469,7 @@ class PrintedShell(Style):
                 # the cantilever beam, down to its tip
                 box(lid, (xa, -bw / 2, sn["z0"]), (xb, bw / 2, z_rim + 0.01))
                 # hook: 30 deg lead-in below, square retention face on top
-                sk = plane((0.0, bw / 2, 0.0), (0.0, -1.0, 0.0), (1.0, 0.0, 0.0))
+                sk = plane(lid, (0.0, bw / 2, 0.0), (0.0, -1.0, 0.0), (1.0, 0.0, 0.0))
                 hook = rounded_polygon(
                     sk,
                     [
@@ -594,7 +594,7 @@ def clip_din(
     zb = z_fl - lip_h
     box(part, (-L / 2 - 3.0, -yi - tb, zb), (-L / 2 + 0.01, -yi, 0.01))
     box(part, (-L / 2, -yi - tb, zb), (L / 2, -yi, -0.6))
-    sk = plane((L / 2, 0.0, 0.0), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0))
+    sk = plane(part, (L / 2, 0.0, 0.0), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0))
     lip = rounded_polygon(
         sk, [(-yi, z_fl), (-yi + over, z_fl), (-yi, zb)], (0.0, 0.0, 0.0)
     )

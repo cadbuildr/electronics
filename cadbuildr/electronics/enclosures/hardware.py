@@ -539,7 +539,7 @@ class Spacer(Part):
             raise EnclosureError(f"Spacer length must be > 0 (got {length})")
         s = self.SIZES[size]
         self.size, self.length, self.material = size, float(length), material
-        sk = plane((0.0, 0.0, 0.0))
+        sk = plane(self, (0.0, 0.0, 0.0))
         self.add_operation(
             Extrusion(
                 Hexagon(center=Point(sk, 0.0, 0.0), radius=s["af"] / math.sqrt(3.0)),
@@ -754,7 +754,10 @@ class BatteryHolder(Part):
         for i in range(count):
             y = y0 + i * (d + 0.6)
             s = plane(
-                (-ln / 2.0, y, t + d / 2.0 + 0.2), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0)
+                self,
+                (-ln / 2.0, y, t + d / 2.0 + 0.2),
+                (1.0, 0.0, 0.0),
+                (0.0, 1.0, 0.0),
             )
             self.add_operation(Extrusion(Circle(Point(s, 0.0, 0.0), d / 2.0), ln))
         self.add_interface(
@@ -822,7 +825,7 @@ class DinRail(Part):
         base = 27.0 if profile.startswith("TS35") else w - 8.0
         # Hat profile in YZ, extruded along X; the four bends have inner
         # radius = t (Estimated: EN 60715 fixes the outline, not the radius).
-        s = plane((-L / 2.0, 0.0, 0.0), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0))
+        s = plane(self, (-L / 2.0, 0.0, 0.0), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0))
         pts = [
             (-w / 2, h),
             (-base / 2, h),
@@ -842,7 +845,7 @@ class DinRail(Part):
         )
         n = max(1, int((L - 10.0) // 25.0))
         x0 = -(n - 1) * 25.0 / 2.0
-        sk = plane((0.0, 0.0, 0.0))
+        sk = plane(self, (0.0, 0.0, 0.0))
         slots = [rrect(sk, x0 + i * 25.0, 0.0, 15.0, 5.2, 2.6) for i in range(n)]
         self.add_operation(Extrusion(slots, t + 0.01, -0.01, cut=True))
         self.paint(STEEL)
@@ -915,7 +918,7 @@ class RackPanel(Part):
         for u in range(units):
             for dz in (6.35, 38.1):  # outer holes of each U
                 holes.append(bottom + u * RACK_U + dz)
-        sk = plane((0.0, 0.0, 0.0))
+        sk = plane(self, (0.0, 0.0, 0.0))
         shapes = [
             rrect(sk, sx * pitch / 2.0, y, 10.0, 6.5, 3.25)
             for sx in (-1, 1)

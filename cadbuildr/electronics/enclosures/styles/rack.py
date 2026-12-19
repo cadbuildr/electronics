@@ -145,11 +145,11 @@ class RackShell(Style):
         r = t  # inner bend radius = sheet thickness
         R = r + t
         # floor + side walls: one U across X, extruded along Y
-        sk = plane((0.0, D / 2 + t, 0.0), (0, -1, 0), (1, 0, 0))
+        sk = plane(base, (0.0, D / 2 + t, 0.0), (0, -1, 0), (1, 0, 0))
         base.add_operation(Extrusion(u_profile(sk, W + 2 * t, H, t, r), D + t))
         # back wall: bent up from the floor at +Y, between the side bends (relief)
         relief = R + 0.5
-        sk = plane((-(W / 2 + t - relief), t / 2.0, 0.0), (1, 0, 0), (0, 1, 0))
+        sk = plane(base, (-(W / 2 + t - relief), t / 2.0, 0.0), (1, 0, 0), (0, 1, 0))
         base.add_operation(
             Extrusion(l_profile(sk, D + t, H, t, r), W + 2 * t - 2 * relief)
         )
@@ -195,7 +195,7 @@ class RackShell(Style):
         front = Part()
         front.name.value = "front_panel"  # type: ignore[attr-defined]
         y_out = -D / 2 - pt
-        s = plane((0.0, y_out, 0.0), (0, -1, 0), (1, 0, 0))
+        s = plane(front, (0.0, y_out, 0.0), (0, -1, 0), (1, 0, 0))
         front.add_operation(Extrusion(rrect(s, 0.0, PH / 2, RW, PH, 1.0), 0.0, -pt))
         pitch = RACK_HOLE_PITCH[self.width]
         zs = [
@@ -253,7 +253,7 @@ class RackShell(Style):
         cover = Part()
         cover.name.value = "cover"  # type: ignore[attr-defined]
         # inverted U over the side walls (8 mm skirts)
-        sk = plane((0.0, -D / 2, H + t), (0, 1, 0), (1, 0, 0))
+        sk = plane(cover, (0.0, -D / 2, H + t), (0, 1, 0), (1, 0, 0))
         cover.add_operation(Extrusion(u_profile(sk, W + 4 * t, 8.0 + t, t, r), D + t))
         self.blanks["cover"] = (
             round(flat_length(W + 4 * t, 8.0 + t, t, r), 2),
