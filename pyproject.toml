@@ -71,3 +71,6 @@ requires = [
     "hatchling>=1.27.0",
 ]
 build-backend = "hatchling.build"
+
+[tool.cadbuildr.project]
+template = "library"
