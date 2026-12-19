@@ -1,0 +1,641 @@
+{
+  "version": 1,
+  "project": "cadbuildr/electronics",
+  "commit": "d75ae1c6c84fdee3774267e883dfc8bb8e6ac62e",
+  "builtAt": "2026-12-19T02:13:49Z",
+  "foundation": "0.4.2",
+  "renderer": "d41db9e1cc78",
+  "default": "arduino-nano",
+  "entries": [
+    {
+      "id": "arduino-nano",
+      "title": "Arduino nano",
+      "source": "github-io/.examples/arduino-nano.py",
+      "params": {},
+      "kernel": "ironstream",
+      "kernelVersion": "0.1.0",
+      "meshCacheKey": "v2:0c3fc68c0924b1f800272bec6c85e91d4ee41a12c00c3f661f263a7780d74344",
+      "parts": 11,
+      "triangles": 26428,
+      "artifacts": {
+        "mesh": {
+          "url": "arduino-nano/mesh.json",
+          "format": "kernel-json",
+          "bytes": 1828121,
+          "sha256": "b7057427415816fd176e34199c6160a3418023174595a95d6b111ebe74ec9191"
+        },
+        "glb": {
+          "url": "arduino-nano/model.glb",
+          "bytes": 1188512,
+          "sha256": "2835337ea3e85b908128d8aec5fff885313d5c492b3bafb52022dac452123ba9"
+        },
+        "dag": {
+          "url": "arduino-nano/dag.json",
+          "bytes": 354035,
+          "sha256": "0ed3f0a490e96bd05f2759791e0cdedc4f8a2a2d4129bdd5755e1a3c8b91673f"
+        },
+        "thumbnail": {
+          "url": "arduino-nano/thumbnail.png",
+          "width": 800,
+          "height": 600,
+          "bytes": 53979,
+          "sha256": "25a6b4f79f39279db4f34ee3ddd94328dc009cdf7d9465c17bf50bef19e9c1e3"
+        },
+        "step": {
+          "url": "arduino-nano/step.zip",
+          "files": 11,
+          "bytes": 191128,
+          "sha256": "db9a1af2452948e605ac2c4571d2cb7ca5f54682af6747ef24deb31c6a300b4a"
+        }
+      }
+    },
+    {
+      "id": "arduino-uno",
+      "title": "Arduino uno",
+      "source": "github-io/.examples/arduino-uno.py",
+      "params": {},
+      "kernel": "ironstream",
+      "kernelVersion": "0.1.0",
+      "meshCacheKey": "v2:9193c58753be0dbb0c0affc56a81d49aa1693c6f58ffc10a8d89dd90df0fbf5c",
+      "parts": 15,
+      "triangles": 43384,
+      "artifacts": {
+        "mesh": {
+          "url": "arduino-uno/mesh.json",
+          "format": "kernel-json",
+          "bytes": 3211448,
+          "sha256": "dbc8f4251ade04ba51d4eff989afc9c12fcbf68ce00969864be2b3025f6f1751"
+        },
+        "glb": {
+          "url": "arduino-uno/model.glb",
+          "bytes": 1995448,
+          "sha256": "c7db2dd8d28e81e885257117a0b82501d9f7761d516f08e0511e9b7266629177"
+        },
+        "dag": {
+          "url": "arduino-uno/dag.json",
+          "bytes": 542382,
+          "sha256": "b909ec2ef9ebc018aa167ef075958186a876142630e9f88ff1d595ad017de177"
+        },
+        "thumbnail": {
+          "url": "arduino-uno/thumbnail.png",
+          "width": 800,
+          "height": 600,
+          "bytes": 59989,
+          "sha256": "dd33015c712d17743efa06b0ac2444ed8b42b110395a121066b1f18d228e033a"
+        },
+        "step": {
+          "url": "arduino-uno/step.zip",
+          "files": 15,
+          "bytes": 261426,
+          "sha256": "b2b2d61cb6e816aa9f390a23f85cc9d70427a9fc07c158ea525d3e0aa1322af6"
+        }
+      }
+    },
+    {
+      "id": "crystal",
+      "title": "Crystal",
+      "source": "github-io/.examples/crystal.py",
+      "params": {},
+      "kernel": "ironstream",
+      "kernelVersion": "0.1.0",
+      "meshCacheKey": "v2:ce2badcb154da6b5f9afa6cf376bf95768f1f762976c095fc10b63d0e5f9654a",
+      "parts": 1,
+      "triangles": 376,
+      "artifacts": {
+        "mesh": {
+          "url": "crystal/mesh.json",
+          "format": "kernel-json",
+          "bytes": 25404,
+          "sha256": "ca9109068c6edf3d4c2607909e81d16c5954ae7f848064b6a09e7484aaafa3dc"
+        },
+        "glb": {
+          "url": "crystal/model.glb",
+          "bytes": 18936,
+          "sha256": "f4d3a7d374d581e4daf12ad4300abbc7610388199b745c70c281f2e6bb3a8dbc"
+        },
+        "dag": {
+          "url": "crystal/dag.json",
+          "bytes": 11109,
+          "sha256": "ea245e2bdb5c5655c9b5d5f659ed97ee0273f5b20ca720ecef2d84473ad7366e"
+        },
+        "thumbnail": {
+          "url": "crystal/thumbnail.png",
+          "width": 800,
+          "height": 600,
+          "bytes": 23161,
+          "sha256": "15907b17d5bdb0b606fb384902b21750542fa1cb71bf4bd438647af201cf4b34"
+        },
+        "step": {
+          "url": "crystal/step.zip",
+          "files": 1,
+          "bytes": 3760,
+          "sha256": "4a6aa0e476ce73dec917d3b03b69483073c0ffee8aab8b09f6219a2faa4fae00"
+        }
+      }
+    },
+    {
+      "id": "dip",
+      "title": "Dip",
+      "source": "github-io/.examples/dip.py",
+      "params": {},
+      "kernel": "ironstream",
+      "kernelVersion": "0.1.0",
+      "meshCacheKey": "v2:f64c16d7503a948c1c84a2eacf0934b8588f86765f7807f750937bb6f279c63a",
+      "parts": 1,
+      "triangles": 348,
+      "artifacts": {
+        "mesh": {
+          "url": "dip/mesh.json",
+          "format": "kernel-json",
+          "bytes": 20915,
+          "sha256": "f21b98585b20f88baeddbd7557042809456af571841aa52d177101ec9e1721b4"
+        },
+        "glb": {
+          "url": "dip/model.glb",
+          "bytes": 17644,
+          "sha256": "26eaa070a8f66f7eeb9939458fdcf409d6e9e9c202c05f85c56a602f9ec8f180"
+        },
+        "dag": {
+          "url": "dip/dag.json",
+          "bytes": 72597,
+          "sha256": "921e0b27946d2e566bdb5623a9dd4f765d44c2209ce1e478fe0361b87aa00d8a"
+        },
+        "thumbnail": {
+          "url": "dip/thumbnail.png",
+          "width": 800,
+          "height": 600,
+          "bytes": 21578,
+          "sha256": "eed15d0b7f64e82f5439e01a6c66d3fa34029f2e529e3337cd748b0aae193616"
+        },
+        "step": {
+          "url": "dip/step.zip",
+          "files": 1,
+          "bytes": 33491,
+          "sha256": "44fc358dca6c4b11ade796176e974b90740ed56c6ab03e0a860559a15e479c09"
+        }
+      }
+    },
+    {
+      "id": "electrolytic-cap",
+      "title": "Electrolytic cap",
+      "source": "github-io/.examples/electrolytic-cap.py",
+      "params": {},
+      "kernel": "ironstream",
+      "kernelVersion": "0.1.0",
+      "meshCacheKey": "v2:e33ccda17bd3ec70c8b50d3bed29c9160542aecc0482148056ca1c36a67dd9bd",
+      "parts": 1,
+      "triangles": 700,
+      "artifacts": {
+        "mesh": {
+          "url": "electrolytic-cap/mesh.json",
+          "format": "kernel-json",
+          "bytes": 48119,
+          "sha256": "1d5686f415bfe156a104f08235389a67e2c115e70b10336397bc3c6e54d05106"
+        },
+        "glb": {
+          "url": "electrolytic-cap/model.glb",
+          "bytes": 34504,
+          "sha256": "e259b8cc8f920d06099772a1b2513052c156bd238d245bad8f62e7b5b4bb543f"
+        },
+        "dag": {
+          "url": "electrolytic-cap/dag.json",
+          "bytes": 8779,
+          "sha256": "7911a853c42e155b4450d2e1d6a7753a36ee49e7ef6216c341d3e6c0fd3c9622"
+        },
+        "thumbnail": {
+          "url": "electrolytic-cap/thumbnail.png",
+          "width": 800,
+          "height": 600,
+          "bytes": 20247,
+          "sha256": "325c3e84d83070b9f8936aa2bd87c479d81c386dd566dcf7734756df21561410"
+        },
+        "step": {
+          "url": "electrolytic-cap/step.zip",
+          "files": 1,
+          "bytes": 2953,
+          "sha256": "06fb0d6f39194ef743073474d238fc20487bc73e54ba528020174c6e8f9d981c"
+        }
+      }
+    },
+    {
+      "id": "esp32-devkit",
+      "title": "Esp32 devkit",
+      "source": "github-io/.examples/esp32-devkit.py",
+      "params": {},
+      "kernel": "ironstream",
+      "kernelVersion": "0.1.0",
+      "meshCacheKey": "v2:1116457297a154872e8981ab1e38ec5e6ef816b6f066b9edd9975ebe05ba8c95",
+      "parts": 12,
+      "triangles": 64889,
+      "artifacts": {
+        "mesh": {
+          "url": "esp32-devkit/mesh.json",
+          "format": "kernel-json",
+          "bytes": 4979418,
+          "sha256": "f53b369ef5551a5a7e21028fc45802b4fa5cb18afe41253d64fe105cfa5b8c07"
+        },
+        "glb": {
+          "url": "esp32-devkit/model.glb",
+          "bytes": 3047156,
+          "sha256": "ed50cd3192e47a952a5e3b848204a517086aa723310ef215a847f4c084ec32c2"
+        },
+        "dag": {
+          "url": "esp32-devkit/dag.json",
+          "bytes": 444708,
+          "sha256": "ca9ab659d904230b9ec0702431655688c49b4bc8642953baff0af89035cf8313"
+        },
+        "thumbnail": {
+          "url": "esp32-devkit/thumbnail.png",
+          "width": 800,
+          "height": 600,
+          "bytes": 59067,
+          "sha256": "2d3d0c51defec83f3410ab26ea09b47da8c99fb9e1f05113a149f9a06d2958dc"
+        },
+        "step": {
+          "url": "esp32-devkit/step.zip",
+          "files": 12,
+          "bytes": 263217,
+          "sha256": "3b10cd7182a00b8d111294b7ace8e587264782e884d9b9337afae865aee54c44"
+        }
+      }
+    },
+    {
+      "id": "led",
+      "title": "Led",
+      "source": "github-io/.examples/led.py",
+      "params": {},
+      "kernel": "ironstream",
+      "kernelVersion": "0.1.0",
+      "meshCacheKey": "v2:e995d0e294a2b2e0c86f1bd552c75ec731117602c7117ffa643b22a9c0f6ecc6",
+      "parts": 1,
+      "triangles": 924,
+      "artifacts": {
+        "mesh": {
+          "url": "led/mesh.json",
+          "format": "kernel-json",
+          "bytes": 63764,
+          "sha256": "e2b4debeb59fd7e24827a9477235fec0b3c409106245ad45ef8c45da7083996a"
+        },
+        "glb": {
+          "url": "led/model.glb",
+          "bytes": 45280,
+          "sha256": "9dfa2515b5404436c3de86bb92cc6b4b616341728b7f2762568192c58f4281a0"
+        },
+        "dag": {
+          "url": "led/dag.json",
+          "bytes": 8595,
+          "sha256": "c3e91ccb585ee785d7da4f6379308c4999f259d54ae4bdc3385e7d5d2d020fd8"
+        },
+        "thumbnail": {
+          "url": "led/thumbnail.png",
+          "width": 800,
+          "height": 600,
+          "bytes": 25097,
+          "sha256": "fea46cbe150119cd72c7727df5a9a174730e23ad70904418becb531ac037bba9"
+        },
+        "step": {
+          "url": "led/step.zip",
+          "files": 1,
+          "bytes": 3371,
+          "sha256": "1997a942a3ac0a6d4208870c2d1f06b0d93bd89043d6780d855f6748e0352eae"
+        }
+      }
+    },
+    {
+      "id": "pin-header",
+      "title": "Pin header",
+      "source": "github-io/.examples/pin-header.py",
+      "params": {},
+      "kernel": "ironstream",
+      "kernelVersion": "0.1.0",
+      "meshCacheKey": "v2:08ec3399f74a687a25635e10a21249b740cf2f129222b6b79d937af792c5123f",
+      "parts": 1,
+      "triangles": 796,
+      "artifacts": {
+        "mesh": {
+          "url": "pin-header/mesh.json",
+          "format": "kernel-json",
+          "bytes": 47793,
+          "sha256": "e1bfb537ba7fa73c21914d24d5ce9cc699bb4c152f81ba36eae7337b45687f88"
+        },
+        "glb": {
+          "url": "pin-header/model.glb",
+          "bytes": 39144,
+          "sha256": "8d107820801e320d6bbc5954c9dbdad537f1e3200a20f30761f1058ec5f86a8d"
+        },
+        "dag": {
+          "url": "pin-header/dag.json",
+          "bytes": 91126,
+          "sha256": "6ee3d036ed5735f09cdc3746cb8989f381c1c096290f91ff8cacee3a22275065"
+        },
+        "thumbnail": {
+          "url": "pin-header/thumbnail.png",
+          "width": 800,
+          "height": 600,
+          "bytes": 36644,
+          "sha256": "ff247bd20b9cd61dc73c03c4f428f9383945f29c7a140c6eecf426c56804c924"
+        },
+        "step": {
+          "url": "pin-header/step.zip",
+          "files": 1,
+          "bytes": 55708,
+          "sha256": "3bda4b3810d57d9a4f0a3822c1e8048f4d0bd200d083b19c4daddd6d4c45586b"
+        }
+      }
+    },
+    {
+      "id": "qfp",
+      "title": "Qfp",
+      "source": "github-io/.examples/qfp.py",
+      "params": {},
+      "kernel": "ironstream",
+      "kernelVersion": "0.1.0",
+      "meshCacheKey": "v2:d3022bec470d805137e3bb1dc66e604319f5199f43bb13ce5684df1407a6417a",
+      "parts": 1,
+      "triangles": 172,
+      "artifacts": {
+        "mesh": {
+          "url": "qfp/mesh.json",
+          "format": "kernel-json",
+          "bytes": 11669,
+          "sha256": "0aea423be8677bb2c170c10a8ddd37db9fc669004c480a96021b28a85df97b1f"
+        },
+        "glb": {
+          "url": "qfp/model.glb",
+          "bytes": 9152,
+          "sha256": "b4a3702d16e3d5d85dbd0bf32d210612a3a13af6d565384c224bf9c24c0035aa"
+        },
+        "dag": {
+          "url": "qfp/dag.json",
+          "bytes": 7809,
+          "sha256": "67650cd2c06f2fc511438df30cce0c961d0bfc4fa7cc74b288597c39295acada"
+        },
+        "thumbnail": {
+          "url": "qfp/thumbnail.png",
+          "width": 800,
+          "height": 600,
+          "bytes": 23261,
+          "sha256": "0dc58d4f8e37977bfb2e652dec5c8840bded35810cdf40b5dc39144a76cc4082"
+        },
+        "step": {
+          "url": "qfp/step.zip",
+          "files": 1,
+          "bytes": 2545,
+          "sha256": "beb7f62bac375828073dc3c35413a5edb7874a8d606b8b5586f0af43b4c14179"
+        }
+      }
+    },
+    {
+      "id": "raspberry-pi-pico",
+      "title": "Raspberry pi pico",
+      "source": "github-io/.examples/raspberry-pi-pico.py",
+      "params": {},
+      "kernel": "ironstream",
+      "kernelVersion": "0.1.0",
+      "meshCacheKey": "v2:f7328b16efb56c81fd540dd0bf8d914a90fab3666b6d8fb0f264e8aafce3afee",
+      "parts": 9,
+      "triangles": 29122,
+      "artifacts": {
+        "mesh": {
+          "url": "raspberry-pi-pico/mesh.json",
+          "format": "kernel-json",
+          "bytes": 2095566,
+          "sha256": "337bd2b1a0d80b678724e029289ab6a3ed3586dda443cd885fef4c71f64b188c"
+        },
+        "glb": {
+          "url": "raspberry-pi-pico/model.glb",
+          "bytes": 1349692,
+          "sha256": "a551d82b1ccbba4ef779b9255050ec67ec63ebf0d397a54cc30a7a43432af03d"
+        },
+        "dag": {
+          "url": "raspberry-pi-pico/dag.json",
+          "bytes": 598749,
+          "sha256": "48e89e6a0845795b9fe7dbb82105b0465370f88da68e37c1bb2bc895b1d9fe49"
+        },
+        "thumbnail": {
+          "url": "raspberry-pi-pico/thumbnail.png",
+          "width": 800,
+          "height": 600,
+          "bytes": 55285,
+          "sha256": "b0bd0dd6faff08164cbcf9e234be32fc5b6fdd654fabec8141eafbe54f6585ad"
+        },
+        "step": {
+          "url": "raspberry-pi-pico/step.zip",
+          "files": 9,
+          "bytes": 353987,
+          "sha256": "66985bfcb949a542a7c1c8f1e4e37a7acf51699e5dd5e0fbee93a3887ada9125"
+        }
+      }
+    },
+    {
+      "id": "raspberry-pi",
+      "title": "Raspberry pi",
+      "source": "github-io/.examples/raspberry-pi.py",
+      "params": {},
+      "kernel": "ironstream",
+      "kernelVersion": "0.1.0",
+      "meshCacheKey": "v2:2624b8fda251806a09a7fbe1e1286900e445bada926988c72149b052ee0c0801",
+      "parts": 12,
+      "triangles": 131990,
+      "artifacts": {
+        "mesh": {
+          "url": "raspberry-pi/mesh.json",
+          "format": "kernel-json",
+          "bytes": 10387995,
+          "sha256": "bc31238c35efded2f98fdbc127315d26297d1c52c6483ee9fd483a706f1c5b38"
+        },
+        "glb": {
+          "url": "raspberry-pi/model.glb",
+          "bytes": 6239540,
+          "sha256": "173f2e9ee81d7218265f271767faa58ea40deee60f4714f3cb5618edee680c04"
+        },
+        "dag": {
+          "url": "raspberry-pi/dag.json",
+          "bytes": 553690,
+          "sha256": "58077bf9f51ca79c00e61cdeecd51df11592b6c08d3f211a14d2c673f19db763"
+        },
+        "thumbnail": {
+          "url": "raspberry-pi/thumbnail.png",
+          "width": 800,
+          "height": 600,
+          "bytes": 47138,
+          "sha256": "e598c08dba14ccb4183165882c7317cb8482479e4112cf0c2ebbba00cc65530a"
+        },
+        "step": {
+          "url": "raspberry-pi/step.zip",
+          "files": 12,
+          "bytes": 269770,
+          "sha256": "4a88ed42c3ad874c4da4f0c7789375096e8450edd4bbaa7f30059738a48791d6"
+        }
+      }
+    },
+    {
+      "id": "resistor",
+      "title": "Resistor",
+      "source": "github-io/.examples/resistor.py",
+      "params": {},
+      "kernel": "ironstream",
+      "kernelVersion": "0.1.0",
+      "meshCacheKey": "v2:f0562fed6d6858265a603534a9ba30b24e551cc1944b4746ccecae5a65ce01e6",
+      "parts": 1,
+      "triangles": 404,
+      "artifacts": {
+        "mesh": {
+          "url": "resistor/mesh.json",
+          "format": "kernel-json",
+          "bytes": 28546,
+          "sha256": "83158c7e2d3fab129ffc6c962570019f51cfa033c70417c99fd43e64b1c4da90"
+        },
+        "glb": {
+          "url": "resistor/model.glb",
+          "bytes": 20336,
+          "sha256": "f139d67430f769406cb4381d4e49aad46b026d946d212a09d6bae88157d950b5"
+        },
+        "dag": {
+          "url": "resistor/dag.json",
+          "bytes": 8340,
+          "sha256": "09ad37e942c7beae1e76382afe0e3bdedc879c1dd814c55ed32db7bc08af5068"
+        },
+        "thumbnail": {
+          "url": "resistor/thumbnail.png",
+          "width": 800,
+          "height": 600,
+          "bytes": 38866,
+          "sha256": "31cc5b6e9a8bd4cc6fb4867ed566865510f49ba7ebdd1ff4327dfebb1915ea1e"
+        },
+        "step": {
+          "url": "resistor/step.zip",
+          "files": 1,
+          "bytes": 2456,
+          "sha256": "e6e675d763f07b1122af5200ef5f14c3d18084fd1bd58fdd38501d3bf524b3ab"
+        }
+      }
+    },
+    {
+      "id": "rj45",
+      "title": "Rj45",
+      "source": "github-io/.examples/rj45.py",
+      "params": {},
+      "kernel": "ironstream",
+      "kernelVersion": "0.1.0",
+      "meshCacheKey": "v2:b4c2abe2823fc9c9d7c1ee1c0b6e1fb7003aeecf8901b77bfb62629761282f37",
+      "parts": 1,
+      "triangles": 1148,
+      "artifacts": {
+        "mesh": {
+          "url": "rj45/mesh.json",
+          "format": "kernel-json",
+          "bytes": 80473,
+          "sha256": "7d7771d53457b493f2f3abf657dc797074770a0098f4f5951cdff67dbb027748"
+        },
+        "glb": {
+          "url": "rj45/model.glb",
+          "bytes": 55976,
+          "sha256": "499b879f0925e386c63a91df54680ce92638367ceba742a08ac7360f1f7acdc6"
+        },
+        "dag": {
+          "url": "rj45/dag.json",
+          "bytes": 19560,
+          "sha256": "cf0e6b229dee2d2e0fbc527d13cd124243227da532c16cdb9166ddcaf8f4a4fe"
+        },
+        "thumbnail": {
+          "url": "rj45/thumbnail.png",
+          "width": 800,
+          "height": 600,
+          "bytes": 21061,
+          "sha256": "35c7e80e6c325307a8caf703d094df842fa82f10cca5a9a3af16daa53e2f2550"
+        },
+        "step": {
+          "url": "rj45/step.zip",
+          "files": 1,
+          "bytes": 8056,
+          "sha256": "59940fbf1f326012ca75332e85e89499eae66d53f0e6755b6792f740c8b0f1fc"
+        }
+      }
+    },
+    {
+      "id": "tactile-button",
+      "title": "Tactile button",
+      "source": "github-io/.examples/tactile-button.py",
+      "params": {},
+      "kernel": "ironstream",
+      "kernelVersion": "0.1.0",
+      "meshCacheKey": "v2:3adcba33a15990635fada3108e72e6a64346e27b242b8f99c8ae2dee4fd0a95b",
+      "parts": 1,
+      "triangles": 332,
+      "artifacts": {
+        "mesh": {
+          "url": "tactile-button/mesh.json",
+          "format": "kernel-json",
+          "bytes": 21165,
+          "sha256": "0f8a4a5bd29dfc3646e1e5f3e852e96af56dc2d2a2c38867f2db6b5d9fb7742c"
+        },
+        "glb": {
+          "url": "tactile-button/model.glb",
+          "bytes": 16812,
+          "sha256": "f158f7f49321586ee8258c9b1c00a27eee3ae3975ee37e03a276038f7973c997"
+        },
+        "dag": {
+          "url": "tactile-button/dag.json",
+          "bytes": 20313,
+          "sha256": "7cd08cbe309e5798c4a1972dc80ce026157dcee322717a9c7bcf35d4de4bd2f6"
+        },
+        "thumbnail": {
+          "url": "tactile-button/thumbnail.png",
+          "width": 800,
+          "height": 600,
+          "bytes": 23247,
+          "sha256": "7b3ff62852347983ee2c8bbd41e1f74439eadd7200d5088dc13805dfad41b9a5"
+        },
+        "step": {
+          "url": "tactile-button/step.zip",
+          "files": 1,
+          "bytes": 7634,
+          "sha256": "3aa0279fc7e94916708fa7801a5b03f61495a5bfab9615f44ae8e26529a4d957"
+        }
+      }
+    },
+    {
+      "id": "usb-a",
+      "title": "Usb a",
+      "source": "github-io/.examples/usb-a.py",
+      "params": {},
+      "kernel": "ironstream",
+      "kernelVersion": "0.1.0",
+      "meshCacheKey": "v2:6ff91cbbd94952fbec853a463a60cf1802f3061686222a84efdaa842987cff5a",
+      "parts": 1,
+      "triangles": 716,
+      "artifacts": {
+        "mesh": {
+          "url": "usb-a/mesh.json",
+          "format": "kernel-json",
+          "bytes": 47998,
+          "sha256": "0682b8527af882b7c470cb105e4fed1c941fd25210397e578ae717a49af5d4d0"
+        },
+        "glb": {
+          "url": "usb-a/model.glb",
+          "bytes": 35244,
+          "sha256": "e157c83d1a6498b82c52c97c87952d1323157f546415983c0a9ecf58d6058ee8"
+        },
+        "dag": {
+          "url": "usb-a/dag.json",
+          "bytes": 20457,
+          "sha256": "7ae22d47354d2458fc207602c26639fbfa90f70c4cdf9e6977a4ffe6499594b2"
+        },
+        "thumbnail": {
+          "url": "usb-a/thumbnail.png",
+          "width": 800,
+          "height": 600,
+          "bytes": 23740,
+          "sha256": "0310f3a4dfc3c4e0570345de3b4118a42d2288ad11099bfdef3616150c6ca588"
+        },
+        "step": {
+          "url": "usb-a/step.zip",
+          "files": 1,
+          "bytes": 7228,
+          "sha256": "87bc8bd0225dab9753879575ee7995eb311f89c102a27a42a40ea2b15ca5872f"
+        }
+      }
+    }
+  ]
+}
