@@ -37,13 +37,27 @@ Box2 = Tuple[float, float, float, float]  # xmin, ymin, xmax, ymax
 # in the print, insert length, minimum boss Ø.
 # Estimated: typical values of short M2-M5 inserts (check the insert vendor's
 # recommended hole; they differ by brand).
-HEAT_SET: dict = {
-    "M2": dict(hole=3.2, length=3.0, boss=5.5),
-    "M2.5": dict(hole=3.6, length=4.0, boss=6.0),
-    "M3": dict(hole=4.0, length=5.0, boss=7.0),
-    "M4": dict(hole=5.6, length=6.0, boss=9.0),
-    "M5": dict(hole=6.4, length=7.0, boss=10.0),
-}
+def _heat_set_table() -> dict:
+    """Heat-set insert holes and bosses from the stdlib insert table (the
+    table cadbuildr-fabrication prints from too): modelled hole, insert
+    length, and a boss of insert OD + the vendor's minimum wall each side."""
+    from cadbuildr.stdlib.standards import inserts as _ins
+
+    out = {}
+    for size in ("M2", "M2.5", "M3", "M4", "M5"):
+        i = _ins.heat_set_insert(size, "standard")
+        out[size] = dict(
+            hole=float(i.hole),
+            length=float(i.length),
+            boss=round(float(i.outer) + 2.0 * float(i.wall), 2),
+            outer=float(i.outer),
+            wall=float(i.wall),
+        )
+    return out
+
+
+#: size -> {hole, length, boss, outer, wall} (mm), from ``stdlib.standards.inserts``.
+HEAT_SET: dict = _heat_set_table()
 
 
 def size_d(size: str) -> float:

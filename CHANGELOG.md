@@ -4,6 +4,14 @@ All notable changes to `cadbuildr-electronics` are listed here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [0.6.1] - 2026-12-19
+
+### Changed
+
+- Printed-shell heat-set insert holes and bosses come from
+  `cadbuildr.stdlib.standards.inserts` (the table `cadbuildr-fabrication`
+  prints from): M3 hole 4.0 mm, boss = insert OD + 2 x minimum wall (7.8 mm).
+
 ## [0.6.0] - 2026-12-19
 
 ### Added

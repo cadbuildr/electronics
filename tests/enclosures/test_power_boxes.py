@@ -133,3 +133,14 @@ def test_sla_box_swaps_same_envelope_vendor():
 def test_sla_box_mount_needs_printed():
     with pytest.raises(EnclosureError):
         SLABatteryBox(count=6, style="flatpack", mount="wall")
+
+
+def test_heat_set_inserts_follow_stdlib():
+    from cadbuildr.stdlib.standards import inserts
+    from cadbuildr.electronics.enclosures.features import HEAT_SET, boss_d, pilot_d
+
+    for size in ("M2.5", "M3", "M4"):
+        i = inserts.heat_set_insert(size, "standard")
+        assert pilot_d(size, "insert") == i.hole
+        assert boss_d(size, "insert") >= i.outer + 2 * i.wall - 1e-9
+        assert HEAT_SET[size]["length"] == i.length
