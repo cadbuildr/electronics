@@ -8,7 +8,8 @@ import sys
 
 from cadbuildr.foundation import show
 
-from cadbuildr.electronics.boards import ArduinoUno, RaspberryPi
+from cadbuildr.vendors.arduino import ArduinoUno
+from cadbuildr.vendors.raspberrypi import RaspberryPi
 
 
 if __name__ == "__main__":

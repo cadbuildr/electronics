@@ -487,9 +487,17 @@ NEW_ITEMS = [
 
 @pytest.fixture(scope="module")
 def manifest_items():
-    m = get_manifest("cadbuildr.electronics")
-    assert "errors" not in m or not m["errors"], m.get("errors")
-    return {i["cls"]: i for i in m["items"]}
+    # core items from the electronics manifest, moved boards from their
+    # vendor package's manifest
+    from cadbuildr.electronics.boards._moved import MOVED
+
+    items = {}
+    for root in ["cadbuildr.electronics"] + sorted({m for _, m in MOVED.values()}):
+        m = get_manifest(root)
+        assert "errors" not in m or not m["errors"], (root, m.get("errors"))
+        for i in m["items"]:
+            items.setdefault(i["cls"], i)
+    return items
 
 
 def test_every_configuration_of_the_new_items_evaluates(manifest_items):

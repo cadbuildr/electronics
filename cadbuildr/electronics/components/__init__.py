@@ -25,8 +25,16 @@ from .ics import DIP, SOIC, QFP
 from .misc import Crystal, TactileButton, SlideSwitch, Buzzer
 from .displays import DisplayPanel
 from .modules import BoardToBoardConnector, FPCConnector, RFModule, Trimmer
+from .module_parts import SENSORS, Chip, FeetechBusSocket, PowerInductor, SensorChip, qwiic_pair
 
 __all__ = [
+    # module / breakout parts
+    "SENSORS",
+    "Chip",
+    "FeetechBusSocket",
+    "PowerInductor",
+    "SensorChip",
+    "qwiic_pair",
     # passives
     "Resistor",
     "ResistorSMD",

@@ -82,13 +82,9 @@ class SensorBreakout(Part):
 
 
 def _boards():
-    from cadbuildr.electronics import boards
+    from cadbuildr.electronics.boards._moved import installed
 
-    return {
-        n: getattr(boards, n)
-        for n in ("ESP32DevKit", "RaspberryPiPico", "ArduinoNano")
-        if hasattr(boards, n)
-    }
+    return installed(("ESP32DevKit", "RaspberryPiPico", "ArduinoNano"))
 
 
 STATION_BOARDS = _boards()

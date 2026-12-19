@@ -1,19 +1,17 @@
 """SBC enclosure family: Orange Pi 5 Pro, mount options, grid layout, blade
-fuses, the fuse rack and the SLA battery box."""
+fuses and the fuse block."""
 
 import pytest
 
 from cadbuildr.foundation import Assembly
-from cadbuildr.electronics.boards import OrangePi5Pro
+from cadbuildr.vendors.orangepi import OrangePi5Pro
 from cadbuildr.electronics.components import AudioJack
 from cadbuildr.electronics.enclosures import (
     BOARDS,
     BoardEnclosure,
     Enclosure,
     EnclosureError,
-    FuseRack,
     PrintedShell,
-    SLABatteryBox,
 )
 from cadbuildr.electronics.batteries.cells import SLABlock
 from cadbuildr.electronics.fuses import BLADE_FUSES, BladeFuse, FuseBlock
@@ -106,33 +104,12 @@ def test_fuse_block_empty_ways():
     assert len(block.fuses) == 2
 
 
-@pytest.mark.parametrize("mount", ["din", "wall", "2020"])
-def test_fuse_rack_windows_over_every_fuse(mount):
-    r = FuseRack(ways=6, mount=mount)
-    openings = r.summary()["openings"]
-    assert sum(1 for o in openings if "feature_fuse" in o) == 6
-    assert any("Blade fuse block" in line["item"] for line in r.bom())
+def test_power_boxes_still_import_with_a_warning():
+    import cadbuildr.electronics.enclosures as enc
 
-
-@pytest.mark.parametrize(
-    "kw", [dict(count=1), dict(count=2), dict(count=6, columns=2, style="flatpack")]
-)
-def test_sla_box_builds(kw):
-    b = SLABatteryBox(**kw)
-    assert len(b.fit.placed) == kw["count"]
-    assert b.style.vents != "none", "lead-acid boxes are vented"
-
-
-def test_sla_box_swaps_same_envelope_vendor():
-    a = SLABatteryBox(count=2, model="Yuasa NP7-12")
-    b = SLABatteryBox(count=2, model="CSB GP1272 F2")
-    for x, y in zip(a.outer_size, b.outer_size):
-        assert abs(x - y) < 3.0
-
-
-def test_sla_box_mount_needs_printed():
-    with pytest.raises(EnclosureError):
-        SLABatteryBox(count=6, style="flatpack", mount="wall")
+    with pytest.warns(DeprecationWarning):
+        rack = enc.FuseRack
+    assert rack(ways=2, mount="wall").block.ways == 2
 
 
 def test_heat_set_inserts_follow_stdlib():

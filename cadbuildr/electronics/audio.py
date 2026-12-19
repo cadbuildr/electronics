@@ -36,7 +36,7 @@ from cadbuildr.foundation import Part, make_anchor
 from cadbuildr.foundation.library import OneOf, assembly, part
 
 from ._shapes import box, cyl, face, port
-from .boards.robot_boards import Chip
+from .components.module_parts import Chip
 from .components import PinHeader, ScrewTerminal
 from .errors import ElectronicsError
 from .interfaces import ConnectorPort

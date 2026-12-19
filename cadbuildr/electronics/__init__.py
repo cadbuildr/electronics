@@ -165,7 +165,6 @@ from .accessories import (  # noqa: E402
 from .power_modules import UBEC, USBCCharger  # noqa: E402
 from .audio import AudioAmplifier, I2SMicrophone, Speaker  # noqa: E402
 from .lighting import AcrylicDisc, LEDReflector, PowerLED  # noqa: E402
-from .boards.robot_boards import BNO055Breakout, BusServoAdapter  # noqa: E402
 
 # Parametric @cadbuildr_project entry points (best-effort: needs a foundation
 # new enough to expose the SDK parameter decorators).
@@ -295,10 +294,16 @@ __all__ = [
     "AcrylicDisc",
     "LEDReflector",
     "PowerLED",
-    "BNO055Breakout",
-    "BusServoAdapter",
     # projects
     "demo_board",
     "header_strip",
     "blinky",
 ]
+
+
+def __getattr__(name):
+    # names that moved to vendor packages (one-release re-export)
+    from .boards._moved import resolve
+
+    return resolve(name, __name__)
+

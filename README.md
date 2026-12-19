@@ -49,10 +49,13 @@ and on either side.
 
 - **Components and boards** (`cadbuildr.electronics`): passives, LEDs,
   diodes, ICs in DIP/SOIC/QFP/QFN/SOT/TO packages, headers, USB, HDMI,
-  microSD, JST, RJ45, switches, displays; ready boards (Arduino, Raspberry Pi,
-  ESP32, Feather) whose mounting holes are `ScrewHole` interfaces and whose
-  connectors are `ConnectorPort` anchors; KiCad and STEP board import; a
-  data-driven catalog that builds a part from its MPN.
+  microSD, JST, RJ45, switches, displays; the `PCB` board framework whose
+  mounting holes are `ScrewHole` interfaces and whose connectors are
+  `ConnectorPort` anchors; KiCad and STEP board import; a data-driven
+  catalog that builds a part from its MPN. Maker boards (Raspberry Pi,
+  Orange Pi, Espressif, Arduino, PJRC, ST, Adafruit, SparkFun, Waveshare,
+  Pololu) are one `cadbuildr-vendor-<maker>` package each on Hub-PyPI;
+  `cadbuildr-electronics[boards]` installs them all.
   Guide: [docs/PCB.md](docs/PCB.md).
 - **Batteries** (`cadbuildr.electronics.batteries`): cylindrical, prismatic,
   pouch, coin and primary cells from datasheets, holders, nickel strips,

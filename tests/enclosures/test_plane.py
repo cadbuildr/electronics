@@ -2,7 +2,7 @@
 
 import pytest
 
-from cadbuildr.electronics.boards import RaspberryPi5
+from cadbuildr.vendors.raspberrypi import RaspberryPi5
 from cadbuildr.electronics.enclosures import Enclosure
 from cadbuildr.electronics.enclosures.features import plane
 from cadbuildr.foundation import Part, show_dag

@@ -73,7 +73,7 @@ show(pcb)
 from cadbuildr.foundation import Assembly
 from cadbuildr.stdlib.fasteners.screws_and_bolts.din912_part import DIN912Screw
 from cadbuildr.electronics import Standoff
-from cadbuildr.electronics.boards import RaspberryPi
+from cadbuildr.vendors.raspberrypi import RaspberryPi
 
 pi = RaspberryPi()
 asm = Assembly()
@@ -141,11 +141,34 @@ sits above the face.
 
 ## Ready boards, modules and catalog
 
-- `from cadbuildr.electronics.boards import ArduinoUno, ArduinoNano,
-  ArduinoMega, RaspberryPi, RaspberryPiZero, RaspberryPiPico, ESP32DevKit,
-  Feather, OledModule, CharacterLCD` — each is a `PCB` subclass with real
-  outline / hole / connector positions (stylised population).
-  `Feather(mcu="RP2040")`, `OledModule("0.96")`, `CharacterLCD("1602")`.
+Maker boards live in one vendor package per maker, all on Hub-PyPI
+(`https://hub.cadbuildr.com/pypi/cadbuildr/simple/`); install only the
+makers a project uses (`cadbuildr-electronics[boards]` installs them all):
+
+| Package | Import | Boards |
+| :--- | :--- | :--- |
+| `cadbuildr-vendor-raspberrypi` | `cadbuildr.vendors.raspberrypi` | `RaspberryPi`, `RaspberryPi5`, `RaspberryPiZero`, `RaspberryPiZero2W`, `RaspberryPiPico`, `ComputeModule4`, `CM4IOBoard` |
+| `cadbuildr-vendor-orangepi` | `cadbuildr.vendors.orangepi` | `OrangePi5Pro` |
+| `cadbuildr-vendor-espressif` | `cadbuildr.vendors.espressif` | `ESP32DevKit`, `ESP32S3DevKitC1` |
+| `cadbuildr-vendor-arduino` | `cadbuildr.vendors.arduino` | `ArduinoUno`, `ArduinoNano`, `ArduinoMega`, `ArduinoNanoESP32` |
+| `cadbuildr-vendor-pjrc` | `cadbuildr.vendors.pjrc` | `Teensy41` |
+| `cadbuildr-vendor-st` | `cadbuildr.vendors.st` | `Nucleo64` |
+| `cadbuildr-vendor-adafruit` | `cadbuildr.vendors.adafruit` | `Feather`, `FeatherWing`, `StemmaQTBreakout`, `BNO055Breakout` |
+| `cadbuildr-vendor-sparkfun` | `cadbuildr.vendors.sparkfun` | `QwiicBreakout` |
+| `cadbuildr-vendor-waveshare` | `cadbuildr.vendors.waveshare` | `BusServoAdapter` |
+| `cadbuildr-vendor-pololu[electronics]` | `cadbuildr.vendors.pololu.boards` | `StepperDriverCarrier`, `MotorDriverCarrier`, `VoltageRegulator` |
+
+Each is a `PCB` subclass with real outline / hole / connector positions
+(stylised population) and the interfaces above, so enclosures, trays and
+harnesses take any of them. Core keeps the building blocks a board is made
+from (`cadbuildr.electronics.components`, including `SensorChip`, `Chip`,
+`PowerInductor`, `FeetechBusSocket`, `qwiic_pair` in `module_parts`) and the
+generic display modules: `OledModule("0.96")`, `CharacterLCD("1602")`,
+`TFTModule`. A new maker's boards go in a new `vendor-<maker>` package,
+never in core. `from cadbuildr.electronics.boards import RaspberryPi5`
+still resolves (with a `DeprecationWarning`) when the maker package is
+installed.
+
 - `MacroKeypad(rows, cols)` — a worked keypad board.
 - Package families (inputs are `OneOf` tables of `data/packages.json`):
   `ChipPackage("C_0603")`, `SmallOutlinePackage("TSSOP-20")`,
@@ -508,7 +531,7 @@ tray, the smaller `PCBEnclosure` / `BoardInEnclosure` above is enough.
 
 ```python
 from cadbuildr.foundation import show
-from cadbuildr.electronics.boards import ESP32DevKit   # also ArduinoUno, ArduinoNano, RaspberryPi, RaspberryPiPico
+from cadbuildr.vendors.espressif import ESP32DevKit  # any board from a maker package
 from cadbuildr.electronics.enclosures import Enclosure, PrintedShell, BatteryHolder
 
 case = Enclosure(
@@ -613,26 +636,29 @@ rail = DinRail(length=200); asm.ground(rail)
 asm.connect(BoardEnclosure(board="ArduinoUno", din=True).interface("din"), rail.interface("front"), dx=-40)
 ```
 
-### Power boxes: fuse rack and SLA battery box
+### Blade fuses and fuse blocks
 
 ```python
-from cadbuildr.electronics.enclosures import FuseRack, SLABatteryBox
+from cadbuildr.foundation import Assembly
 from cadbuildr.electronics.fuses import FuseBlock, BladeFuse
+from cadbuildr.vendors.littelfuse import LittelfuseBladeFuse   # maker part numbers
 
-rack = FuseRack(ways=6, size="regular", ratings=[5, 10, 10, 15, 20, 30], mount="din")
-ups = SLABatteryBox(count=6, model="Yuasa NP7-12", columns=2, style="flatpack")
+block = FuseBlock(ways=6, size="regular", ratings=[0])          # empty ways
+asm = Assembly()
+asm.add_component(block)
+asm.connect(LittelfuseBladeFuse("ATO", 10).interface("blades"), block.body.interface("socket_1"))
 ```
 
 - `FuseBlock(ways, size, ratings)` is an N-way ISO 8820-3 blade fuse block
-  (common feed stud, 6.3 mm Faston outputs) with the fuses plugged in by
-  `FuseSocket` <-> `FuseBlades` (a mini fuse is refused by a regular socket).
-  Each way exports a `PanelFeature` kind `fuse`, so the `FuseRack` lid gets
-  a window over every fuse: pull and swap fuses with the lid on.
-- `SLABatteryBox` lays the blocks out in a grid, holds them down with the
-  lid and is always vented (lead-acid blocks vent hydrogen on overcharge).
-  A box wider than the printer bed takes `style="flatpack"` or
-  `"sheet_metal"`. Blocks with the same envelope (`Yuasa NP7-12`,
-  `CSB GP1272 F2`) swap without changing the box.
+  (common feed stud, 6.3 mm Faston outputs). `ratings` plugs generic ISO
+  `BladeFuse`s into the ways; 0 leaves a way empty for a maker's fuse.
+  `FuseSocket` <-> `FuseBlades` refuses a fuse of another size.
+- Each way exports a `PanelFeature` kind `fuse`, so an `Enclosure` around
+  the block gets a lid window over every fuse: pull and swap fuses with the
+  lid on.
+- `cadbuildr.electronics.enclosures.FuseRack` / `SLABatteryBox` are
+  deprecated (they leave in 0.8): build the case from `Enclosure` around the
+  block or the `SLABlock`s.
 
 ### Hardware
 
@@ -647,7 +673,9 @@ from cadbuildr.electronics.enclosures import (
     Enclosure, PrintedShell, RackShell, PiHatStack, Stack, DisplayModule,
     DinHousing, DinRail, WeatherStation,
 )
-from cadbuildr.electronics.boards import ESP32DevKit, RaspberryPi, ArduinoUno
+from cadbuildr.vendors.arduino import ArduinoUno
+from cadbuildr.vendors.espressif import ESP32DevKit
+from cadbuildr.vendors.raspberrypi import RaspberryPi
 
 # A HAT on 11 mm spacers is ONE content: cutouts at both boards' ports.
 Enclosure(contents=[PiHatStack()], style=PrintedShell())

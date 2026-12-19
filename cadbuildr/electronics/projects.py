@@ -10,19 +10,21 @@ from cadbuildr.foundation import Color, Enum, Int, cadbuildr_project
 
 from .pcb import PCB
 from .components import LED, PinHeader, Resistor
-from . import boards as _boards
-from .boards import ArduinoUno, RaspberryPi  # noqa: F401  (re-exported convenience)
+from .boards._moved import installed
 
-_DEMO_BOARDS = {
-    "arduino_uno": _boards.ArduinoUno,
-    "arduino_nano": _boards.ArduinoNano,
-    "arduino_mega": _boards.ArduinoMega,
-    "raspberry_pi": _boards.RaspberryPi,
-    "raspberry_pi_zero": _boards.RaspberryPiZero,
-    "raspberry_pi_pico": _boards.RaspberryPiPico,
-    "esp32_devkit": _boards.ESP32DevKit,
-    "feather": _boards.Feather,
+_DEMO_NAMES = {
+    "arduino_uno": "ArduinoUno",
+    "arduino_nano": "ArduinoNano",
+    "arduino_mega": "ArduinoMega",
+    "raspberry_pi": "RaspberryPi",
+    "raspberry_pi_zero": "RaspberryPiZero",
+    "raspberry_pi_pico": "RaspberryPiPico",
+    "esp32_devkit": "ESP32DevKit",
+    "feather": "Feather",
 }
+_found = installed(_DEMO_NAMES.values())
+# the ready boards whose vendor package is installed
+_DEMO_BOARDS = {k: _found[v] for k, v in _DEMO_NAMES.items() if v in _found}
 
 BOARD_COLOR_CHOICES = ("green", "blue", "black", "red")
 LED_COLORS = ("red", "green", "yellow", "blue")
@@ -82,21 +84,7 @@ def blinky(led_color: str, board_color: str, resistor_ohms: int) -> PCB:
     return pcb
 
 
-@cadbuildr_project(
-    project_id="pcb_demo_board",
-    title="Reference board",
-    description="Pick a well-known open-hardware board reproduced from the "
-    "component library (Arduino, Raspberry Pi, ESP32, Feather).",
-    parameters=[
-        Enum(
-            "board",
-            default="arduino_uno",
-            choices=tuple(_DEMO_BOARDS),
-            label="Board",
-        ),
-    ],
-)
-def demo_board(board: str) -> PCB:
+def _demo_board(board: str) -> PCB:
     if board not in _DEMO_BOARDS:
         from .errors import ElectronicsError
 
@@ -104,6 +92,27 @@ def demo_board(board: str) -> PCB:
             f"Unknown board {board!r}; pick one of {list(_DEMO_BOARDS)}"
         )
     return _DEMO_BOARDS[board]()
+
+
+# the reference-board form needs at least one board vendor package
+demo_board = (
+    cadbuildr_project(
+        project_id="pcb_demo_board",
+        title="Reference board",
+        description="Pick a well-known open-hardware board reproduced from the "
+        "component library (Arduino, Raspberry Pi, ESP32, Feather).",
+        parameters=[
+            Enum(
+                "board",
+                default=next(iter(_DEMO_BOARDS)),
+                choices=tuple(_DEMO_BOARDS),
+                label="Board",
+            ),
+        ],
+    )(_demo_board)
+    if _DEMO_BOARDS
+    else None
+)
 
 
 __all__ = ["header_strip", "blinky", "demo_board"]

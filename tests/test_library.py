@@ -90,9 +90,6 @@ def test_manifest_lists_the_library(manifest):
         "QFNPackage",
         "CatalogPart",
         "Standoff",
-        "ArduinoUno",
-        "RaspberryPiZero",
-        "Feather",
         "OledModule",
         "PCBEnclosure",
         "BoardInEnclosure",
@@ -101,7 +98,6 @@ def test_manifest_lists_the_library(manifest):
         assert cls in items, cls
     sections = {s["label"] for s in manifest["toolbar"]["sections"]}
     assert {
-        "Boards",
         "Connectors",
         "Passives",
         "ICs",
@@ -132,7 +128,8 @@ def test_manifest_anchors_and_interfaces(manifest):
     items = {i["cls"]: i for i in manifest["items"]}
     assert {"seat", "port"} <= set(items["USBTypeA"]["anchors"])
     assert {"seat", "mate"} <= set(items["PinHeader"]["anchors"])
-    uno = {i["name"]: i for i in items["ArduinoUno"]["interfaces"]}
+    arduino = {i["cls"]: i for i in get_manifest("cadbuildr.vendors.arduino")["items"]}
+    uno = {i["name"]: i for i in arduino["ArduinoUno"]["interfaces"]}
     assert uno["mount_1"]["type"] == "ScrewHole" and uno["mount_1"]["group"] == "mount"
     assert uno["port_J-USB"]["type"] == "ConnectorPort"
     assert items["Standoff"]["interfaces"][0]["type"] == "NutSeat"
@@ -143,7 +140,7 @@ def test_manifest_anchors_and_interfaces(manifest):
     [
         ("electronics:SOTPackage", {"package": "SOT-223"}),
         ("electronics:Resistor", {"resistance": "4.7k"}),
-        ("electronics:Feather", {"mcu": "32u4"}),
+        ("vendors.adafruit:Feather", {"mcu": "32u4"}),
         ("electronics:BoardInEnclosure", {"board": "RaspberryPiZero", "screws": False}),
     ],
 )

@@ -5,7 +5,7 @@ import math
 import pytest
 
 from cadbuildr.electronics.batteries.errors import UnknownValueError
-from cadbuildr.electronics.boards import ESP32DevKit
+from cadbuildr.vendors.espressif import ESP32DevKit
 from cadbuildr.electronics.enclosures import (
     DEGASSING_VENTS,
     GLANDS,

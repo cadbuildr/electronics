@@ -4,7 +4,31 @@ All notable changes to `cadbuildr-electronics` are listed here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions
 follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.7.0] - 2026-12-19
+
+### Changed
+
+- Maker boards are one vendor package per maker on Hub-PyPI:
+  `cadbuildr-vendor-raspberrypi`, `-orangepi`, `-espressif`, `-arduino`,
+  `-pjrc`, `-st`, `-adafruit`, `-sparkfun`, `-waveshare`, and the Pololu
+  carriers in `cadbuildr-vendor-pololu[electronics]`. Import them from
+  `cadbuildr.vendors.<maker>`; the `boards` extra installs them all.
+  `cadbuildr.electronics.boards.<Board>` resolves to the vendor class with a
+  `DeprecationWarning` until 0.8, and raises an `ImportError` naming the
+  package when it is not installed.
+- `BOARDS`, the enclosure showcases, stacks and demo projects list the
+  boards of the installed maker packages.
+
+### Added
+
+- `cadbuildr.electronics.components.module_parts`: `SensorChip`, `SENSORS`,
+  `Chip`, `PowerInductor`, `FeetechBusSocket`, `qwiic_pair()`, the parts
+  breakout and module boards are built from.
+
+### Deprecated
+
+- `enclosures.FuseRack` and `enclosures.SLABatteryBox` (removed in 0.8):
+  build the case from `Enclosure` around a `FuseBlock` or `SLABlock`s.
 
 ### Fixed
 

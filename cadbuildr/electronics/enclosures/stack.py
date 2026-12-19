@@ -173,9 +173,9 @@ PiHat.__module__ = __name__
 
 
 def _bases():
-    from cadbuildr.electronics import boards
+    from cadbuildr.electronics.boards._moved import installed
 
-    return {n: getattr(boards, n) for n in ("RaspberryPi",) if hasattr(boards, n)}
+    return installed(("RaspberryPi",))
 
 
 STACK_BASES = _bases()

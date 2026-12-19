@@ -1,57 +1,37 @@
-"""Ready boards and modules: recognisable approximations of well-known
-open-hardware boards (outline, mounting holes and connector positions are
-real; the population is stylised), each a ``PCB`` subclass that exposes
-``mount_<n>`` / ``port_<ref>`` interfaces."""
+"""Boards and modules.
 
-from .arduino_uno import ArduinoUno
-from .arduino_nano import ArduinoNano
-from .arduino_mega import ArduinoMega
-from .raspberry_pi import RaspberryPi
-from .raspberry_pi_pico import RaspberryPiPico
-from .raspberry_pi_zero import RaspberryPiZero
-from .esp32_devkit import ESP32DevKit
-from .feather import Feather
+Generic display modules live here (:mod:`.displays`: I2C OLED, HD44780
+character LCD, ILI9341 TFT). Each maker's boards live in that maker's
+vendor package, one install per maker:
+
+=============================  ==========================================
+``cadbuildr-vendor-raspberrypi``  Raspberry Pi 4 / 5, Zero / Zero 2 W, Pico, CM4 + IO board
+``cadbuildr-vendor-orangepi``     Orange Pi 5 Pro
+``cadbuildr-vendor-espressif``    ESP32-DevKitC, ESP32-S3-DevKitC-1
+``cadbuildr-vendor-arduino``      Uno, Nano, Mega, Nano ESP32
+``cadbuildr-vendor-pjrc``         Teensy 4.1
+``cadbuildr-vendor-st``           Nucleo-64
+``cadbuildr-vendor-adafruit``     Feather, FeatherWing, STEMMA QT and BNO055 breakouts
+``cadbuildr-vendor-sparkfun``     Qwiic breakouts
+``cadbuildr-vendor-waveshare``    Bus Servo Adapter (A)
+``cadbuildr-vendor-pololu``       stepper / motor driver carriers, regulators
+=============================  ==========================================
+
+Every board is a :class:`~cadbuildr.electronics.pcb.PCB` subclass exposing
+``mount_<n>`` / ``port_<ref>`` interfaces, so an enclosure, a bracket or a
+harness takes any of them. ``from cadbuildr.electronics.boards import
+RaspberryPi5`` still resolves while the vendor package is installed, with a
+``DeprecationWarning`` naming the new import
+(``from cadbuildr.vendors.raspberrypi import RaspberryPi5``);
+``cadbuildr-electronics[boards]`` installs every maker package.
+"""
+
+from ._moved import MOVED, resolve
 from .displays import CharacterLCD, OledModule, TFTModule
-from .raspberry_pi5 import RaspberryPi5
-from .orange_pi5_pro import OrangePi5Pro
-from .raspberry_pi_zero import RaspberryPiZero2W
-from .compute_module import CM4IOBoard, ComputeModule4
-from .esp32_s3 import ESP32S3DevKitC1
-from .arduino_nano_esp32 import ArduinoNanoESP32
-from .nucleo import Nucleo64
-from .teensy import Teensy41
-from .pololu import MotorDriverCarrier, StepperDriverCarrier, VoltageRegulator
-from .breakouts import FeatherWing, QwiicBreakout, SensorChip, StemmaQTBreakout
-from .robot_boards import BNO055Breakout, BusServoAdapter
 
-__all__ = [
-    "ArduinoUno",
-    "ArduinoNano",
-    "ArduinoMega",
-    "RaspberryPi",
-    "RaspberryPiPico",
-    "RaspberryPiZero",
-    "ESP32DevKit",
-    "Feather",
-    "OledModule",
-    "CharacterLCD",
-    "TFTModule",
-    "RaspberryPi5",
-    "OrangePi5Pro",
-    "RaspberryPiZero2W",
-    "ComputeModule4",
-    "CM4IOBoard",
-    "ESP32S3DevKitC1",
-    "ArduinoNanoESP32",
-    "Nucleo64",
-    "Teensy41",
-    "StepperDriverCarrier",
-    "MotorDriverCarrier",
-    "VoltageRegulator",
-    "FeatherWing",
-    "StemmaQTBreakout",
-    "QwiicBreakout",
-    "SensorChip",
-    "BNO055Breakout",
-    "BusServoAdapter",
-]
+
+def __getattr__(name):
+    return resolve(name, __name__)
+
+
+__all__ = ["CharacterLCD", "OledModule", "TFTModule"]

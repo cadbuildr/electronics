@@ -40,7 +40,6 @@ from .styles import (
     make_style,
 )
 from .din import DinHousing
-from .power_boxes import FuseRack, SLABatteryBox
 from .displays import DISPLAYS, DisplayModule, WindowPane
 from .panel_parts import PANEL_PARTS, PanelMountPart
 from .stack import PiHat, PiHatStack, Stack
@@ -68,8 +67,6 @@ __all__ = [
     "PrismaticCell",
     "DISPLAYS",
     "DinHousing",
-    "FuseRack",
-    "SLABatteryBox",
     "DisplayModule",
     "PANEL_PARTS",
     "PanelMountPart",
@@ -113,3 +110,20 @@ __all__ = [
     "make_style",
     "read_content",
 ]
+
+
+def __getattr__(name: str):
+    # FuseRack / SLABatteryBox: still importable here for one release
+    if name in ("FuseRack", "SLABatteryBox", "GLAND_THREADS"):
+        import warnings
+
+        from . import power_boxes
+
+        warnings.warn(
+            f"cadbuildr.electronics.enclosures.{name} is deprecated and leaves the library in 0.8; "
+            "build the case from Enclosure (see the sbc-enclosures project for a fuse rack and an SLA box)",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        return getattr(power_boxes, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

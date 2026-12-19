@@ -1,7 +1,7 @@
 [project]
 name = "cadbuildr-electronics"
-version = "0.6.2"
-description = "Electronics as code for CADbuildr: PCB components and a footprint-driven board framework, reference dev boards; battery cells, holders, busbars and packs (cadbuildr.electronics.batteries); enclosures generated around their contents (cadbuildr.electronics.enclosures); routed cables and wire harnesses (cadbuildr.electronics.cables); PC/104 boards and stacks (cadbuildr.electronics.pc104)"
+version = "0.7.0"
+description = "Electronics as code for CADbuildr: PCB components and a footprint-driven board framework (maker boards in the cadbuildr-vendor-* packages); battery cells, holders, busbars and packs (cadbuildr.electronics.batteries); enclosures generated around their contents (cadbuildr.electronics.enclosures); routed cables and wire harnesses (cadbuildr.electronics.cables); PC/104 boards and stacks (cadbuildr.electronics.pc104)"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.10.0,<4.0.0"
@@ -29,6 +29,19 @@ electronics = "cadbuildr.electronics"
 "electronics.pc104" = "cadbuildr.electronics.pc104"
 
 [project.optional-dependencies]
+# Every maker's boards (one vendor package per maker, from Hub-PyPI).
+boards = [
+    "cadbuildr-vendor-raspberrypi>=0.1.0,<0.2.0",
+    "cadbuildr-vendor-orangepi>=0.1.0,<0.2.0",
+    "cadbuildr-vendor-espressif>=0.1.0,<0.2.0",
+    "cadbuildr-vendor-arduino>=0.1.0,<0.2.0",
+    "cadbuildr-vendor-pjrc>=0.1.0,<0.2.0",
+    "cadbuildr-vendor-st>=0.1.0,<0.2.0",
+    "cadbuildr-vendor-adafruit>=0.1.0,<0.2.0",
+    "cadbuildr-vendor-sparkfun>=0.1.0,<0.2.0",
+    "cadbuildr-vendor-waveshare>=0.1.0,<0.2.0",
+    "cadbuildr-vendor-pololu[electronics]>=0.2.0,<0.3.0",
+]
 # Harness crimp contacts as BOM lines (Harness.add_to); without it the
 # crimps are still listed by bom_rows().
 bom = [
@@ -50,8 +63,37 @@ harness-checks = [
 [dependency-groups]
 dev = [
     "pytest>=8.0.0,<9.0.0",
+    # the board tests use the maker packages
+    "cadbuildr-vendor-raspberrypi>=0.1.0,<0.2.0",
+    "cadbuildr-vendor-orangepi>=0.1.0,<0.2.0",
+    "cadbuildr-vendor-espressif>=0.1.0,<0.2.0",
+    "cadbuildr-vendor-arduino>=0.1.0,<0.2.0",
+    "cadbuildr-vendor-pjrc>=0.1.0,<0.2.0",
+    "cadbuildr-vendor-st>=0.1.0,<0.2.0",
+    "cadbuildr-vendor-adafruit>=0.1.0,<0.2.0",
+    "cadbuildr-vendor-sparkfun>=0.1.0,<0.2.0",
+    "cadbuildr-vendor-waveshare>=0.1.0,<0.2.0",
+    "cadbuildr-vendor-pololu[electronics]>=0.2.0,<0.3.0",
     "zstandard>=0.22.0,<1.0.0; python_version < '3.14'",
 ]
+
+[[tool.uv.index]]
+name = "cadbuildr-hub"
+url = "https://hub.cadbuildr.com/pypi/cadbuildr/simple/"
+explicit = true
+
+[tool.uv.sources]
+cadbuildr-vendor-raspberrypi = { index = "cadbuildr-hub" }
+cadbuildr-vendor-orangepi = { index = "cadbuildr-hub" }
+cadbuildr-vendor-espressif = { index = "cadbuildr-hub" }
+cadbuildr-vendor-arduino = { index = "cadbuildr-hub" }
+cadbuildr-vendor-pjrc = { index = "cadbuildr-hub" }
+cadbuildr-vendor-st = { index = "cadbuildr-hub" }
+cadbuildr-vendor-adafruit = { index = "cadbuildr-hub" }
+cadbuildr-vendor-sparkfun = { index = "cadbuildr-hub" }
+cadbuildr-vendor-waveshare = { index = "cadbuildr-hub" }
+cadbuildr-vendor-pololu = { index = "cadbuildr-hub" }
+cadbuildr-robotics = { index = "cadbuildr-hub" }
 
 [tool.pytest.ini_options]
 testpaths = [

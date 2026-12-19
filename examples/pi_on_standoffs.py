@@ -7,7 +7,7 @@ from cadbuildr.foundation import Assembly, show
 from cadbuildr.stdlib.fasteners.screws_and_bolts.din912_part import DIN912Screw
 
 from cadbuildr.electronics import Standoff
-from cadbuildr.electronics.boards import RaspberryPi
+from cadbuildr.vendors.raspberrypi import RaspberryPi
 
 
 def build() -> Assembly:

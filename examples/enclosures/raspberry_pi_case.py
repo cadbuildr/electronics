@@ -5,7 +5,7 @@ gets its wall cutout, the lid carries hex vents and screws close it. Nothing
 is positioned by hand: the case is read off the board's interfaces.
 """
 
-from cadbuildr.electronics.boards import RaspberryPi
+from cadbuildr.vendors.raspberrypi import RaspberryPi
 from cadbuildr.electronics.enclosures import Enclosure, PrintedShell
 from cadbuildr.foundation import show
 

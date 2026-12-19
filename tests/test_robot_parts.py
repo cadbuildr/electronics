@@ -39,7 +39,7 @@ from cadbuildr.electronics.batteries import (
     WiredCellHolder,
     pocket_envelope,
 )
-from cadbuildr.electronics.boards import RaspberryPiZero2W
+from cadbuildr.vendors.raspberrypi import RaspberryPiZero2W
 from cadbuildr.electronics.enclosures import HeatSetInsert
 
 INCH = 25.4

@@ -2,7 +2,7 @@
 
 ::
 
-    from cadbuildr.electronics.boards import ArduinoUno
+    from cadbuildr.vendors.arduino import ArduinoUno
     from cadbuildr.electronics.enclosures import Enclosure, PrintedShell
 
     case = Enclosure(contents=[ArduinoUno()], style=PrintedShell(vents="slots"))
@@ -291,7 +291,8 @@ class Enclosure(Assembly):
 
 
 def _boards() -> Dict[str, Any]:
-    from cadbuildr.electronics import boards
+    """The ready boards whose vendor package is installed."""
+    from cadbuildr.electronics.boards._moved import installed
 
     names = [
         "ArduinoUno",
@@ -306,7 +307,7 @@ def _boards() -> Dict[str, Any]:
         "RaspberryPiPico",
         "Feather",
     ]
-    return {n: getattr(boards, n) for n in names if hasattr(boards, n)}
+    return installed(names)
 
 
 BOARDS: Dict[str, Any] = _boards()

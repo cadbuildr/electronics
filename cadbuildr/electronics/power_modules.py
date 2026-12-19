@@ -26,7 +26,7 @@ from cadbuildr.foundation import Part, make_anchor
 from cadbuildr.foundation.library import OneOf, assembly, part
 
 from ._shapes import box, cyl, face, port
-from .boards.pololu import _Inductor
+from .components.module_parts import PowerInductor
 from .components import SOIC, USBTypeC
 from .errors import ElectronicsError
 from .interfaces import ConnectorPort
@@ -177,7 +177,7 @@ class USBCCharger(PCB):
         super().__init__(w, h, color="#1f4fa0", name=f"Charger {model}")
         self.model = model
         self.place(USBTypeC(), ref="J1", x=-w / 2.0 + 3.65, y=0.0, rotation=90)
-        self.place(_Inductor(5.0, 3.0), ref="L1", x=0.0, y=0.0)
+        self.place(PowerInductor(5.0, 3.0), ref="L1", x=0.0, y=0.0)
         self.place(SOIC(8), ref="U1", x=9.0, y=0.0)
         node = self.board.add_interface(
             ConnectorPort(kind="solder-pads", width=6.0, height=3.0),

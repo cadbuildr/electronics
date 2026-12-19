@@ -38,13 +38,9 @@ from cadbuildr.electronics import (
     Pad,
     footprint,
 )
-from cadbuildr.electronics.boards import (
-    ArduinoUno,
-    ArduinoNano,
-    RaspberryPi,
-    RaspberryPiPico,
-    ESP32DevKit,
-)
+from cadbuildr.vendors.arduino import ArduinoUno, ArduinoNano
+from cadbuildr.vendors.espressif import ESP32DevKit
+from cadbuildr.vendors.raspberrypi import RaspberryPi, RaspberryPiPico
 
 ALL_COMPONENTS = [
     lambda: Resistor("220"),

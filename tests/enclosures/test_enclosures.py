@@ -1,6 +1,8 @@
 import pytest
 
-from cadbuildr.electronics.boards import ArduinoUno, ESP32DevKit, RaspberryPi
+from cadbuildr.vendors.arduino import ArduinoUno
+from cadbuildr.vendors.espressif import ESP32DevKit
+from cadbuildr.vendors.raspberrypi import RaspberryPi
 from cadbuildr.electronics.enclosures import (
     BOARDS,
     STYLES,

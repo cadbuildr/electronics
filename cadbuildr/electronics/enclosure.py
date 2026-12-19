@@ -202,29 +202,19 @@ def _group(component: Any, name: str) -> list[Any]:
 
 
 def _boards() -> dict[str, Any]:
-    from . import boards
+    """The ready boards whose vendor package is installed, plus the
+    keypad showcase."""
+    from .boards._moved import installed
     from .showcase import MacroKeypad
 
-    return {
-        "ArduinoUno": boards.ArduinoUno,
-        "ArduinoNano": boards.ArduinoNano,
-        "ArduinoMega": boards.ArduinoMega,
-        "RaspberryPi": boards.RaspberryPi,
-        "RaspberryPiZero": boards.RaspberryPiZero,
-        "RaspberryPiPico": boards.RaspberryPiPico,
-        "ESP32DevKit": boards.ESP32DevKit,
-        "Feather": boards.Feather,
-        "MacroKeypad": MacroKeypad,
-        "RaspberryPi5": boards.RaspberryPi5,
-        "RaspberryPiZero2W": boards.RaspberryPiZero2W,
-        "CM4IOBoard": boards.CM4IOBoard,
-        "ESP32S3DevKitC1": boards.ESP32S3DevKitC1,
-        "ArduinoNanoESP32": boards.ArduinoNanoESP32,
-        "Nucleo64": boards.Nucleo64,
-        "Teensy41": boards.Teensy41,
-        "StemmaQTBreakout": boards.StemmaQTBreakout,
-        "QwiicBreakout": boards.QwiicBreakout,
-    }
+    found = installed([
+        "ArduinoUno", "ArduinoNano", "ArduinoMega", "RaspberryPi", "RaspberryPiZero",
+        "RaspberryPiPico", "ESP32DevKit", "Feather", "RaspberryPi5", "RaspberryPiZero2W",
+        "CM4IOBoard", "ESP32S3DevKitC1", "ArduinoNanoESP32", "Nucleo64", "Teensy41",
+        "StemmaQTBreakout", "QwiicBreakout",
+    ])
+    found["MacroKeypad"] = MacroKeypad
+    return found
 
 
 BOARDS: dict[str, Any] = _boards()

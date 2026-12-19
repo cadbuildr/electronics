@@ -56,7 +56,7 @@ Rendered with CADbuildr from [`examples/two_sided.py`](../examples/two_sided.py)
 from cadbuildr.foundation import Assembly
 from cadbuildr.stdlib.fasteners.screws_and_bolts.din912_part import DIN912Screw
 from cadbuildr.electronics import Standoff, BoardInEnclosure
-from cadbuildr.electronics.boards import RaspberryPi
+from cadbuildr.vendors.raspberrypi import RaspberryPi
 
 pi = RaspberryPi()
 asm = Assembly()

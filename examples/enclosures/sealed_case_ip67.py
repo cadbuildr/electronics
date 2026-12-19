@@ -4,7 +4,7 @@ Run: python sealed_case_ip67.py  (or Play in the CADbuildr Prototype)
 """
 
 from cadbuildr.foundation import show
-from cadbuildr.electronics.boards import ESP32DevKit
+from cadbuildr.vendors.espressif import ESP32DevKit
 from cadbuildr.electronics.enclosures import Enclosure, PrintedShell
 
 case = Enclosure(
