@@ -35,7 +35,6 @@ from cadbuildr.foundation.interfaces import Interface, PlaneFace, ScrewHole, mat
 from cadbuildr.foundation.library import Num, OneOf, part
 
 from ._shapes import box, cyl, hole
-from .enclosures.interfaces import PanelFeature
 from .errors import FootprintError
 
 
@@ -238,6 +237,8 @@ class FuseBlock(Assembly):
         ratings: Optional[Sequence[float]] = None,
     ):
         super().__init__()
+        from .enclosures.interfaces import PanelFeature  # enclosures imports this module
+
         ways = int(ways)
         if ways < 1 or ways > 24:
             raise FootprintError(f"a fuse block has 1-24 ways, got {ways}")
@@ -252,7 +253,6 @@ class FuseBlock(Assembly):
         self.name.value = f"FuseBlock{ways}"
         self.ways, self.size, self.ratings = ways, size, ratings
         body = self.body = _FuseBlockBody(ways, size)
-        self.add_component(body)
         self.ground(body)
         self.fuses = []
         for node in body.interfaces:

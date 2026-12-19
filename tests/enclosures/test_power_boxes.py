@@ -144,3 +144,21 @@ def test_heat_set_inserts_follow_stdlib():
         assert pilot_d(size, "insert") == i.hole
         assert boss_d(size, "insert") >= i.outer + 2 * i.wall - 1e-9
         assert HEAT_SET[size]["length"] == i.length
+
+
+
+def test_fuse_block_body_counted_once():
+    block = FuseBlock(ways=2, ratings=[10])
+    assert len(block.components) == 3  # body + two fuses
+
+
+def test_fuses_import_first():
+    import subprocess
+    import sys
+
+    r = subprocess.run(
+        [sys.executable, "-c", "from cadbuildr.electronics.fuses import FuseBlock; FuseBlock(2)"],
+        capture_output=True,
+        text=True,
+    )
+    assert r.returncode == 0, r.stderr[-500:]

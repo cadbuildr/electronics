@@ -1,6 +1,6 @@
 [project]
 name = "cadbuildr-electronics"
-version = "0.6.1"
+version = "0.6.2"
 description = "Electronics as code for CADbuildr: PCB components and a footprint-driven board framework, reference dev boards; battery cells, holders, busbars and packs (cadbuildr.electronics.batteries); enclosures generated around their contents (cadbuildr.electronics.enclosures); routed cables and wire harnesses (cadbuildr.electronics.cables); PC/104 boards and stacks (cadbuildr.electronics.pc104)"
 readme = "README.md"
 license = "MIT"

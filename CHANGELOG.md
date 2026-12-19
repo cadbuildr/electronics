@@ -4,6 +4,14 @@ All notable changes to `cadbuildr-electronics` are listed here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [0.6.2] - 2026-12-19
+
+### Fixed
+
+- `FuseBlock` adds its body once (a BOM counted it twice).
+- `cadbuildr.electronics.fuses` imports on its own (no circular import
+  through `enclosures`).
+
 ## [0.6.1] - 2026-12-19
 
 ### Changed
