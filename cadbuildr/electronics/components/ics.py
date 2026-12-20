@@ -18,7 +18,14 @@ from ..constants import (
     QFP_PIN_COUNTS,
     SOIC_PIN_COUNTS,
 )
-from .._solids import add_box, add_cylinder_z, add_pin_z
+from .._solids import (
+    add_box,
+    add_cylinder_z,
+    add_gullwing_x,
+    add_gullwing_y,
+    add_pin_z,
+    add_polygon_x,
+)
 from ..errors import FootprintError
 from ..footprint import ElectronicComponent, Footprint, Pad
 
@@ -134,17 +141,47 @@ class SOIC(ElectronicComponent):
         self.pitch = pitch
         self.body_width = body_width
         per_row = pins // 2
-        body_len = per_row * pitch + 0.6
-
-        add_box(self, body_len, body_width, 1.5, z0=0.1)
-        self.paint(COLORS.ic_black)
+        # JEDEC MS-012 body length: 4.9 mm for SOIC-8 (4 * 1.27 - 0.18).
+        body_len = (per_row - 1) * pitch + max(1.09, pitch * 0.86)
+        body_h = 1.5
+        z0 = 0.15
+        chamf = 0.25
+        bw2 = body_width / 2.0
+        # Beveled plastic body (trapezoidal cross-section along X).
+        body_pts = [
+            (-bw2 + chamf, z0),
+            (bw2 - chamf, z0),
+            (bw2, z0 + body_h * 0.45),
+            (bw2, z0 + body_h * 0.55),
+            (bw2 - chamf, z0 + body_h),
+            (-bw2 + chamf, z0 + body_h),
+            (-bw2, z0 + body_h * 0.55),
+            (-bw2, z0 + body_h * 0.45),
+        ]
+        add_polygon_x(self, body_pts, -body_len / 2.0, body_len / 2.0)
+        # Recessed pin-1 dimple.
         add_cylinder_z(
-            self, 0.4, 0.3, cx=-body_len / 2.0 + 0.7, cy=body_width / 2.0 - 0.7, z0=1.4
+            self,
+            0.35,
+            0.25,
+            cx=-body_len / 2.0 + 0.75,
+            cy=-bw2 + 0.75,
+            z0=z0 + body_h - 0.2,
+            cut=True,
         )
-        self.paint(COLORS.plastic_black)
 
-        land_y = body_width / 2.0 + 0.5
+        # Gull-wing SMD leads on both sides.
+        lead_w = min(0.45, pitch * 0.38)
+        lead_span = 1.05
+        z_mid = z0 + body_h * 0.5
         x0 = -(per_row - 1) * pitch / 2.0
+        for c in range(per_row):
+            lx = x0 + c * pitch
+            add_gullwing_y(self, lx, bw2, -1, lead_w, z_mid, span=lead_span)
+            add_gullwing_y(self, lx, bw2, +1, lead_w, z_mid, span=lead_span)
+        self.paint(COLORS.ic_black)
+
+        land_y = bw2 + 0.5
         self._pads: list[Pad] = []
         n = 1
         for c in range(per_row):
@@ -191,16 +228,46 @@ class QFP(ElectronicComponent):
         self.pitch = pitch
         self.body = body
         per_side = pins // 4
-
-        add_box(self, body, body, 1.4, z0=0.1)
-        self.paint(COLORS.ic_black)
+        body_h = 1.0
+        z0 = 0.1
+        b2 = body / 2.0
+        chamf = 0.18
+        body_pts = [
+            (-b2 + chamf, z0),
+            (b2 - chamf, z0),
+            (b2, z0 + body_h * 0.45),
+            (b2, z0 + body_h * 0.55),
+            (b2 - chamf, z0 + body_h),
+            (-b2 + chamf, z0 + body_h),
+            (-b2, z0 + body_h * 0.55),
+            (-b2, z0 + body_h * 0.45),
+        ]
+        add_polygon_x(self, body_pts, -b2, b2)
+        # Recessed pin-1 dimple.
         add_cylinder_z(
-            self, 0.5, 0.3, cx=-body / 2.0 + 1.2, cy=-body / 2.0 + 1.2, z0=1.4
+            self,
+            0.45,
+            0.25,
+            cx=-b2 + 1.1,
+            cy=-b2 + 1.1,
+            z0=z0 + body_h - 0.2,
+            cut=True,
         )
-        self.paint(COLORS.plastic_black)
 
-        land = body / 2.0 + 0.6
+        # Gull-wing SMD leads on all four sides (1.0 mm span -> 9.0 mm over 7 mm TQFP).
+        lead_w = min(0.38, pitch * 0.45)
+        lead_span = 1.0
+        z_mid = z0 + body_h * 0.5
         x0 = -(per_side - 1) * pitch / 2.0
+        for c in range(per_side):
+            pos = x0 + c * pitch
+            add_gullwing_y(self, pos, b2, -1, lead_w, z_mid, span=lead_span, thickness=0.16)
+            add_gullwing_y(self, pos, b2, +1, lead_w, z_mid, span=lead_span, thickness=0.16)
+            add_gullwing_x(self, pos, b2, -1, lead_w, z_mid, span=lead_span, thickness=0.16)
+            add_gullwing_x(self, pos, b2, +1, lead_w, z_mid, span=lead_span, thickness=0.16)
+        self.paint(COLORS.ic_black)
+
+        land = b2 + 0.6
         self._pads: list[Pad] = []
         n = 1
         for c in range(per_side):  # bottom

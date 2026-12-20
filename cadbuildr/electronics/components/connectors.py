@@ -22,6 +22,8 @@ from .._solids import (
     add_cylinder_z,
     add_obround_y,
     add_pin_z,
+    add_polygon_x,
+    add_polygon_y,
 )
 from ..errors import FootprintError
 from ..footprint import (
@@ -247,12 +249,77 @@ class ScrewTerminal(ElectronicComponent):
         self._pads = grid_pads(1, positions, pitch, pitch, drill=1.2, pad_diameter=2.4)
 
         width = positions * pitch
-        add_box(self, width, 8.0, 9.5, z0=0.0)
-        # Screw heads (cosmetic); body colour painted last so it dominates.
+        depth = 9.0
+        height = 12.5
+        y_front = -depth / 2.0
+        y_back = depth / 2.0
+        # Phoenix MKDS-style beveled housing profile in (y, z) extruded along X.
+        profile_yz = [
+            (y_front, 0.0),
+            (y_back, 0.0),
+            (y_back, height),
+            (y_front + 2.2, height),
+            (y_front, height - 3.2),
+        ]
+        add_polygon_x(self, profile_yz, -width / 2.0, width / 2.0)
+
+        pole_w = min(pitch * 0.62, 3.2)
+        well_r = min(pitch * 0.36, 1.8)
         for pad in self._pads:
-            add_cylinder_z(self, 1.4, 1.0, cx=pad.x, cy=2.5, z0=8.5)
+            # Hollow wire-entry mouth on the -Y front face.
+            add_box_y(
+                self,
+                pole_w,
+                4.2,
+                y_front - 0.01,
+                y_front + 5.5,
+                cx=pad.x,
+                cz=3.6,
+                cut=True,
+            )
+            # Inner clamp cage bar inside the mouth.
+            add_box_y(
+                self,
+                pole_w * 0.85,
+                0.7,
+                y_front + 1.5,
+                y_front + 5.2,
+                cx=pad.x,
+                cz=5.2,
+            )
+            # Recessed circular screw well on top.
+            add_cylinder_z(
+                self,
+                well_r,
+                3.2,
+                cx=pad.x,
+                cy=0.6,
+                z0=height - 3.19,
+                cut=True,
+            )
+            # Screw head inside the well with a screwdriver slot.
+            add_cylinder_z(
+                self,
+                well_r * 0.78,
+                1.4,
+                cx=pad.x,
+                cy=0.6,
+                z0=height - 3.2,
+            )
+            add_box(
+                self,
+                well_r * 1.4,
+                0.45,
+                0.6,
+                cx=pad.x,
+                cy=0.6,
+                z0=height - 2.39,
+                cut=True,
+            )
+            # Through-hole solder pin below the board.
+            add_pin_z(self, pad.x, pad.y, 0.9, top=0.0, bottom=-3.5)
         self.paint(COLORS.plastic_blue)
-        self.add_port("screw-terminal", width, 5.0, (0.0, -4.0, 4.0), (0.0, -1.0, 0.0))
+        self.add_port("screw-terminal", width, 5.0, (0.0, y_front, 3.6), (0.0, -1.0, 0.0))
         self.add_seat()
 
     def footprint(self) -> Footprint:
@@ -338,8 +405,50 @@ class USBMicroB(ElectronicComponent):
 
     def __init__(self):
         super().__init__()
-        add_box(self, 6.5, 1.5, 1.6, cy=-2.0, z0=0.4)
-        add_box(self, 7.5, 5.0, 2.5, z0=0.0)
+        # USB Micro-B D-profile (trapezoidal bottom chamfers) hollow metal shell.
+        w, d, h = 7.5, 5.0, 2.5
+        y_back, y_front = -d / 2.0, d / 2.0
+        w2 = w / 2.0
+        chamf = 0.85
+        shell_pts = [
+            (-w2 + chamf, 0.0),
+            (w2 - chamf, 0.0),
+            (w2, chamf),
+            (w2, h),
+            (-w2, h),
+            (-w2, chamf),
+        ]
+        add_polygon_y(self, shell_pts, y_back, y_front)
+        # Flared mouth lip at the front (+Y).
+        lip = 0.25
+        lip_pts = [
+            (-w2 + chamf - lip, 0.0),
+            (w2 - chamf + lip, 0.0),
+            (w2 + lip, chamf),
+            (w2 + lip, h + lip),
+            (-w2 - lip, h + lip),
+            (-w2 - lip, chamf),
+        ]
+        add_polygon_y(self, lip_pts, y_front - 0.55, y_front)
+        # Hollow D-profile plug cavity cut from the +Y mouth.
+        wall = 0.35
+        cw2 = w2 - wall
+        cav_pts = [
+            (-cw2 + chamf * 0.8, wall),
+            (cw2 - chamf * 0.8, wall),
+            (cw2, wall + chamf * 0.8),
+            (cw2, h - wall),
+            (-cw2, h - wall),
+            (-cw2, wall + chamf * 0.8),
+        ]
+        add_polygon_y(self, cav_pts, y_back + 0.7, y_front + 0.02, cut=True)
+        # Inner contact tongue inside the cavity.
+        add_box_y(self, 4.8, 0.55, y_back + 0.65, y_front - 0.7, cz=h * 0.54)
+        # Rear SMD leads + side anchor tabs.
+        for i in range(5):
+            add_box(self, 0.3, 0.9, 0.25, cx=-1.3 + i * 0.65, cy=y_back - 0.4, z0=0.0)
+        for sx in (-1, 1):
+            add_box(self, 0.6, 1.2, 0.35, cx=sx * (w2 + 0.25), cy=0.6, z0=0.0)
         self.paint(COLORS.metal_shell)
 
         self._pads = [
@@ -475,7 +584,43 @@ class HDMIConnector(ElectronicComponent):
             raise FootprintError(f"Unknown HDMI size {size!r}; pick {list(self.SIZES)}")
         w, d, h = self.SIZES[size]
         self.size, self._w, self._d = size, w, d
-        add_box(self, w, d, h, z0=0.0)
+        y_back, y_front = -d / 2.0, d / 2.0
+        w2 = w / 2.0
+        chamf = min(h * 0.34, w * 0.14)
+        # Trapezoidal HDMI Type A / C / D metal shell (bottom corners chamfered).
+        shell_pts = [
+            (-w2 + chamf, 0.0),
+            (w2 - chamf, 0.0),
+            (w2, chamf),
+            (w2, h),
+            (-w2, h),
+            (-w2, chamf),
+        ]
+        add_polygon_y(self, shell_pts, y_back, y_front)
+        # Hollow trapezoidal mouth cut from the +Y front face.
+        wall = max(0.32, h * 0.11)
+        cw2 = w2 - wall
+        cav_pts = [
+            (-cw2 + chamf * 0.85, wall),
+            (cw2 - chamf * 0.85, wall),
+            (cw2, wall + chamf * 0.85),
+            (cw2, h - wall),
+            (-cw2, h - wall),
+            (-cw2, wall + chamf * 0.85),
+        ]
+        add_polygon_y(self, cav_pts, y_back + 1.2, y_front + 0.02, cut=True)
+        # Inner contact tongue centred in the cavity.
+        add_box_y(
+            self,
+            w * 0.68,
+            max(0.45, h * 0.18),
+            y_back + 1.15,
+            y_front - 1.0,
+            cz=h * 0.54,
+        )
+        # Through-hole shield legs at the sides.
+        for sx in (-1, 1):
+            add_pin_z(self, sx * (w2 - 0.3), 0.0, 0.5, top=0.0, bottom=-2.0)
         self.paint(COLORS.metal_shell)
         n = 19
         pitch = 0.5 if size == "standard" else 0.4
@@ -514,7 +659,21 @@ class MicroSDSocket(ElectronicComponent):
 
     def __init__(self):
         super().__init__()
-        add_box(self, 11.5, 14.5, 1.8, z0=0.0)
+        w, d, h = 11.5, 14.5, 1.8
+        y_front, y_back = -d / 2.0, d / 2.0
+        # Stamped metal outer shell.
+        add_box(self, w, d, h, z0=0.0)
+        # Hollow microSD card entry slot from the -Y front face.
+        add_box_y(self, 11.05, 1.15, y_front - 0.02, y_back - 1.2, cz=0.85, cut=True)
+        # Top-cover inspection & spring-tab cutouts (characteristic Hirose/Molex silhouette).
+        add_box(self, 4.6, 3.6, 0.6, cx=0.0, cy=-1.5, z0=h - 0.5, cut=True)
+        add_box(self, 6.2, 2.0, 0.6, cx=0.0, cy=3.6, z0=h - 0.5, cut=True)
+        # Rear SMD signal fingers + 4 corner shield tabs.
+        for i in range(8):
+            add_box(self, 0.5, 1.0, 0.2, cx=-3.85 + i * 1.1, cy=y_back + 0.35, z0=0.0)
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                add_box(self, 0.7, 1.6, 0.3, cx=sx * (w / 2.0 + 0.25), cy=sy * 4.0, z0=0.0)
         self.paint(COLORS.metal_shell)
         self._pads = [
             Pad(-3.85 + i * 1.1, 5.9, drill=0.0, pad_diameter=0.7, name=str(i + 1))
@@ -524,7 +683,7 @@ class MicroSDSocket(ElectronicComponent):
             Pad(sx * 6.0, sy * 4.0, drill=0.0, pad_diameter=1.4, name=f"SH{k}")
             for k, (sx, sy) in enumerate(((-1, -1), (1, -1), (-1, 1), (1, 1)), 1)
         ]
-        self.add_port("microsd", 11.5, 1.8, (0.0, -7.25, 0.9), (0.0, -1.0, 0.0))
+        self.add_port("microsd", w, h, (0.0, y_front, h / 2.0), (0.0, -1.0, 0.0))
         self.add_seat()
 
     def footprint(self) -> Footprint:
@@ -537,11 +696,51 @@ class RJ45(ElectronicComponent):
 
     def __init__(self):
         super().__init__()
-        add_box(self, 16.0, 21.0, 13.5, z0=0.0)
-        self.paint(COLORS.metal_shell)
-        # Cable mouth.
-        add_box(self, 12.0, 3.0, 9.0, cy=-9.5, z0=2.0)
-        self.paint(COLORS.plastic_black)
+        w, d, h = 16.0, 21.0, 13.5
+        y_front = -d / 2.0
+        # Shielded outer metal housing.
+        add_box(self, w, d, h, z0=0.0)
+        # Authentic stepped 8P8C (RJ45) hollow plug cavity from the -Y face:
+        # wide main body (11.8 x 6.8 mm) + upper latch step (6.2 x 2.0 mm) + tab notch (4.2 x 1.5 mm).
+        z_bot = 1.6
+        cavity_pts = [
+            (-5.9, z_bot),
+            (5.9, z_bot),
+            (5.9, z_bot + 6.8),
+            (3.1, z_bot + 6.8),
+            (3.1, z_bot + 8.8),
+            (2.1, z_bot + 8.8),
+            (2.1, z_bot + 10.3),
+            (-2.1, z_bot + 10.3),
+            (-2.1, z_bot + 8.8),
+            (-3.1, z_bot + 8.8),
+            (-3.1, z_bot + 6.8),
+            (-5.9, z_bot + 6.8),
+        ]
+        add_polygon_y(self, cavity_pts, y_front - 0.02, y_front + 13.0, cut=True)
+        # Two recessed LED indicator windows on the upper front corners.
+        for sx in (-1, 1):
+            add_box_y(
+                self,
+                2.6,
+                2.0,
+                y_front - 0.02,
+                y_front + 1.2,
+                cx=sx * 5.2,
+                cz=h - 2.1,
+                cut=True,
+            )
+        # 8 contact fingers inside the cavity roof.
+        for i in range(8):
+            add_box_y(
+                self,
+                0.45,
+                0.4,
+                y_front + 4.5,
+                y_front + 12.8,
+                cx=-3.57 + i * 1.02,
+                cz=z_bot + 6.3,
+            )
 
         # 8 signal pins (two staggered rows) + 2 shield mounting posts.
         self._pads = []
@@ -550,20 +749,20 @@ class RJ45(ElectronicComponent):
             self._pads.append(
                 Pad(
                     -4.45 + i * 1.27,
-                    6.0 + row * 2.54,
+                    5.0 + row * 2.54,
                     drill=0.9,
                     pad_diameter=1.6,
                     name=str(i + 1),
                 )
             )
         self._pads += [
-            Pad(-7.0, 8.0, drill=3.2, pad_diameter=4.0, name="SH1"),
-            Pad(7.0, 8.0, drill=3.2, pad_diameter=4.0, name="SH2"),
+            Pad(-7.0, 6.0, drill=3.2, pad_diameter=4.0, name="SH1"),
+            Pad(7.0, 6.0, drill=3.2, pad_diameter=4.0, name="SH2"),
         ]
         for pad in self._pads:
             add_cylinder_z(self, 0.35, 3.0, cx=pad.x, cy=pad.y, z0=-3.0)
-        self.paint(COLORS.tin)
-        self.add_port("rj45", 16.0, 13.5, (0.0, -10.5, 6.75), (0.0, -1.0, 0.0))
+        self.paint(COLORS.metal_shell)
+        self.add_port("rj45", w, h, (0.0, y_front, h / 2.0), (0.0, -1.0, 0.0))
         self.add_seat()
 
     def footprint(self) -> Footprint:

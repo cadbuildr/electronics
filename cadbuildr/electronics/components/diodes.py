@@ -2,12 +2,18 @@
 
 from __future__ import annotations
 
+import math
 from typing import ClassVar
 
 from cadbuildr.foundation.library import Color, Num, OneOf, part
 
 from ..constants import COLORS, DIODES, LED_COLOR_CHOICES, LED_DIAMETERS, PITCH_100
-from .._solids import add_cylinder_z, add_cylinder_x, add_lead_z
+from .._solids import (
+    add_box,
+    add_cylinder_x,
+    add_lead_z,
+    add_revolved_z,
+)
 from ..errors import FootprintError
 from ..footprint import ElectronicComponent, Footprint, two_pad
 
@@ -42,11 +48,26 @@ class LED(ElectronicComponent):
         hexc = LED_COLOR_CHOICES.get(color, color)
 
         r = diameter / 2.0
-        # Flange at the base.
-        add_cylinder_z(self, r + 0.3, 1.0, z0=0.0)
-        # Main cylindrical body + a (approximate) domed top.
-        add_cylinder_z(self, r, diameter * 0.8, z0=1.0)
-        add_cylinder_z(self, r * 0.7, diameter * 0.25, z0=1.0 + diameter * 0.8)
+        flange_r = r + 0.4
+        flange_h = 1.0
+        barrel_h = diameter * 1.02  # ~5.1 mm on a 5 mm LED -> 8.6 mm total height
+        dome_z0 = flange_h + barrel_h
+        # Smooth revolved profile: flanged base -> cylindrical barrel -> hemispherical dome.
+        profile: list[tuple[float, float]] = [
+            (0.0, 0.0),
+            (flange_r, 0.0),
+            (flange_r, flange_h),
+            (r, flange_h),
+            (r, dome_z0),
+        ]
+        n_arc = 10
+        for i in range(1, n_arc):
+            ang = (math.pi / 2.0) * (i / n_arc)
+            profile.append((r * math.cos(ang), dome_z0 + r * math.sin(ang)))
+        profile.append((0.0, dome_z0 + r))
+        add_revolved_z(self, profile)
+        # Cathode flat cut on the -X side of the flange.
+        add_box(self, 1.0, flange_r * 2.2, flange_h + 0.02, cx=-(r + 0.5), z0=-0.01, cut=True)
         self.paint(hexc)
 
         for sx in (-1, 1):

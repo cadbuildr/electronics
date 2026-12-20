@@ -165,3 +165,105 @@ def add_revolved_z(part: Part, profile: list[tuple[float, float]], cut: bool = F
     axis = Axis(Line(sketch.origin, Point(sketch, 0.0, 1.0)))
     part.add_operation(Lathe(pen.close(), axis, cut=cut))
     return part
+
+
+def add_polygon_y(
+    part: Part,
+    points_xz: list[tuple[float, float]],
+    y0: float,
+    y1: float,
+    cut: bool = False,
+) -> Part:
+    """Closed polygon ``[(x, z), ...]`` on the XZ plane, extruded along Y from
+    ``y0`` to ``y1`` (e.g. trapezoidal HDMI / Micro-B shells, stepped RJ45)."""
+    sketch = Sketch(part.xz())
+    pen = sketch.pencil
+    x0, z0 = points_xz[0]
+    pen.move_to(float(x0), float(z0))
+    for x, z in points_xz[1:]:
+        pen.line_to(float(x), float(z))
+    # XZ sketch normal is -Y: extrusion distance d lands at y = -d.
+    part.add_operation(Extrusion(pen.close(), -float(y1), -float(y0), cut=cut))
+    return part
+
+
+def add_polygon_x(
+    part: Part,
+    points_yz: list[tuple[float, float]],
+    x0: float,
+    x1: float,
+    cut: bool = False,
+) -> Part:
+    """Closed polygon ``[(y, z), ...]`` on the YZ plane, extruded along X from
+    ``x0`` to ``x1`` (e.g. beveled terminal block cross-section, gull-wing leads)."""
+    sketch = Sketch(part.yz())
+    pen = sketch.pencil
+    y0, z0 = points_yz[0]
+    pen.move_to(float(y0), float(z0))
+    for y, z in points_yz[1:]:
+        pen.line_to(float(y), float(z))
+    part.add_operation(Extrusion(pen.close(), float(x0), float(x1), cut=cut))
+    return part
+
+
+def add_gullwing_y(
+    part: Part,
+    cx: float,
+    y_body: float,
+    side: int,
+    lead_width: float,
+    z_mid: float,
+    span: float = 1.05,
+    thickness: float = 0.2,
+) -> Part:
+    """Gull-wing SMD lead exiting the IC body at ``y = side * y_body``
+    (``side`` is ``+1`` or ``-1``) and landing at ``z = 0``."""
+    s = float(side)
+    y0 = s * (y_body - 0.15)
+    y_knee = s * (y_body + span * 0.35)
+    y_heel = s * (y_body + span * 0.55)
+    y_tip = s * (y_body + span)
+    t = thickness
+    # Closed polygon in (y, z) following top edge out and bottom edge back
+    pts = [
+        (y0, z_mid + t / 2.0),
+        (y_knee + s * t * 0.5, z_mid + t / 2.0),
+        (y_heel + s * t * 0.5, t),
+        (y_tip, t),
+        (y_tip, 0.0),
+        (y_heel - s * t * 0.5, 0.0),
+        (y_knee - s * t * 0.5, z_mid - t / 2.0),
+        (y0, z_mid - t / 2.0),
+    ]
+    return add_polygon_x(part, pts, cx - lead_width / 2.0, cx + lead_width / 2.0)
+
+
+def add_gullwing_x(
+    part: Part,
+    cy: float,
+    x_body: float,
+    side: int,
+    lead_width: float,
+    z_mid: float,
+    span: float = 1.0,
+    thickness: float = 0.2,
+) -> Part:
+    """Gull-wing SMD lead exiting the IC body at ``x = side * x_body``
+    (``side`` is ``+1`` or ``-1``) and landing at ``z = 0``."""
+    s = float(side)
+    x0 = s * (x_body - 0.15)
+    x_knee = s * (x_body + span * 0.35)
+    x_heel = s * (x_body + span * 0.55)
+    x_tip = s * (x_body + span)
+    t = thickness
+    pts = [
+        (x0, z_mid + t / 2.0),
+        (x_knee + s * t * 0.5, z_mid + t / 2.0),
+        (x_heel + s * t * 0.5, t),
+        (x_tip, t),
+        (x_tip, 0.0),
+        (x_heel - s * t * 0.5, 0.0),
+        (x_knee - s * t * 0.5, z_mid - t / 2.0),
+        (x0, z_mid - t / 2.0),
+    ]
+    return add_polygon_y(part, pts, cy - lead_width / 2.0, cy + lead_width / 2.0)

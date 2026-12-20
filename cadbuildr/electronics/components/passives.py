@@ -14,7 +14,7 @@ from ..constants import (
     PITCH_100,
     RESISTOR_VALUES,
 )
-from .._solids import add_box, add_cylinder_z, add_cylinder_x, add_lead_z
+from .._solids import add_box, add_cylinder_x, add_cylinder_y, add_cylinder_z, add_lead_z
 from ..errors import FootprintError
 from ..footprint import ElectronicComponent, Footprint, Pad, two_pad
 
@@ -145,11 +145,19 @@ class CeramicCapacitor(ElectronicComponent):
         super().__init__()
         self.value = value
         self.lead_spacing = lead_spacing
-        z0 = 2.0
-        add_box(self, max(4.0, lead_spacing + 1.2), 1.6, 4.5, z0=z0)
-        self.paint(COLORS.ceramic_tan)
+        # Dipped ceramic disc body: rounded coin face along Y + epoxy lead shoulders.
+        disc_r = max(2.5, lead_spacing * 0.95)
+        disc_t = 2.4
+        cz = disc_r + 1.8
+        add_cylinder_y(self, disc_r, -disc_t * 0.32, disc_t * 0.32, cz=cz)
+        add_cylinder_y(self, disc_r * 0.86, -disc_t * 0.5, disc_t * 0.5, cz=cz)
         for sx in (-1, 1):
-            add_lead_z(self, sx * lead_spacing / 2.0, 0.0, radius=0.22, depth=3.0)
+            lx = sx * lead_spacing / 2.0
+            # Epoxy dip shoulder around each lead exiting the bottom of the disc.
+            add_cylinder_z(self, 0.55, 1.6, cx=lx, cy=0.0, z0=1.2)
+            # Wire lead running from inside the disc down through the board.
+            add_cylinder_z(self, 0.25, cz - 0.5 + 3.0, cx=lx, cy=0.0, z0=-3.0)
+        self.paint(COLORS.ceramic_tan)
         self.add_seat()
 
     def footprint(self) -> Footprint:

@@ -9,7 +9,7 @@ from typing import ClassVar
 
 from cadbuildr.foundation.library import Num, OneOf, part
 
-from .._solids import add_box, add_box_y
+from .._solids import add_box, add_box_y, add_cylinder_z
 from ..constants import COLORS
 from ..errors import FootprintError
 from ..footprint import ElectronicComponent, Footprint, Pad
@@ -68,30 +68,51 @@ class RFModule(ElectronicComponent):
         w, l, t = m["w"], m["l"], m["t"]
         cw, cl, ch = m["can"]
         self._w, self._l = w, l
-        # can sits at the -Y end, the antenna strip at +Y
-        can_cy = -l / 2.0 + 0.6 + cl / 2.0
-        add_box(self, cw, cl, ch, cy=can_cy, z0=t)
-        self.paint(COLORS.metal_shell)
+        # Module PCB substrate.
         add_box(self, w, l, t, z0=0.0)
-        self.paint(MODULE_PCB)
-        self.height = t + ch
+        # Castellated half-hole notches along the left, bottom, and right edges.
         left, bottom, right = m["pads"]
         p = m["pitch"]
         pads: list[Pad] = []
         n = 1
         y_top = l / 2.0 - m["ant"] - 0.9
         for i in range(left):
-            pads.append(Pad(-w / 2.0 + 0.45, y_top - i * p, pad_diameter=0.9, name=str(n)))
+            py = y_top - i * p
+            pads.append(Pad(-w / 2.0 + 0.45, py, pad_diameter=0.9, name=str(n)))
+            add_cylinder_z(self, 0.38, t + 0.02, cx=-w / 2.0, cy=py, z0=-0.01, cut=True)
             n += 1
         for i in range(bottom):
-            pads.append(Pad((-(bottom - 1) / 2.0 + i) * p, -l / 2.0 + 0.45, pad_diameter=0.9,
-                            name=str(n)))
+            px = (-(bottom - 1) / 2.0 + i) * p
+            pads.append(Pad(px, -l / 2.0 + 0.45, pad_diameter=0.9, name=str(n)))
+            add_cylinder_z(self, 0.38, t + 0.02, cx=px, cy=-l / 2.0, z0=-0.01, cut=True)
             n += 1
         for i in range(right):
-            pads.append(Pad(w / 2.0 - 0.45, y_top - (right - 1 - i) * p, pad_diameter=0.9,
-                            name=str(n)))
+            py = y_top - (right - 1 - i) * p
+            pads.append(Pad(w / 2.0 - 0.45, py, pad_diameter=0.9, name=str(n)))
+            add_cylinder_z(self, 0.38, t + 0.02, cx=w / 2.0, cy=py, z0=-0.01, cut=True)
             n += 1
         self._pads = pads
+
+        # Stamped metal RF shield can at the -Y end with recessed top bezel.
+        can_cy = -l / 2.0 + 0.6 + cl / 2.0
+        add_box(self, cw, cl, ch - 0.2, cy=can_cy, z0=t)
+        add_box(self, cw - 0.6, cl - 0.6, 0.2, cy=can_cy, z0=t + ch - 0.2)
+        add_box(self, cw - 2.2, cl - 2.2, 0.12, cy=can_cy, z0=t + ch - 0.11, cut=True)
+
+        # Meandered PCB trace antenna relief on the +Y antenna strip.
+        ant_y0 = l / 2.0 - m["ant"] + 0.8
+        ant_h = m["ant"] - 1.6
+        ant_w = w - 2.4
+        n_bars = 5
+        bar_step = ant_w / n_bars
+        for k in range(n_bars):
+            bx = -ant_w / 2.0 + (k + 0.5) * bar_step
+            add_box(self, 0.6, ant_h, 0.12, cx=bx, cy=ant_y0 + ant_h / 2.0, z0=t)
+            if k < n_bars - 1:
+                bridge_y = ant_y0 + (ant_h - 0.3 if k % 2 == 0 else 0.3)
+                add_box(self, bar_step + 0.6, 0.6, 0.12, cx=bx + bar_step / 2.0, cy=bridge_y, z0=t)
+        self.paint(COLORS.metal_shell)
+        self.height = t + ch
         from cadbuildr.foundation import make_anchor
 
         self.add_anchor(
@@ -140,12 +161,22 @@ class FPCConnector(ElectronicComponent):
         self.positions, self.pitch = n, pitch
         w, d, h = (n - 1) * pitch + 4.6, 4.2, 1.6
         self._w, self._d = w, d
+        slot_w = (n - 1) * pitch + 1.2
+        # Main moulded housing + raised rear flip-lock actuator bail.
         add_box(self, w, d, h, z0=0.0)
-        # cable slot in the -Y face (the housing is open there)
-        add_box_y(self, (n - 1) * pitch + 1.2, 0.3, -d / 2.0 - 0.01, d / 2.0 - 1.0,
-                  cz=0.8, cut=True)
-        self.paint(COLORS.plastic_black)
+        add_box(self, slot_w + 1.0, 1.4, 0.45, cy=d / 2.0 - 0.9, z0=h)
+        # Open cable entry slot on the -Y front face.
+        add_box_y(self, slot_w, 0.45, -d / 2.0 - 0.02, d / 2.0 - 1.0, cz=0.8, cut=True)
+        # Recessed front side notches + SMD metal hold-down tabs.
+        for sx in (-1, 1):
+            add_box(self, 0.9, 1.2, h * 0.5, cx=sx * (w / 2.0 - 0.4), cy=-d / 2.0 + 0.6, z0=h * 0.5 + 0.01, cut=True)
+            add_box(self, 1.1, 1.4, 0.25, cx=sx * (w / 2.0 - 0.55), cy=-0.8, z0=0.0)
         xs = [(-(n - 1) / 2.0 + i) * pitch for i in range(n)]
+        # Rear SMD solder tails along +Y.
+        tail_w = min(0.3, pitch * 0.45)
+        for x in xs:
+            add_box(self, tail_w, 0.9, 0.2, cx=x, cy=d / 2.0 + 0.35, z0=0.0)
+        self.paint(COLORS.plastic_black)
         self._pads = [Pad(x, d / 2.0 + 0.4, pad_diameter=min(0.3, pitch * 0.6), name=str(i + 1))
                       for i, x in enumerate(xs)]
         self._pads += [Pad(sx * (w / 2.0 - 0.6), -0.8, pad_diameter=1.2, name=f"MP{k}")
