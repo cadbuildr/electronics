@@ -1,4 +1,4 @@
-"""Sheet-metal U + lid: a U-shaped base (floor + the two X side walls +
+r"""Sheet-metal U + lid: a U-shaped base (floor + the two X side walls +
 short end flanges) and an inverted-U lid (top + the two Y end walls) that
 slides over it, screwed through its ends into the base flanges.
 
