@@ -114,5 +114,9 @@ requires = [
 ]
 build-backend = "hatchling.build"
 
+[tool.cadbuildr.hub]
+kind = "library"
+preview = "docs/gallery/components.png"
+
 [tool.cadbuildr.project]
 template = "library"

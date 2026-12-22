@@ -1,6 +1,6 @@
 ---
 name: cadbuildr-electronics
-description: PCBs on foundation anchors + interfaces — parametric components (resistors, caps, LEDs, headers/sockets, USB-A/Micro-B/C, HDMI, microSD, JST, RJ45, DIP/SOIC/QFP, SOT/QFN/TO packages from catalog data) that carry their own footprint; PCB.place(part, ref, x, y, rotation, side) drills the board and seats the body from one anchor, top or bottom side. Ready boards (Arduino Uno/Nano/Mega, Raspberry Pi/Zero/Pico, ESP32, Feather, OLED/LCD modules) expose ScrewHole mounting holes (mount_<n>) and ConnectorPort anchors (port_<ref>); standoffs, stdlib screws and a generated enclosure tray connect to them. Also batteries (cadbuildr.electronics.batteries: sourced cell catalogue cylindrical/prismatic LFP/pouch/coin/primary/SLA, IEC 61960 designations, holders, CellPack, nickel strips, busbars, compression fixtures, pack.check() and the 12-step pack design guide) and enclosures (cadbuildr.electronics.enclosures: Enclosure(contents=[...], style=PrintedShell|SheetMetalShell|FlatPackBox|ExtrudedBox|RackShell) derives a case from its contents' extents, mounting holes and ports, with glands, membrane vents, gaskets and IP intent; BoardEnclosure for one ready board); FPV drone electronics from real SKUs (cadbuildr.electronics.fpv: FlightStack FC/ESC stack, MicroCamera, VideoTransmitter, LollipopAntenna, Receiver, LipoPack); routed cables and wire harnesses (cadbuildr.electronics.cables: Harness runs between ConnectorPorts with filleted routes, service loops over robot joints, plug kinds matching port kinds, cut lengths, cables/connectors/cut-list CSVs and BOM rows, bend/stock/reach checks CBL-001..005).
+description: "Covers PCBs, placed parts, ready boards, generated enclosures, cables, batteries and FPV parts in cadbuildr.electronics. Read before modelling any electronics."
 ---
 
 # cadbuildr-electronics
@@ -8,18 +8,22 @@ description: PCBs on foundation anchors + interfaces — parametric components (
 Printed-circuit boards and the parts that go on them. **Never model a
 resistor, header, IC package or a dev board by hand, and never compute pad,
 hole or port positions yourself — place the part and the library does both;
-connect hardware and enclosures to the board's interfaces.** Needs
-`cadbuildr-foundation>=0.3.0` (library configurables, interfaces).
+connect hardware and enclosures to the board's interfaces.**
+
+## Quick start
+
+`pip install cadbuildr-electronics` (needs `cadbuildr-foundation>=0.3.0`).
+
+Most used: `PCB` + `pcb.place(...)`, the components (`PinHeader`,
+`FemaleHeader`, `Resistor`, `LED`, `CeramicCapacitor`, `USBTypeC`, `SOIC`,
+`SOTPackage`, `CatalogPart`, `Standoff`), the ready boards in
+`cadbuildr.electronics.boards` (`RaspberryPi`, `ArduinoUno`, `ESP32DevKit`…),
+`BoardInEnclosure` / `PCBEnclosure` for a tray, and
+`cadbuildr.electronics.enclosures.Enclosure` for a case around several parts.
 
 ```python
 from cadbuildr.foundation import show
-from cadbuildr.electronics import (
-    PCB, PinHeader, FemaleHeader, Resistor, ResistorSMD, LED, CeramicCapacitor,
-    ElectrolyticCapacitor, Diode, ScrewTerminal, USBMicroB, USBTypeA, USBTypeC,
-    HDMIConnector, MicroSDSocket, JSTConnector, RJ45, BarrelJack, DIP, SOIC, QFP,
-    Crystal, TactileButton, SlideSwitch, Buzzer, Standoff,
-    SOTPackage, QFNPackage, SmallOutlinePackage, TOPackage, ChipPackage, CatalogPart,
-)
+from cadbuildr.electronics import PCB, PinHeader, Resistor, SOIC, SOTPackage, USBTypeC
 
 pcb = PCB(50, 30, thickness=1.6, color="blue")       # board centred on the origin
 pcb.place(PinHeader(positions=6), ref="J1", x=-18, y=10)
@@ -30,6 +34,24 @@ pcb.place(USBTypeC(), ref="J2", x=0, y=15 - 3.65)     # mouth on the top edge
 pcb.mounting_holes_rect(3, 3)                         # four M3 holes, 3 mm from the corners
 show(pcb)
 ```
+
+Other components in `cadbuildr.electronics`: `ResistorSMD`,
+`ElectrolyticCapacitor`, `Diode`, `ScrewTerminal`, `USBMicroB`, `USBTypeA`,
+`HDMIConnector`, `MicroSDSocket`, `JSTConnector`, `RJ45`, `BarrelJack`,
+`DIP`, `QFP`, `Crystal`, `TactileButton`, `SlideSwitch`, `Buzzer`,
+`QFNPackage`, `SmallOutlinePackage`, `TOPackage`, `ChipPackage`.
+
+Gotchas:
+
+- Each `ref` is unique per board and each component instance is placed once
+  (else `PlacementError`): build a new part per ref.
+- `rotation` is counter-clockwise seen from the top, on both sides;
+  `side="bottom"` mirrors the lands for you — don't pre-mirror a footprint.
+- Mate standoffs, screws and cases to the board's interfaces (`mount_<n>`,
+  `mount_<n>_under`, `port_<ref>`), never to coordinates you computed.
+- Query anchors on the objects you built (`pcb.board`, the part), not on
+  `assembly.components`.
+- Errors (`ElectronicsError` and subclasses) name the fix: read the message.
 
 ## Placement = one anchor, two effects
 
@@ -91,6 +113,33 @@ group `heatsink`); `Standoff` `top` (`NutSeat`), `bottom` (`NutSeat`, or
 `ScrewHead` for male-female). Query anchors on the objects you built
 (`pcb.board`, the part), not on `assembly.components`.
 
+## Ready boards, modules and catalog
+
+- `from cadbuildr.electronics.boards import ArduinoUno, ArduinoNano,
+  ArduinoMega, RaspberryPi, RaspberryPiZero, RaspberryPiPico, ESP32DevKit,
+  Feather, OledModule, CharacterLCD` — each is a `PCB` subclass with real
+  outline / hole / connector positions (stylised population).
+  `Feather(mcu="RP2040")`, `OledModule("0.96")`, `CharacterLCD("1602")`.
+- `MacroKeypad(rows, cols)` — a worked keypad board.
+- Package families (inputs are `OneOf` tables of `data/packages.json`):
+  `ChipPackage("C_0603")`, `SmallOutlinePackage("TSSOP-20")`,
+  `QuadFlatPackage("LQFP-48")`, `QFNPackage("QFN-32_5x5")`,
+  `DualInlinePackage("DIP-8")`, `SOTPackage("SOT-23-5")`,
+  `TOPackage("TO-220-3")`; by MPN: `CatalogPart("AMS1117-3.3")` or
+  `Catalog.load().build_part("NE555P")` (see `docs/SCALING.md`).
+- Errors: `ElectronicsError` (a `ValueError`) and its subclasses
+  `PlacementError`, `FootprintError`, `UnknownPackage`, `UnknownPart`,
+  `EnclosureError` — read the message, it names the fix.
+
+## Mounting holes
+
+- `pcb.mounting_holes_rect(inset_x, inset_y, diameter=3.2)` — four holes
+  from an `Anchor.linear_pattern` grid off the board's `top` anchor.
+- `pcb.mounting_hole(x, y, diameter=3.2, screw=None)` — one hole + its two
+  `ScrewHole` interfaces.
+- `pcb.board.drill_operations(anchor, diameter)` — a bare through `Hole` at
+  any anchor on a board face (no interface).
+
 ## Board trays (`PCBEnclosure`, `BoardInEnclosure`)
 
 ```python
@@ -108,15 +157,6 @@ sideways `port_<ref>` within `reach` of a wall). `PanelCutout` <->
 `ConnectorPort` is a slider along the port axis: connecting them as a loop
 checks the opening is centred on the connector. Up-facing ports (headers,
 JST, buttons, displays) need a lid (not generated yet).
-
-## Mounting holes
-
-- `pcb.mounting_holes_rect(inset_x, inset_y, diameter=3.2)` — four holes
-  from an `Anchor.linear_pattern` grid off the board's `top` anchor.
-- `pcb.mounting_hole(x, y, diameter=3.2, screw=None)` — one hole + its two
-  `ScrewHole` interfaces.
-- `pcb.board.drill_operations(anchor, diameter)` — a bare through `Hole` at
-  any anchor on a board face (no interface).
 
 ## Custom parts
 
@@ -202,258 +242,6 @@ WiredCellHolder()                            # 2 x 18650 series, mount_1/2 (M3),
 Write a new bought part's line with `Purchase(...)` + `bom_of(...)`
 (`cadbuildr.electronics.purchase`). Boards bought as one item return
 `explode=False`, so the BOM shows one line, not their chips.
-
-## PC/104 boards and stacks (`cadbuildr.electronics.pc104`)
-
-```python
-from cadbuildr.electronics.pc104 import BOARD, HEADER, PC104Board, PC104Stack
-
-eps = PC104Board(top_height=11, label="EPS", pn="SPC-1101")    # components block 11 mm tall
-obc = PC104Board(top_height=0, label="OBC carrier", carry=[(module, (0, -8))])
-stack = PC104Stack([eps, obc])        # bottom-up on four M3 tie rods + spacers
-```
-
-- `BOARD`: PC/104 v2.4 outline 3.550 x 3.775 in, the four (asymmetric)
-  mounting holes, 0.600 in stack pitch, component height limits.
-  `HEADER`: CubeSat Kit H1/H2 stack-through headers (2 x 26, 2.54 mm).
-- Board frame: centre on Z, bottom face z = 0, +Z component side, headers
-  along the +Y edge. Interfaces `h1_socket`/`h2_socket` (top) and
-  `h1_pins`/`h2_pins` (bottom) mate board to board; anchors `bottom`, `top`.
-- `carry=[(module, (x, y))]`: daughter modules on M2 x 9 standoffs instead
-  of the component block. `compose_board` / `daughter_holes` are the blocks
-  catalog templates use to build vendor boards.
-- `APPROXIMATED` lists what is drawn without a published value (header
-  position and body, component block, tie-rod clamping).
-
-## Batteries (`cadbuildr.electronics.batteries`)
-
-Was `cadbuildr-batteries` (`import cadbuildr.batteries` still works for one
-release, with a DeprecationWarning). Items have ids
-`electronics.batteries:<Class>`.
-
-Use it whenever a model contains a battery cell or a pack. Every number
-comes from the published sources
-(source keys `[Sn]` in the
-docstrings). A figure the sources do not give raises `UnknownValueError`:
-pass it from your datasheet, never guess it. The case comes from
-`cadbuildr.electronics.enclosures`.
-
-```python
-from cadbuildr.foundation import show
-from cadbuildr.electronics.batteries import CellPack
-from cadbuildr.electronics.enclosures import Enclosure, PrintedShell, gland_for
-
-pack = CellPack(cell="26650", series=4, parallel=4, gap=2.0, plenum=True,
-                group_current=20, cell_voltage=3.2, capacity_ah=CAPACITY_AH)
-case = Enclosure(contents=[pack],
-                 style=PrintedShell(closure="screws", gasket=1.5, wall=4.0),
-                 glands=[("+x", gland_for(LEAD_OD), LEAD_OD)],
-                 membrane_vents=[("-x", "M12")], ip="IP67")
-print([i for i in case.check() if i["severity"] != "info"])   # [] = backed design
-show(case)
-```
-
-`CAPACITY_AH` and `LEAD_OD` are yours: the catalogue has no capacities and a
-wire gauge is not a cable OD.
-
-### The design guide (12 steps)
-
-#### 1. Parse the prompt into a pack spec
-
-- Chemistry and cell (SKU or size), S, P, target V, Ah and Wh.
-- Continuous and peak current, IP target, connector, wire AWG, mounting.
-- Anything missing gets a **named default** and you say so in the answer
-  (`cell="18650"`, `ip="IP54"`, `connector=connector_for(current)`).
-
-#### 2. Pick cells from the catalogue, never from the name
-
-```python
-from cadbuildr.electronics.batteries import CylindricalCell, PrismaticCell, PouchCell, cylindrical_envelope, parse
-
-cylindrical_envelope("21700")                 # (21.55, 70.15): Molicel P45B max [S19][S20]
-CylindricalCell(cell="18650", top="protected")  # Samsung 35E + 4.5 mm protected top
-PrismaticCell(model="EVE LF304").spec.preload   # (3000.0, 7000.0) N
-PouchCell(model="503450", end_of_life=True)     # +10 % thickness [S44]
-parse("ICR19/66")                               # IEC 61960: max 19 x 66
-```
-
-- Size pockets from the datasheet **max** envelope and the top style
-  (flat / button / protected: +0 / +2 / +4.5 mm).
-- Pack energy is `S x P x V x Ah`. `pack.check()` warns above **100 Wh**
-  per battery and **20 Wh** per cell (IATA small-battery limits [S139]):
-  above them the pack ships as PI 965 Section IA (UN3480, <= 30 % SOC).
-
-#### 3. Layout
-
-- S along X, P along Y (`CellPack`, `CellHolder`).
-- **Square** grid: simple strips and printed holders; the default for
-  P <= 4. **Honeycomb** (`grid="honeycomb"`, rows `pitch x sqrt(3)/2`): about
-  13 % smaller footprint, zig-zag strips; use it when the footprint is the
-  constraint.
-- Pitch = D_max + fit + web. Cell gap **>= 2 mm** (`gap=2.0`) for
-  propagation; **3 mm + mica** (`gap=3.0, mica=True`) for high energy
-  [S145]. The legacy 1.9 mm gap is a `check()` warning.
-- Polarity alternates per series group, so the positive caps vent **both
-  up and down**: choose the vent side and the BMS side (`vent_faces`).
-
-#### 4. Interconnect
-
-```python
-from cadbuildr.electronics.batteries import strip_grade, strip_layers, Busbar, busbar_for
-
-strip_grade(7.5)          # "acceptable" per 0.2 x 7 strip (table B [S76])
-strip_layers(20)          # 3 stacked 0.2 x 7 strips
-busbar_for(250)           # "1/8 x 1" (270 A [S77])
-Busbar(model="EVE LF280K", bar="1/8 x 1", current=200)   # holes from pole c-c, slotted
-```
-
-- Size strips from **table B**, never table A. Above about 10-15 A per group
-  stack layers or move to copper / busbars.
-- Busbar holes come from the pole c-c (123.0 mm LF280K) plus the gap,
-  slotted for tolerance and swelling; torque <= 6-8 N.m [S33][S35].
-- Creepage **>= 1.25 mm** across plastic between opposite-polarity strips
-  and busbars for packs up to 63 V (IEC 60664-1 PD2 group III [S137]);
-  `pack.check()` measures it (4.0 mm above 63 V, the 400 V row).
-
-#### 5. BMS and sensing
-
-```python
-from cadbuildr.electronics import BMSBoard, balance_header
-BMSBoard(model="Daly 4S LFP 60A")    # 80 x 61 x 16 outline [S84]
-balance_header(4)                    # JST XH, S + 1 = 5 pins, 14.9 mm wide [S81]
-```
-
-- Board outline by S and current; balance header = **XH S + 1**.
-- The board sits on a 1 mm insulating pad over the strips (`CellPack`
-  draws `bms_pad`). Thermistors at the block centre
-  (`holder.thermistor_centre`) and beside the FETs [S125].
-- Short, equal balance leads.
-
-#### 6. Power path
-
-```python
-from cadbuildr.electronics import PowerConnector, connector_for, Fuse, ring_terminal
-from cadbuildr.stdlib.standards.wire import wire_for, ampacity
-
-connector_for(40)            # "XT90": XT60 is 30 A continuous [S86]..[S89]
-Fuse(name="MIDI")            # fuse close to pack +
-ring_terminal(10, "1/4in")   # ring by AWG and imperial stud (metric unknown)
-wire_for(40, ambient=35)     # 10 AWG: ampacity with the 0.82 derating [S95]
-```
-
-- Main fuse close to the pack + terminal (MIDI / MEGA / Class T by current).
-- Connector vs wire by current; Anderson outlines are unknown (they raise).
-
-#### 7. Enclosure
-
-- Pass the pack as `contents` of `Enclosure`; the style follows the
-  process (`PrintedShell`, `SheetMetalShell`...).
-- Sealed: the wall must be >= groove + 1.6 mm (1.5 mm ISO 3601 cord: 3.7 mm).
-- Glands from the **measured cable OD** against the clamp range:
-  `gland_for(od)` and `glands=[(wall, thread, od)]` (Lapp ST-M [S110]).
-  `pack.check()` reports each lead gland against its OD.
-- The IP target decides vents: slots / hex / round only up to IP4X /
-  IP5X-with-filter; **IP6X / IPX7 need a membrane vent**
-  (`membrane_vents=[("-x", "M12")]`, Gore PolyVent [S112]) and no openings
-  (`ip="IP67"` enforces it). Put a degassing vent at the vent plenum
-  (`degassing_vent=(wall, "Gore MultiVent", hole_from_datasheet)`).
-
-#### 8. Thermal vs sealing
-
-- Sealed means conduction only: cells or BMS FETs against the wall through
-  a gap pad, or an aluminium base / heat-sink lid.
-- The closure must hold the gasket squeeze: close sealed cases with
-  **screws**. A snap lid over a gasket is a `check()` warning (load data
-  unknown).
-
-#### 9. Mechanical
-
-- Retain both cell ends (cups >= 10 mm [S148]) against shock and vibration
-  (UN 38.3 T3 / T4 [S131]).
-- Strain-relieve every lead (glands or clamp bosses); no load on solder or
-  weld joints.
-- Prismatic: `CompressionFixture` sized to the preload and the end-of-life
-  swelling force (LF304 30 kN, MB31 50 kN [S35][S37]).
-- Pouch: +10 % thickness with compliant foam (`end_of_life=True`).
-
-#### 10. Labelling and service
-
-- A flat label area of at least 100 x 70 mm for rating, chemistry, Wh and
-  polarity [S142]; polarity marks next to the terminals.
-- Access to the balance connector and the fuse without opening the cell block.
-
-#### 11. Verify
-
-- `pack.check()` and `case.check()` show **no warnings** (infos are notes:
-  read them, they name what was not checked).
-- Screenshot in the Prototype (iso plus an orthographic front / top / side)
-  and describe each image before judging it.
-- Report V, Ah, Wh, mass (sum of cell masses + an estimate) and the IP
-  claim, with what backs it (gasket, membrane vent, screwed lid, cable ODs).
-
-#### 12. Never
-
-- Size from nominal names (`18650` is not 18 x 65: the 35E is 18.55 x 65.25).
-- Cover vent caps with solid strips: keep >= 2 mm free (`plenum=True` [S147]).
-- Claim IP67 with slot vents (or with a snap lid over the gasket).
-- Invent connector, fuse, gland or vent outlines: use the library parts, and
-  pass datasheet values where they raise `UnknownValueError`.
-
-### pack.check()
-
-`CellPack.check()` returns issues in the `assembly.check()` shape
-(`{severity, code, interfaces, components, delta, message, fix}`):
-
-| code | severity | rule |
-|---|---|---|
-| `battery.energy` / `battery.cell_energy` | warning above 100 Wh / 20 Wh per cell; info when V or Ah unknown | [S139] |
-| `battery.strip_current` | error above table B acceptable; info otherwise or when `group_current` is unset | [S76] |
-| `battery.creepage` | error below 1.25 mm (4.0 mm above 63 V) between strips of different groups on a face | [S137] |
-| `battery.cell_gap` | warning below 2 mm | [S145] |
-| `battery.vent_clearance` | warning below 2 mm free above the caps | [S147] |
-| `battery.gland_cable_od` | error outside the clamp range; info (warning for IPX5+) without an OD | [S110] |
-
-`Busbar.check()` reports `battery.busbar_current` against the copper
-ampacity [S77] (over-current already raises at construction).
-
-### Pack internals
-
-```python
-from cadbuildr.electronics.batteries import CellHolder, CellPack, CompressionFixture
-
-CellHolder(cell="18650", columns=4, rows=3, grid="honeycomb", gap=2.0)
-CellPack(cell="18650", series=4, parallel=2, gap=2.0, plenum=True, group_current=15)
-CompressionFixture(model="EVE LF304", cells=4, rod="M10").rod_stress   # MPa at 30 kN EOL
-```
-
-Runnable examples: `examples/batteries/pack_4s2p_plenum.py`,
-`examples/batteries/busbar_lf280k.py`, `examples/batteries/compression_lf304.py`,
-and the sealed 4S4P 26650 case in
-`examples/enclosures/battery_pack_4s4p_26650.py`.
-
-## FPV drone electronics (`cadbuildr.electronics.fpv`)
-
-Real SKUs with published sizes (`fpv.SOURCES`); `*_EST` keys are drawn values, named so.
-
-```python
-from cadbuildr.electronics.fpv import (
-    FlightStack, MicroCamera, VideoTransmitter, LollipopAntenna,
-    Receiver, RxAntennaTube, LipoPack,
-)
-stack = FlightStack("speedybee-f405-v4-55a", pigtail_run=60, pigtail_rise=20)
-pack = LipoPack("tattu-r-line-v3-6s-1300")   # V4 / V6 too (LIPOS)
-```
-
-- `FlightStack`: 30.5 mm FC over 4-in-1 ESC, MCU / gyro / MOSFETs / pads /
-  JST-SH / USB-C, grommets, nylon nuts, low-ESR capacitor on the battery
-  pads, XT60 pigtail sized by `pigtail_run` / `pigtail_rise`. Interfaces
-  `bottom` (on a frame's stack plate) and `xt60`.
-- `MicroCamera` (19 mm, `side_left` / `side_right` on side plates),
-  `VideoTransmitter` (`back`), `LollipopAntenna` (`mount` on a printed
-  mount), `Receiver` (`back`), `RxAntennaTube` (`base` on an arm).
-- `LipoPack`: wrap, label, cell edges, main leads to an XT60 (`xt60`,
-  mates the stack's), balance lead + JST-XH, `bottom`. `pack.lead_end`
-  says where the XT60 hangs (pack frame), for sizing the pigtail.
 
 ## Cables and harnesses (`cadbuildr.electronics.cables`)
 
@@ -739,3 +527,255 @@ inner radius and reports flat blanks in `case.checks`.
   shorter than the wall.
 - `case.checks` lists openings no wall reaches (too far inside) and styles that
   do not use mounting holes (extruded card guides).
+
+## PC/104 boards and stacks (`cadbuildr.electronics.pc104`)
+
+```python
+from cadbuildr.electronics.pc104 import BOARD, HEADER, PC104Board, PC104Stack
+
+eps = PC104Board(top_height=11, label="EPS", pn="SPC-1101")    # components block 11 mm tall
+obc = PC104Board(top_height=0, label="OBC carrier", carry=[(module, (0, -8))])
+stack = PC104Stack([eps, obc])        # bottom-up on four M3 tie rods + spacers
+```
+
+- `BOARD`: PC/104 v2.4 outline 3.550 x 3.775 in, the four (asymmetric)
+  mounting holes, 0.600 in stack pitch, component height limits.
+  `HEADER`: CubeSat Kit H1/H2 stack-through headers (2 x 26, 2.54 mm).
+- Board frame: centre on Z, bottom face z = 0, +Z component side, headers
+  along the +Y edge. Interfaces `h1_socket`/`h2_socket` (top) and
+  `h1_pins`/`h2_pins` (bottom) mate board to board; anchors `bottom`, `top`.
+- `carry=[(module, (x, y))]`: daughter modules on M2 x 9 standoffs instead
+  of the component block. `compose_board` / `daughter_holes` are the blocks
+  catalog templates use to build vendor boards.
+- `APPROXIMATED` lists what is drawn without a published value (header
+  position and body, component block, tie-rod clamping).
+
+## FPV drone electronics (`cadbuildr.electronics.fpv`)
+
+Real SKUs with published sizes (`fpv.SOURCES`); `*_EST` keys are drawn values, named so.
+
+```python
+from cadbuildr.electronics.fpv import (
+    FlightStack, MicroCamera, VideoTransmitter, LollipopAntenna,
+    Receiver, RxAntennaTube, LipoPack,
+)
+stack = FlightStack("speedybee-f405-v4-55a", pigtail_run=60, pigtail_rise=20)
+pack = LipoPack("tattu-r-line-v3-6s-1300")   # V4 / V6 too (LIPOS)
+```
+
+- `FlightStack`: 30.5 mm FC over 4-in-1 ESC, MCU / gyro / MOSFETs / pads /
+  JST-SH / USB-C, grommets, nylon nuts, low-ESR capacitor on the battery
+  pads, XT60 pigtail sized by `pigtail_run` / `pigtail_rise`. Interfaces
+  `bottom` (on a frame's stack plate) and `xt60`.
+- `MicroCamera` (19 mm, `side_left` / `side_right` on side plates),
+  `VideoTransmitter` (`back`), `LollipopAntenna` (`mount` on a printed
+  mount), `Receiver` (`back`), `RxAntennaTube` (`base` on an arm).
+- `LipoPack`: wrap, label, cell edges, main leads to an XT60 (`xt60`,
+  mates the stack's), balance lead + JST-XH, `bottom`. `pack.lead_end`
+  says where the XT60 hangs (pack frame), for sizing the pigtail.
+
+## Batteries (`cadbuildr.electronics.batteries`)
+
+Was `cadbuildr-batteries` (`import cadbuildr.batteries` still works for one
+release, with a DeprecationWarning). Items have ids
+`electronics.batteries:<Class>`.
+
+Use it whenever a model contains a battery cell or a pack. Every number
+comes from the published sources
+(source keys `[Sn]` in the
+docstrings). A figure the sources do not give raises `UnknownValueError`:
+pass it from your datasheet, never guess it. The case comes from
+`cadbuildr.electronics.enclosures`.
+
+```python
+from cadbuildr.foundation import show
+from cadbuildr.electronics.batteries import CellPack
+from cadbuildr.electronics.enclosures import Enclosure, PrintedShell, gland_for
+
+pack = CellPack(cell="26650", series=4, parallel=4, gap=2.0, plenum=True,
+                group_current=20, cell_voltage=3.2, capacity_ah=CAPACITY_AH)
+case = Enclosure(contents=[pack],
+                 style=PrintedShell(closure="screws", gasket=1.5, wall=4.0),
+                 glands=[("+x", gland_for(LEAD_OD), LEAD_OD)],
+                 membrane_vents=[("-x", "M12")], ip="IP67")
+print([i for i in case.check() if i["severity"] != "info"])   # [] = backed design
+show(case)
+```
+
+`CAPACITY_AH` and `LEAD_OD` are yours: the catalogue has no capacities and a
+wire gauge is not a cable OD.
+
+### The design guide (12 steps)
+
+#### 1. Parse the prompt into a pack spec
+
+- Chemistry and cell (SKU or size), S, P, target V, Ah and Wh.
+- Continuous and peak current, IP target, connector, wire AWG, mounting.
+- Anything missing gets a **named default** and you say so in the answer
+  (`cell="18650"`, `ip="IP54"`, `connector=connector_for(current)`).
+
+#### 2. Pick cells from the catalogue, never from the name
+
+```python
+from cadbuildr.electronics.batteries import CylindricalCell, PrismaticCell, PouchCell, cylindrical_envelope, parse
+
+cylindrical_envelope("21700")                 # (21.55, 70.15): Molicel P45B max [S19][S20]
+CylindricalCell(cell="18650", top="protected")  # Samsung 35E + 4.5 mm protected top
+PrismaticCell(model="EVE LF304").spec.preload   # (3000.0, 7000.0) N
+PouchCell(model="503450", end_of_life=True)     # +10 % thickness [S44]
+parse("ICR19/66")                               # IEC 61960: max 19 x 66
+```
+
+- Size pockets from the datasheet **max** envelope and the top style
+  (flat / button / protected: +0 / +2 / +4.5 mm).
+- Pack energy is `S x P x V x Ah`. `pack.check()` warns above **100 Wh**
+  per battery and **20 Wh** per cell (IATA small-battery limits [S139]):
+  above them the pack ships as PI 965 Section IA (UN3480, <= 30 % SOC).
+
+#### 3. Layout
+
+- S along X, P along Y (`CellPack`, `CellHolder`).
+- **Square** grid: simple strips and printed holders; the default for
+  P <= 4. **Honeycomb** (`grid="honeycomb"`, rows `pitch x sqrt(3)/2`): about
+  13 % smaller footprint, zig-zag strips; use it when the footprint is the
+  constraint.
+- Pitch = D_max + fit + web. Cell gap **>= 2 mm** (`gap=2.0`) for
+  propagation; **3 mm + mica** (`gap=3.0, mica=True`) for high energy
+  [S145]. The legacy 1.9 mm gap is a `check()` warning.
+- Polarity alternates per series group, so the positive caps vent **both
+  up and down**: choose the vent side and the BMS side (`vent_faces`).
+
+#### 4. Interconnect
+
+```python
+from cadbuildr.electronics.batteries import strip_grade, strip_layers, Busbar, busbar_for
+
+strip_grade(7.5)          # "acceptable" per 0.2 x 7 strip (table B [S76])
+strip_layers(20)          # 3 stacked 0.2 x 7 strips
+busbar_for(250)           # "1/8 x 1" (270 A [S77])
+Busbar(model="EVE LF280K", bar="1/8 x 1", current=200)   # holes from pole c-c, slotted
+```
+
+- Size strips from **table B**, never table A. Above about 10-15 A per group
+  stack layers or move to copper / busbars.
+- Busbar holes come from the pole c-c (123.0 mm LF280K) plus the gap,
+  slotted for tolerance and swelling; torque <= 6-8 N.m [S33][S35].
+- Creepage **>= 1.25 mm** across plastic between opposite-polarity strips
+  and busbars for packs up to 63 V (IEC 60664-1 PD2 group III [S137]);
+  `pack.check()` measures it (4.0 mm above 63 V, the 400 V row).
+
+#### 5. BMS and sensing
+
+```python
+from cadbuildr.electronics import BMSBoard, balance_header
+BMSBoard(model="Daly 4S LFP 60A")    # 80 x 61 x 16 outline [S84]
+balance_header(4)                    # JST XH, S + 1 = 5 pins, 14.9 mm wide [S81]
+```
+
+- Board outline by S and current; balance header = **XH S + 1**.
+- The board sits on a 1 mm insulating pad over the strips (`CellPack`
+  draws `bms_pad`). Thermistors at the block centre
+  (`holder.thermistor_centre`) and beside the FETs [S125].
+- Short, equal balance leads.
+
+#### 6. Power path
+
+```python
+from cadbuildr.electronics import PowerConnector, connector_for, Fuse, ring_terminal
+from cadbuildr.stdlib.standards.wire import wire_for, ampacity
+
+connector_for(40)            # "XT90": XT60 is 30 A continuous [S86]..[S89]
+Fuse(name="MIDI")            # fuse close to pack +
+ring_terminal(10, "1/4in")   # ring by AWG and imperial stud (metric unknown)
+wire_for(40, ambient=35)     # 10 AWG: ampacity with the 0.82 derating [S95]
+```
+
+- Main fuse close to the pack + terminal (MIDI / MEGA / Class T by current).
+- Connector vs wire by current; Anderson outlines are unknown (they raise).
+
+#### 7. Enclosure
+
+- Pass the pack as `contents` of `Enclosure`; the style follows the
+  process (`PrintedShell`, `SheetMetalShell`...).
+- Sealed: the wall must be >= groove + 1.6 mm (1.5 mm ISO 3601 cord: 3.7 mm).
+- Glands from the **measured cable OD** against the clamp range:
+  `gland_for(od)` and `glands=[(wall, thread, od)]` (Lapp ST-M [S110]).
+  `pack.check()` reports each lead gland against its OD.
+- The IP target decides vents: slots / hex / round only up to IP4X /
+  IP5X-with-filter; **IP6X / IPX7 need a membrane vent**
+  (`membrane_vents=[("-x", "M12")]`, Gore PolyVent [S112]) and no openings
+  (`ip="IP67"` enforces it). Put a degassing vent at the vent plenum
+  (`degassing_vent=(wall, "Gore MultiVent", hole_from_datasheet)`).
+
+#### 8. Thermal vs sealing
+
+- Sealed means conduction only: cells or BMS FETs against the wall through
+  a gap pad, or an aluminium base / heat-sink lid.
+- The closure must hold the gasket squeeze: close sealed cases with
+  **screws**. A snap lid over a gasket is a `check()` warning (load data
+  unknown).
+
+#### 9. Mechanical
+
+- Retain both cell ends (cups >= 10 mm [S148]) against shock and vibration
+  (UN 38.3 T3 / T4 [S131]).
+- Strain-relieve every lead (glands or clamp bosses); no load on solder or
+  weld joints.
+- Prismatic: `CompressionFixture` sized to the preload and the end-of-life
+  swelling force (LF304 30 kN, MB31 50 kN [S35][S37]).
+- Pouch: +10 % thickness with compliant foam (`end_of_life=True`).
+
+#### 10. Labelling and service
+
+- A flat label area of at least 100 x 70 mm for rating, chemistry, Wh and
+  polarity [S142]; polarity marks next to the terminals.
+- Access to the balance connector and the fuse without opening the cell block.
+
+#### 11. Verify
+
+- `pack.check()` and `case.check()` show **no warnings** (infos are notes:
+  read them, they name what was not checked).
+- Screenshot in the Prototype (iso plus an orthographic front / top / side)
+  and describe each image before judging it.
+- Report V, Ah, Wh, mass (sum of cell masses + an estimate) and the IP
+  claim, with what backs it (gasket, membrane vent, screwed lid, cable ODs).
+
+#### 12. Never
+
+- Size from nominal names (`18650` is not 18 x 65: the 35E is 18.55 x 65.25).
+- Cover vent caps with solid strips: keep >= 2 mm free (`plenum=True` [S147]).
+- Claim IP67 with slot vents (or with a snap lid over the gasket).
+- Invent connector, fuse, gland or vent outlines: use the library parts, and
+  pass datasheet values where they raise `UnknownValueError`.
+
+### pack.check()
+
+`CellPack.check()` returns issues in the `assembly.check()` shape
+(`{severity, code, interfaces, components, delta, message, fix}`):
+
+| code | severity | rule |
+|---|---|---|
+| `battery.energy` / `battery.cell_energy` | warning above 100 Wh / 20 Wh per cell; info when V or Ah unknown | [S139] |
+| `battery.strip_current` | error above table B acceptable; info otherwise or when `group_current` is unset | [S76] |
+| `battery.creepage` | error below 1.25 mm (4.0 mm above 63 V) between strips of different groups on a face | [S137] |
+| `battery.cell_gap` | warning below 2 mm | [S145] |
+| `battery.vent_clearance` | warning below 2 mm free above the caps | [S147] |
+| `battery.gland_cable_od` | error outside the clamp range; info (warning for IPX5+) without an OD | [S110] |
+
+`Busbar.check()` reports `battery.busbar_current` against the copper
+ampacity [S77] (over-current already raises at construction).
+
+### Pack internals
+
+```python
+from cadbuildr.electronics.batteries import CellHolder, CellPack, CompressionFixture
+
+CellHolder(cell="18650", columns=4, rows=3, grid="honeycomb", gap=2.0)
+CellPack(cell="18650", series=4, parallel=2, gap=2.0, plenum=True, group_current=15)
+CompressionFixture(model="EVE LF304", cells=4, rod="M10").rod_stress   # MPa at 30 kN EOL
+```
+
+Runnable examples: `examples/batteries/pack_4s2p_plenum.py`,
+`examples/batteries/busbar_lf280k.py`, `examples/batteries/compression_lf304.py`,
+and the sealed 4S4P 26650 case in
+`examples/enclosures/battery_pack_4s4p_26650.py`.

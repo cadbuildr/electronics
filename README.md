@@ -1,7 +1,7 @@
 # cadbuildr-electronics
 
-PCBs, electronic components, batteries, cables and enclosures as Python CAD,
-built on [`cadbuildr-foundation`](https://github.com/cadbuildr/foundation).
+Design PCBs, electronic components, batteries, cables and enclosures as Python CAD.
+Built on [`cadbuildr-foundation`](https://github.com/cadbuildr/foundation).
 
 ![component gallery](docs/gallery/components.png)
 
@@ -12,9 +12,6 @@ pip install cadbuildr-electronics
 pip install "cadbuildr-electronics[bom]"    # harness crimps as BOM lines
 pip install "cadbuildr-electronics[kicad]"  # KiCad 9+ embedded 3D models
 ```
-
-Until a release reaches PyPI, install it from its tag:
-`pip install "cadbuildr-electronics @ git+https://github.com/cadbuildr/electronics@v0.5.0"`.
 
 ## Example
 
