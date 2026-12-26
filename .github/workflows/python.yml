@@ -1,6 +1,6 @@
 name: python
 
-# Tests for cadbuildr-electronics. Dependencies install from PyPI, or from a git tag set in [tool.uv.sources].
+# Tests for cadbuildr-electronics. Dependencies install from PyPI and the CADbuildr package index.
 
 on:
   push:
@@ -24,7 +24,20 @@ jobs:
         uses: astral-sh/setup-uv@v6
       - name: Set up Python
         run: uv python install ${{ matrix.python-version }}
-      - name: Install the package, its extras and test deps
-        run: uv sync --python ${{ matrix.python-version }} --all-extras --dev
+      # Not every maker package is public yet, and `uv sync` needs all of them.
+      # Install the public ones; tests/maker_boards.py skips the tests that
+      # need another.
+      - name: Install the package, its extras, public maker packages and test deps
+        env:
+          # The maker packages and what they depend on come from this index.
+          UV_INDEX: https://hub.cadbuildr.com/pypi/cadbuildr/simple/
+        run: |
+          uv venv --python ${{ matrix.python-version }}
+          uv pip install -e ".[bom,kicad,harness-checks]" "pytest>=8,<9" \
+            "cadbuildr-vendor-raspberrypi>=0.2,<0.3" \
+            "cadbuildr-vendor-adafruit>=0.4,<0.5" \
+            "cadbuildr-vendor-sparkfun>=0.2,<0.3" \
+            "cadbuildr-vendor-waveshare>=0.2,<0.3" \
+            "cadbuildr-vendor-pololu[electronics]>=0.2,<0.3"
       - name: Test
-        run: uv run --no-sync pytest -q
+        run: uv run --no-sync pytest -q -rs

@@ -52,9 +52,10 @@ from cadbuildr.electronics import (
     Catalog,
 )
 from cadbuildr.electronics import boards
+from maker_boards import maker_board, needs_maker
 
 NEW_BOARDS = [
-    boards.ArduinoMega,
+    maker_board("arduino", "ArduinoMega"),
     boards.RaspberryPiZero,
     boards.Feather,
     boards.OledModule,
@@ -124,6 +125,7 @@ def test_package_tables_become_configurations(manifest):
     assert res["description"].startswith("value")
 
 
+@needs_maker("arduino")
 def test_manifest_anchors_and_interfaces(manifest):
     items = {i["cls"]: i for i in manifest["items"]}
     assert {"seat", "port"} <= set(items["USBTypeA"]["anchors"])
@@ -391,6 +393,7 @@ def test_bom_table_groups_lines():
 # --------------------------------------------------------------------------- #
 
 
+@needs_maker("arduino")
 def test_enclosure_cutouts_follow_ports_and_loops_close():
     box = BoardInEnclosure(board="ArduinoUno")
     assert set(box.tray.cutouts) == {"port_J-USB", "port_J-PWR"}
@@ -405,10 +408,10 @@ def test_enclosure_cutouts_follow_ports_and_loops_close():
         "RaspberryPi",
         "RaspberryPiZero",
         "Feather",
-        "ArduinoNano",
+        pytest.param("ArduinoNano", marks=needs_maker("arduino")),
         "MacroKeypad",
         "RaspberryPiPico",
-        "ESP32DevKit",
+        pytest.param("ESP32DevKit", marks=needs_maker("espressif")),
     ],
 )
 def test_enclosure_for_each_board(board):

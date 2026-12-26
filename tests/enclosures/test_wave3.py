@@ -6,8 +6,6 @@ import math
 import numpy as np
 import pytest
 
-from cadbuildr.vendors.arduino import ArduinoUno
-from cadbuildr.vendors.espressif import ESP32DevKit
 from cadbuildr.vendors.raspberrypi import RaspberryPi
 from cadbuildr.electronics.enclosures import (
     PANEL_PARTS,
@@ -35,6 +33,10 @@ from cadbuildr.foundation.interfaces import IncompatibleInterfaces
 from cadbuildr.foundation.interference import estimate_part_extents
 from cadbuildr.foundation.library.evaluate import evaluate
 from cadbuildr.foundation.library.registry import discover
+from maker_boards import maker_board, needs_maker
+
+ArduinoUno = maker_board("arduino", "ArduinoUno")
+ESP32DevKit = maker_board("espressif", "ESP32DevKit")
 
 discover("cadbuildr.electronics.enclosures")  # also works from a source tree (no entry point)
 
@@ -257,6 +259,7 @@ def test_bom_counts_hardware():
     assert rows["enclosure base"]["process"].startswith("3D print")
 
 
+@needs_maker("espressif")
 def test_weather_station():
     ws = WeatherStation()
     assert _clean(ws) == []
@@ -312,6 +315,7 @@ def test_rack_tray_blank_by_hand():
     )
 
 
+@needs_maker("arduino")
 def test_din_clip_has_clearance_and_a_sprung_latch():
     from cadbuildr.electronics.enclosures import BoardEnclosure
 

@@ -1,7 +1,5 @@
 import pytest
 
-from cadbuildr.vendors.arduino import ArduinoUno
-from cadbuildr.vendors.espressif import ESP32DevKit
 from cadbuildr.vendors.raspberrypi import RaspberryPi
 from cadbuildr.electronics.enclosures import (
     BOARDS,
@@ -34,6 +32,10 @@ from cadbuildr.foundation.interfaces import (
 from cadbuildr.foundation.library import get_manifest
 from cadbuildr.foundation.library.evaluate import evaluate
 from cadbuildr.electronics.enclosures.features import box
+from maker_boards import maker_board, needs_maker
+
+ArduinoUno = maker_board("arduino", "ArduinoUno")
+ESP32DevKit = maker_board("espressif", "ESP32DevKit")
 
 
 def _clean(asm):
@@ -119,6 +121,7 @@ def test_board_interfaces_shim_is_idempotent():
     assert {"bottom", "mount_1", "mount_1_under", "port_J-USB", "port_J-PWR"} <= names
 
 
+@needs_maker("arduino")
 def test_uno_case_has_bosses_and_left_wall_cutouts():
     case = BoardEnclosure(board="ArduinoUno")
     assert len(case.shell.boss_tops) == 4
@@ -131,6 +134,7 @@ def test_uno_case_has_bosses_and_left_wall_cutouts():
     assert any(k.startswith("cap_") for k in case.parts)
 
 
+@needs_maker("espressif")
 def test_case_refits_to_the_board():
     small = BoardEnclosure(board="ESP32DevKit")
     big = BoardEnclosure(board="RaspberryPi")
@@ -254,6 +258,7 @@ def test_snap_lid_has_no_screws():
     assert _clean(case) == []
 
 
+@needs_maker("arduino")
 def test_din_clip_on_a_rail():
     case = BoardEnclosure(board="ArduinoUno", din=True)
     rail = DinRail(length=150)
@@ -263,6 +268,7 @@ def test_din_clip_on_a_rail():
     assert _clean(asm) == []
 
 
+@needs_maker("arduino")
 def test_ears_add_wall_screw_holes():
     case = BoardEnclosure(board="ArduinoNano", ears=True)
     assert len(case.base.group("wall")) == 2

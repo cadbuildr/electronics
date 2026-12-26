@@ -7,6 +7,9 @@ joint's range), plus the power runs of a small rig: 2 x 18650 pack ->
 slide-switch board -> bus-servo adapter (stand-in board with a 5.5 x 2.1
 barrel jack, the plug is read from its ``ConnectorPort``).
 
+Needs ``cadbuildr-motion`` and ``cadbuildr-robotics``, which this library does
+not install.
+
 Run it to see the wiring tables; ``show()`` renders the rig at the pose
 given by ``POSE_DEG``.
 """
