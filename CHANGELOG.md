@@ -4,6 +4,19 @@ All notable changes to `cadbuildr-electronics` are listed here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [0.7.1] - 2026-12-26
+
+### Changed
+
+- Connectors, diodes, ICs, modules, passives and miscellaneous components have
+  more detailed bodies and leads.
+- The `boards` extra takes `cadbuildr-vendor-raspberrypi`, `-sparkfun` and
+  `-waveshare` 0.2 and `cadbuildr-vendor-adafruit` 0.4.
+
+### Added
+
+- `examples/kicad_import.py`: a KiCad board as a CADbuildr PCB.
+
 ## [0.7.0] - 2026-12-19
 
 ### Changed
