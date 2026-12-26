@@ -40,6 +40,8 @@ from cadbuildr.electronics.components.jst import SERIES
 from cadbuildr.electronics.drive import CASTERS, WHEELS
 from cadbuildr.electronics.outline import QUARTER
 
+from maker_boards import needs_maker
+
 INCH = 25.4
 
 
@@ -200,6 +202,7 @@ def _header_x(pcb, ref):
     return next(p.x for p in pcb.placements if p.ref == ref)
 
 
+@needs_maker("espressif")
 def test_esp32_s3_devkitc1_rows_and_module():
     b = boards.ESP32S3DevKitC1()
     assert (b.width, b.height) == (25.4, 62.74)
@@ -211,6 +214,7 @@ def test_esp32_s3_devkitc1_rows_and_module():
     assert b.board.mounts == []
 
 
+@needs_maker("arduino", "pjrc")
 def test_nano_esp32_and_teensy_rows():
     n = boards.ArduinoNanoESP32()
     assert (n.width, n.height) == (18.0, 45.0)
@@ -226,6 +230,7 @@ def test_nano_esp32_and_teensy_rows():
     assert {p.ref for p in bare.placements} == {"J-USB", "J-SD", "U1"}
 
 
+@needs_maker("st")
 def test_nucleo64_headers_and_holes_follow_um1724():
     b = boards.Nucleo64()
     assert (b.width, b.height) == (70.0, 82.5)
@@ -500,6 +505,7 @@ def manifest_items():
     return items
 
 
+@needs_maker("arduino", "espressif", "orangepi", "pjrc", "st")
 def test_every_configuration_of_the_new_items_evaluates(manifest_items):
     failures = []
     for cls in NEW_ITEMS:
@@ -514,8 +520,17 @@ def test_every_configuration_of_the_new_items_evaluates(manifest_items):
 
 @pytest.mark.parametrize(
     "board",
-    ["RaspberryPi5", "RaspberryPiZero2W", "CM4IOBoard", "ESP32S3DevKitC1",
-     "ArduinoNanoESP32", "Nucleo64", "Teensy41", "StemmaQTBreakout", "QwiicBreakout"],
+    [
+        "RaspberryPi5",
+        "RaspberryPiZero2W",
+        "CM4IOBoard",
+        pytest.param("ESP32S3DevKitC1", marks=needs_maker("espressif")),
+        pytest.param("ArduinoNanoESP32", marks=needs_maker("arduino")),
+        pytest.param("Nucleo64", marks=needs_maker("st")),
+        pytest.param("Teensy41", marks=needs_maker("pjrc")),
+        "StemmaQTBreakout",
+        "QwiicBreakout",
+    ],
 )
 def test_new_boards_in_the_generated_enclosure(board):
     from cadbuildr.electronics import BoardInEnclosure

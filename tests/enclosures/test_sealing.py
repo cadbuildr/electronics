@@ -5,7 +5,6 @@ import math
 import pytest
 
 from cadbuildr.electronics.batteries.errors import UnknownValueError
-from cadbuildr.vendors.espressif import ESP32DevKit
 from cadbuildr.electronics.enclosures import (
     DEGASSING_VENTS,
     GLANDS,
@@ -24,6 +23,9 @@ from cadbuildr.electronics.enclosures.features import (
     gasket_wall,
 )
 from cadbuildr.stdlib.standards.seals import ISO3601_SECTIONS, gland
+from maker_boards import maker_board
+
+ESP32DevKit = maker_board("espressif", "ESP32DevKit")
 
 
 def _codes(case, severity=None):

@@ -38,9 +38,12 @@ from cadbuildr.electronics import (
     Pad,
     footprint,
 )
-from cadbuildr.vendors.arduino import ArduinoUno, ArduinoNano
-from cadbuildr.vendors.espressif import ESP32DevKit
 from cadbuildr.vendors.raspberrypi import RaspberryPi, RaspberryPiPico
+from maker_boards import maker_board
+
+ArduinoUno = maker_board("arduino", "ArduinoUno")
+ArduinoNano = maker_board("arduino", "ArduinoNano")
+ESP32DevKit = maker_board("espressif", "ESP32DevKit")
 
 ALL_COMPONENTS = [
     lambda: Resistor("220"),

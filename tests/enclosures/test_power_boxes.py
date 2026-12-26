@@ -4,7 +4,6 @@ fuses and the fuse block."""
 import pytest
 
 from cadbuildr.foundation import Assembly
-from cadbuildr.vendors.orangepi import OrangePi5Pro
 from cadbuildr.electronics.components import AudioJack
 from cadbuildr.electronics.enclosures import (
     BOARDS,
@@ -15,6 +14,9 @@ from cadbuildr.electronics.enclosures import (
 )
 from cadbuildr.electronics.batteries.cells import SLABlock
 from cadbuildr.electronics.fuses import BLADE_FUSES, BladeFuse, FuseBlock
+from maker_boards import maker_board, needs_maker
+
+OrangePi5Pro = maker_board("orangepi", "OrangePi5Pro")
 
 
 def _names(asm):
@@ -35,7 +37,12 @@ def test_audio_jack_port():
     assert j.interface("port").spec.kind == "audio-3.5"
 
 
-@pytest.mark.parametrize("board", ["RaspberryPi5", "OrangePi5Pro", "ESP32DevKit", "ArduinoUno"])
+@pytest.mark.parametrize("board", [
+    "RaspberryPi5",
+    pytest.param("OrangePi5Pro", marks=needs_maker("orangepi")),
+    pytest.param("ESP32DevKit", marks=needs_maker("espressif")),
+    pytest.param("ArduinoUno", marks=needs_maker("arduino")),
+])
 def test_family_boards_registered_and_cut(board):
     assert board in BOARDS
     e = BoardEnclosure(board=board, vents="hex")
@@ -53,6 +60,7 @@ def test_mount_options_exposed(mount, group):
         assert "din" in names
 
 
+@needs_maker("orangepi")
 def test_slot_tabs_are_on_one_line():
     e = BoardEnclosure(board="OrangePi5Pro", mount="2020")
     pos = e.base.anchor("slot_pos")
@@ -69,6 +77,7 @@ def test_ears_and_slot_exclusive():
         Enclosure(contents=[OrangePi5Pro()], style=PrintedShell(ears=True, slot="2020"))
 
 
+@needs_maker("arduino")
 def test_unknown_mount():
     with pytest.raises(EnclosureError):
         BoardEnclosure(board="ArduinoUno", mount="ceiling")
