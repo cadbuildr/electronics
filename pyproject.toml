@@ -116,3 +116,20 @@ build-backend = "hatchling.build"
 
 [tool.cadbuildr.project]
 template = "library"
+
+[tool.cadbuildr.library]
+import_root = "cadbuildr.electronics"
+version_spec = ">=0.7.1,<0.8.0"
+example = "examples/blinky.py"
+keywords = [
+    "pcb",
+    "circuit",
+    "electronic",
+    "electronics",
+    "sensor board",
+    "footprint",
+    "solder",
+    "battery",
+    "enclosure",
+    "wire harness",
+]
