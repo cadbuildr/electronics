@@ -37,7 +37,7 @@ from .._library import part
 from ..interfaces import ConnectorPort, HeaderSocket
 from .catalog import PlugSpec, Section, plug
 from .errors import RouteError
-from .route import Path, dedupe, dist, spine_points
+from .route import Path, dedupe, dist, spine_points, sub, unit
 
 
 class CablePlugFace(Interface):
@@ -76,18 +76,43 @@ class CablePlug(Part):
     Args:
         kind: connector kind, the same string as the device's ``ConnectorPort``
             (``jst-ph-3``, ``feetech-3p``, ``xt30``, ``usb-c``, ``ffc-15-1.0``...).
+        detail: draw the ribs, latch windows and grips, as on a cable drawn wire
+            by wire.
     """
 
-    def __init__(self, kind: str = "jst-ph-3"):
-        spec = plug(kind)
+    def __init__(self, kind: str = "jst-ph-3", detail: bool = False):
+        spec = plug(kind, detail)
         self.spec: PlugSpec = spec
         sign = -1.0 if spec.mates == "header" else 1.0
         z0, z1 = (0.0, spec.depth) if sign > 0 else (-spec.depth, 0.0)
-        s = Sketch(self.xy())
-        body = Rectangle.from_center_and_sides(
-            Point(s, 0.0, 0.0), spec.width, spec.height
-        )
-        self.add_operation(Extrusion(body, end=z1, start=z0))
+        if detail and spec.kind == "feetech-3p":
+            self._molex_5264(spec)
+        else:
+            self._box(0.0, 0.0, spec.width, spec.height, z0, z1)
+        if not detail:
+            pass
+        elif spec.kind.startswith("jst-"):
+            # the polarising ribs down both ends, and the wire side cut back
+            for x in (-1.0, 1.0):
+                self._box(
+                    x * spec.width / 2.0, -spec.height / 4.0, 0.8, 0.9, z0, z1 * 0.7
+                )
+            self._box(
+                0.0,
+                spec.height / 2.0,
+                spec.width - 1.6,
+                spec.height * 0.5,
+                z1 * 0.55,
+                z1 + 0.1,
+                cut=True,
+            )
+        elif spec.kind.startswith("dupont-"):
+            for k in range(spec.pins):  # the latch window of each contact
+                x = (k - (spec.pins - 1) / 2.0) * spec.pitch
+                self._box(x, spec.height / 2.0, 1.2, 0.6, -9.0, -6.0, cut=True)
+        elif spec.kind.startswith("usb-"):
+            # moulded grip behind the metal shell
+            self._box(0.0, 0.0, spec.width + 2.6, spec.height + 3.4, 1.5, z1 - 2.0)
         if spec.kind.startswith("ffc-"):
             # blue stiffener on the back of the contact end
             s2 = Sketch(self.xy())
@@ -124,6 +149,25 @@ class CablePlug(Part):
         )
         self._bom: Dict[str, Any] = {}
 
+    def _box(self, x, y, w, h, z0, z1, cut: bool = False) -> None:
+        s = Sketch(self.xy())
+        r = Rectangle.from_center_and_sides(Point(s, x, y), w, h)
+        self.add_operation(Extrusion(r, end=z1, start=z0, cut=cut))
+
+    def _molex_5264(self, spec: PlugSpec) -> None:
+        """Molex 5264-N catalogue drawing B-102: pin row on y = 0, the body
+        2.30 below and 1.00 above it, the flange 0.80 out, 1 mm pull tabs."""
+        w = (spec.pins - 1) * spec.pitch + 3.3  # C = B + 2 x 1.65
+        self._box(0.0, -0.65, w, 3.3, -spec.insert, 0.01)
+        self._box(0.0, -0.95, w + 1.6, 4.1, 0.0, 0.8)
+        for x in (-1.0, 1.0):  # friction locks (A) and pull tabs
+            self._box(x * w / 2.0, -0.95, 0.6, 1.6, -3.4, -2.2)
+            self._box(x * (w / 2.0 - 0.4), -2.4, 2.4, 1.2, 0.79, spec.depth)
+        for k in range(spec.pins):
+            sk = Sketch(self.xy())
+            c = Circle(Point(sk, (k - (spec.pins - 1) / 2.0) * spec.pitch, 0.0), 0.85)
+            self.add_operation(Extrusion(c, end=1.0, start=-3.0, cut=True))
+
     def __bom__(self) -> Optional[dict]:
         s = self.spec
         if s.moulded:
@@ -143,6 +187,55 @@ class CablePlug(Part):
             info.update(unit_cost=s.unit_cost, currency="USD")
         info.update(self._bom)
         return info
+
+
+def swept(
+    part: Part,
+    points: Sequence[Sequence[float]],
+    radius: float,
+    offset: Optional[Sequence[float]] = None,
+) -> None:
+    """Add a round body of ``radius`` along ``points`` to ``part``."""
+    pts = dedupe(points, tol=1e-3)
+    if len(pts) < 2:
+        raise RouteError("a cable body needs a route longer than 1 micron")
+    a, b = unit(sub(pts[1], pts[0])), unit(sub(pts[-1], pts[-2]))
+    sk = Sketch(
+        plane_from_normal(
+            part, origin=pts[0], normal=a, x_dir=offset, name="cable_start"
+        )
+    )
+    profile = Circle(Point(sk, 0.0, 0.0), radius)
+    if _straight(pts):
+        part.add_operation(Extrusion(profile, end=dist(pts[0], pts[-1])))
+        return
+    pts = spine_points(Path(tuple(pts), (), 0.0, a, b))
+    spline = Spline3D(
+        points=[Point3D(x=p[0], y=p[1], z=p[2]) for p in pts],
+        start_tangent=Point3D(*a),
+        end_tangent=Point3D(*b),
+    )
+    part.add_operation(Sweep(profile, spline, frenet=False))
+
+
+class CableWire(Part):
+    """One wire of a cable whose wires are drawn separately."""
+
+    def __init__(
+        self,
+        points: Sequence[Sequence[float]],
+        od: float,
+        color: str,
+        bom: Optional[Dict[str, Any]] = None,
+    ):
+        swept(self, points, od / 2.0)
+        self.od = float(od)
+        self.length = sum(dist(p, q) for p, q in zip(points, points[1:]))
+        self.paint(color)
+        self._bom = dict(bom) if bom else {"exclude": True}
+
+    def __bom__(self) -> Optional[dict]:
+        return dict(self._bom)
 
 
 class CableBody(Part):
@@ -207,10 +300,17 @@ class CableBody(Part):
 
 
 def _straight(pts) -> bool:
-    from .route import cross, norm, sub, unit
+    from .route import cross, norm
 
     d = unit(sub(pts[-1], pts[0]))
     return all(norm(cross(sub(p, pts[0]), d)) < 1e-6 for p in pts[1:-1])
 
 
-__all__ = ["CableBody", "CablePlug", "CablePlugFace", "plug_in_port"]
+__all__ = [
+    "CableBody",
+    "CablePlug",
+    "CablePlugFace",
+    "CableWire",
+    "plug_in_port",
+    "swept",
+]

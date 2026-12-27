@@ -49,13 +49,15 @@ from typing import (
 
 from cadbuildr.foundation import Assembly, StringParameter
 
-from .catalog import BARE_KINDS, PlugSpec, Section, plug, section
+from .catalog import BARE_KINDS, PlugSpec, Section, plug, section, wired
 from .errors import CableError, MateError, RouteError
-from .parts import CableBody, CablePlug
+from .hardware import MOUNT, TIE, BraidedSleeve, CableTie, HeatShrink, TieMount
+from .parts import CableBody, CablePlug, CableWire
 from .route import (
-    dedupe,
     Path,
     add,
+    cross,
+    dedupe,
     dist,
     fillet,
     hard_bends,
@@ -67,6 +69,7 @@ from .route import (
     sub,
     unit,
 )
+from .strands import frames, lay_offsets, strand_points
 
 Vec = Tuple[float, float, float]
 AUTO = "auto"
@@ -91,6 +94,8 @@ class End:
     label: str = ""
     link: Optional[str] = None
     lead: Optional[float] = None
+    #: distance between the wires where they land on a soldered end, mm
+    pitch: float = 0.0
 
 
 @dataclass
@@ -120,6 +125,30 @@ class ServiceLoop:
     extra: float
     toward: Optional[Sequence[float]] = None
     moving: bool = True
+
+
+@dataclass
+class Laid:
+    """A route already worked out (by hand or by a cable solver):
+    ``pieces`` are ``(link, next link or None, points)``. A piece with one link
+    lies still on it; one with two hangs free between them, slack included.
+    It replaces ``via`` and its service loops. A gap between two pieces is
+    where the run goes through the bundles named in ``Run.inside``."""
+
+    pieces: Sequence[Tuple[Optional[str], Optional[str], Sequence[Vec]]]
+
+
+@dataclass
+class Tie:
+    """A cable tie round the cables at ``point``. ``along``: the cables'
+    direction. ``wall``: the way to the surface it is fixed to, with an
+    adhesive mount under it; ``None`` ties the cables to each other only."""
+
+    point: Vec
+    along: Vec
+    diameter: float
+    link: Optional[str] = None
+    wall: Optional[Vec] = None
 
 
 @dataclass
@@ -160,6 +189,7 @@ class Resolved:
     ]
     width_axis: Optional[Vec]
     pieces: List[Tuple[Optional[str], Path]]  # (link, filleted path) per link section
+    end_axis: Optional[Vec] = None  # width axis at the second end
 
     @property
     def length(self) -> float:
@@ -191,10 +221,20 @@ class Run:
         sleeve: Optional[Tuple[str, float]] = None,
         part_number: Optional[str] = None,
         color: Optional[str] = None,
+        laid: Optional[Laid] = None,
+        inside: Sequence[str] = (),
+        braid: bool = False,
     ):
+        #: bundles this run passes through between its two visible parts
+        self.inside = tuple(inside)
+        self.laid = laid
+        #: this run *is* a bundle: draw a braided sleeve with shrunk ends
+        self.braid = braid
         self.harness = harness
         self.name = str(name)
-        self.section = section(section_)
+        self.section = wired(section_) if harness.wires else section(section_)
+        #: plugs are drawn in detail next to separate wires
+        self.detail = harness.wires or bool(self.section.wires)
         self.start = start if isinstance(start, End) else End(start)
         self.end = end if isinstance(end, End) else End(end)
         self.via = list(via)
@@ -221,7 +261,7 @@ class Run:
     @property
     def length(self) -> float:
         """Routed centre-line length (plug back to plug back), mm."""
-        return self._res().length
+        return self._res().length + sum(self.harness[n].length for n in self.inside)
 
     @property
     def loop_extra(self) -> float:
@@ -271,10 +311,13 @@ class Harness:
     its first word is the prefix of the runs' part numbers.
     """
 
-    def __init__(self, name: str = "WH-100 HARNESS"):
+    def __init__(self, name: str = "WH-100 HARNESS", wires: bool = False):
+        #: draw multi-wire cables wire by wire, with detailed plugs
+        self.wires = bool(wires)
         self.name = str(name)
         self.prefix = self.name.split()[0] if self.name.split() else "WH"
         self.runs: List[Run] = []
+        self.ties: List[Tie] = []
         self._context: Any = None
 
     # ------------------------------------------------------------------ define
@@ -323,6 +366,8 @@ class Harness:
         top.name = StringParameter(value=self.name)
         for r in self.runs:
             top.add_component(self._run_assembly(r))
+        for part in self._tie_parts(AUTO):
+            top.add_component(part)
         _add_crimp_lines(top, self.crimp_rows())
         if assembly is not None:
             assembly.add_component(top)
@@ -339,13 +384,17 @@ class Harness:
         res = r._res()
         out: List[Any] = []
         n = len(res.pieces)
+        wires = _strands(r, [p for _, p in res.pieces]) if _by_wire(r) else None
         for i, (lk, path) in enumerate(res.pieces):
             if link is not AUTO and lk != link:
+                continue
+            if wires is not None or r.braid:
+                out += _drawn(self, r, path, i, n, wires[i] if wires else None)
                 continue
             body = CableBody(
                 r.section,
                 path,
-                width_axis=res.width_axis,
+                width_axis=_width_at(res, i) if r.laid is not None else res.width_axis,
                 od_extra=r.sleeve[1] if r.sleeve else 0.0,
                 color=r.color,
                 bom=self._body_bom(r, path.length, i, n),
@@ -363,6 +412,35 @@ class Harness:
             if link is not AUTO and end_link != link:
                 continue
             out.append(_plug_part(r, k, spec, pose[0], pose[1]))
+        return out
+
+    def _tie_parts(self, link: Any) -> List[Any]:
+        out: List[Any] = []
+        for k, t in enumerate(self.ties, 1):
+            if link is not AUTO and t.link != link:
+                continue
+            up = (
+                mul(unit(t.wall), -1.0)
+                if t.wall is not None
+                else perpendicular(unit(t.along))
+            )
+            tie = CableTie(max(t.diameter, TIE["min_d"]))
+            out.append(
+                _placed(
+                    tie,
+                    f"{TIE['pn']} CABLE TIE, {k}",
+                    t.point,
+                    t.along,
+                    cross(up, unit(t.along)),
+                )
+            )
+            if t.wall is not None:
+                at = add(t.point, mul(up, -(t.diameter / 2.0 + MOUNT["height"])))
+                out.append(
+                    _placed(
+                        TieMount(), f"{MOUNT['pn']} TIE MOUNT, {k}", at, up, t.along
+                    )
+                )
         return out
 
     def posed(self, robot: Any, pose: Mapping[str, float]) -> Assembly:
@@ -429,14 +507,14 @@ class Harness:
         out: List[Any] = []
         for r in self.runs:
             out += self._run_parts(r, link=link)
-        return out
+        return out + self._tie_parts(link)
 
     def part_names(self, plugs: bool = False) -> List[str]:
         """Names of the cable pieces (and the plugs) the harness builds."""
         names = []
         for r in self.runs:
             for part in self._run_parts(r, link=AUTO):
-                if plugs or isinstance(part, CableBody):
+                if plugs or not isinstance(part, CablePlug):
                     names.append(part.name.value)
         return names
 
@@ -458,7 +536,7 @@ class Harness:
                 b = part.__bom__() or {}
                 if b.get("exclude"):
                     continue
-                if isinstance(part, CableBody):
+                if isinstance(part, (CableBody, CableWire)):
                     pn = (
                         f"{r.section.part_number} L{r.cut_length:.0f}"
                         if r.section.buy == "bulk"
@@ -540,6 +618,7 @@ class Harness:
                 )
             if (
                 r.crosses()
+                and r.laid is None
                 and not r.crosses_on_axis()
                 and not any(isinstance(v, ServiceLoop) for v in r.via)
             ):
@@ -564,6 +643,9 @@ class Harness:
             self.resolve(None)
         for r in self.runs:
             if not r.crosses():
+                continue
+            if r.laid is not None:
+                out += _laid_reach(r, robot, steps)
                 continue
             pts = [p for p in r._res().points if p.kind not in ("loop", "split")]
             joints = _joints_between(robot, {p.link for p in pts})
@@ -788,6 +870,26 @@ class Harness:
                     subassembly=self.name,
                 )
             )
+        for pn, what, n in (
+            (TIE["pn"], "Cable tie", len(self.ties)),
+            (
+                MOUNT["pn"],
+                "Adhesive tie mount",
+                sum(t.wall is not None for t in self.ties),
+            ),
+        ):
+            if n:
+                rows.append(
+                    dict(
+                        part_number=pn,
+                        description=what,
+                        qty=n,
+                        make="buy",
+                        spec="Panduit",
+                        unit_usd=None,
+                        subassembly=self.name,
+                    )
+                )
         return rows
 
     def cables_csv(self) -> str:
@@ -963,7 +1065,7 @@ def _end_pose(
         want = None  # the device takes bare wire (solder pads, screw terminal)
     if want is None:
         return t, z, None, None, xax
-    spec_p = plug(want)
+    spec_p = plug(want, run.detail)
     if run.section.fitted:
         spec_p = replace(spec_p, moulded=True, crimps=0, crimp_pn="")
     if kind is not None and str(kind).lower() not in (spec_p.kind, *spec_p.fits):
@@ -991,10 +1093,13 @@ def _end_pose(
 
 def _resolve(r: Run, context: Any) -> Resolved:
     a_pt, a_dir, a_spec, a_pose, a_x = _end_pose(r.start, r, context)
-    b_pt, b_dir, b_spec, b_pose, _ = _end_pose(r.end, r, context)
+    b_pt, b_dir, b_spec, b_pose, b_x = _end_pose(r.end, r, context)
     lead = (
         lambda e: e.lead if e.lead is not None else max(3.0 * r.od, 5.0)
     )  # noqa: E731
+    if r.laid is not None:
+        pts, pieces = _laid(r.laid)
+        return Resolved(pts, (a_spec, b_spec), (a_pose, b_pose), a_x, pieces, b_x)
     pts: List[Point_] = [
         Point_(a_pt, r.start.link, "end"),
         Point_(add(a_pt, mul(a_dir, lead(r.start))), r.start.link, "lead"),
@@ -1053,7 +1158,215 @@ def _resolve(r: Run, context: Any) -> Resolved:
                     (q.link for q in pts[i + 1 :] if q.kind != "loop"), r.end.link
                 )
     pieces = _pieces(pts, r)
-    return Resolved(pts, (a_spec, b_spec), (a_pose, b_pose), a_x, pieces)
+    return Resolved(pts, (a_spec, b_spec), (a_pose, b_pose), a_x, pieces, b_x)
+
+
+def _as_path(pts: Sequence[Vec]) -> Path:
+    ps = dedupe(pts)
+    return Path(
+        tuple(ps),
+        (),
+        polyline_length(ps),
+        unit(sub(ps[1], ps[0])),
+        unit(sub(ps[-1], ps[-2])),
+    )
+
+
+def _laid(laid: Laid) -> Tuple[List[Point_], List[Tuple[Optional[str], Path]]]:
+    """Points and per-link paths of a given route; a free piece is shared by
+    its two links at mid-length, like a service loop."""
+    pts: List[Point_] = []
+    pieces: List[Tuple[Optional[str], Path]] = []
+    last: Optional[Vec] = None
+    for a, b, line in laid.pieces:
+        line = [(float(p[0]), float(p[1]), float(p[2])) for p in line]
+        cut = len(line) if b is None or b == a else len(line) // 2 + 1
+        for link, part_ in ((a, line[:cut]), (b, line[cut - 1 :])):
+            if len(part_) < 2:
+                continue
+            pts += [Point_(p, link, "via") for p in part_]
+            joined = last is not None and dist(last, part_[0]) < 0.05
+            last = part_[-1]
+            if joined and pieces[-1][0] == link:
+                part_ = [*pieces.pop()[1].samples, *part_]
+            pieces.append((link, _as_path(part_)))
+    pts[0].kind = pts[-1].kind = "end"
+    return pts, pieces
+
+
+def _laid_reach(r: Run, robot: Any, steps: int) -> List[Finding]:
+    """CBL-002 for a given route: each free piece spans its two clips at every
+    pose. Bends, contacts and pull are not checked here."""
+    assert r.laid is not None
+    out: List[Finding] = []
+    margin = math.inf
+    for a, b, line in r.laid.pieces:
+        if b is None or a == b:
+            continue
+        have = polyline_length(line)
+        joints = [
+            j for j in _joints_between(robot, {a, b}) if getattr(j, "limits", None)
+        ]
+        need = 0.0
+        for pose in _poses(joints, steps):
+            tf = robot.fk(pose)
+            need = max(need, dist(tf[a].apply(line[0]), tf[b].apply(line[-1])))
+        margin = min(margin, have - need)
+        if need > have + 1e-6:
+            out.append(
+                Finding(
+                    "CBL-002",
+                    "error",
+                    r.name,
+                    f"too short between {a} and {b}: needs {need:.1f} mm, has {have:.1f} mm",
+                    need - have,
+                )
+            )
+    r.reach_margin = margin  # type: ignore[attr-defined]
+    return out
+
+
+def _laid_at(laid: Laid, tf: Mapping[str, Any]) -> Laid:
+    """The route with its links at ``tf``: a free piece is blended from one
+    link's motion to the other's, so it stays joined to both clips. It shows a
+    pose, not how gravity makes the cable hang."""
+
+    def at(link: Optional[str], p: Vec) -> Vec:
+        return tuple(tf[link].apply(p)) if link in tf else p  # type: ignore[return-value]
+
+    pieces = []
+    for a, b, line in laid.pieces:
+        n = max(len(line) - 1, 1)
+        moved = []
+        for i, p in enumerate(line):
+            f = i / n
+            f = f * f * (3 - 2 * f) if b is not None and b != a else 0.0
+            moved.append(add(mul(at(a, p), 1 - f), mul(at(b, p), f)) if f else at(a, p))
+        pieces.append((a, None, moved))
+    return Laid(pieces)
+
+
+def _width_at(res: Resolved, i: int) -> Optional[Vec]:
+    """The cable's width direction where piece ``i`` starts: the first plug's,
+    carried along the route without twist."""
+    if res.width_axis is None or i == 0:
+        return res.width_axis
+    before = dedupe(
+        [p for _, path in res.pieces[:i] for p in path.samples]
+        + list(res.pieces[i][1].samples[:2])
+    )
+    return frames(before, res.width_axis, None)[-1]
+
+
+def _by_wire(r: Run) -> bool:
+    return (
+        bool(r.section.wires)
+        and r.section.lay != "jacket"
+        and not (r.color or r.sleeve or r.braid)
+    )
+
+
+def _strands(r: Run, paths: Sequence[Path]) -> List[List[List[Vec]]]:
+    """Centre line of every wire of ``r`` in each of its pieces."""
+    res = r._res()
+    groups: List[
+        Tuple[List[Vec], List[int]]
+    ] = []  # (line, piece ends), one per visible part
+    for p in paths:
+        if groups and dist(groups[-1][0][-1], p.samples[0]) < 0.05:
+            groups[-1][0].extend(p.samples[1:])
+        else:
+            groups.append((list(p.samples), [0]))
+        groups[-1][1].append(len(groups[-1][0]) - 1)
+    pitch = [
+        spec.pitch
+        if spec is not None and spec.pins == len(r.section.wires)
+        else e.pitch
+        for spec, e in zip(res.plugs, (r.start, r.end))
+    ]
+    out: List[List[List[Vec]]] = []
+    for k, (line, ends) in enumerate(groups):
+        first, final = k == 0, k == len(groups) - 1
+        lines = strand_points(
+            line,
+            lay_offsets(r.section.lay, [w.od for w in r.section.wires]),
+            x0=res.width_axis if first else None,
+            x1=res.end_axis if final else None,
+            pitch0=pitch[0] if first else 0.0,
+            pitch1=pitch[1] if final else 0.0,
+            twist=22.0 * max(w.od for w in r.section.wires)
+            if r.section.lay == "twist"
+            else 0.0,
+        )
+        out += [[w[a : b + 1] for w in lines] for a, b in zip(ends, ends[1:])]
+    return out
+
+
+def _drawn(
+    h: "Harness", r: Run, path: Path, i: int, n: int, wires: Optional[List[List[Vec]]]
+) -> List[Any]:
+    """The parts of one piece of a run: its wires, or its braided sleeve."""
+    tail = f", {i + 1} OF {n}" if n > 1 else ""
+    if wires is None and not r.braid:  # one jacket
+        body = CableBody(
+            r.section,
+            path,
+            width_axis=_width_at(r._res(), i),
+            color=r.color,
+            bom=h._body_bom(r, path.length, i, n),
+        )
+        body.name = StringParameter(
+            value=f"{r.section.pn_for(r.cut_length)} CABLE, {r.name}{tail}"
+        )
+        return [body]
+    if wires is None:
+        out: List[Any] = [BraidedSleeve(path.samples, r.section.od)]
+        out[0].name = StringParameter(
+            value=f"{out[0].spec.part_number} SLEEVE, {r.name}{tail}"
+        )
+        ends = ([path.samples] if i == 0 else []) + (
+            [path.samples[::-1]] if i == n - 1 else []
+        )
+        for k, line in enumerate(ends):
+            cap = HeatShrink(_first(line, 12.0), r.section.od + 2 * out[0].spec.wall)
+            cap.name = StringParameter(
+                value=f"HEAT SHRINK, {r.name}{tail} {'AB'[k if i == 0 else 1]}"
+            )
+            out.append(cap)
+        return out
+    out = []
+    for k, (line, w) in enumerate(zip(wires, r.section.wires)):
+        p = CableWire(
+            line, w.od, w.color, h._body_bom(r, path.length, i, n) if k == 0 else None
+        )
+        p.name = StringParameter(
+            value=f"{r.section.pn_for(r.cut_length)} CABLE, {r.name}{tail}, WIRE {k + 1}"
+        )
+        out.append(p)
+    return out
+
+
+def _first(line: Sequence[Vec], length: float) -> List[Vec]:
+    out = [line[0]]
+    left = length
+    for a, b in zip(line, line[1:]):
+        d = dist(a, b)
+        if d >= left:
+            return out + [add(a, mul(sub(b, a), left / d))]
+        out.append(b)
+        left -= d
+    return out
+
+
+def _placed(p: Any, name: str, at: Vec, z: Vec, x: Vec) -> Any:
+    from cadbuildr.foundation.math_utils import quaternion_from_directions
+
+    p.name = StringParameter(value=name)
+    p.frame.position = [float(c) for c in at]
+    p.frame.quaternion = [
+        float(c) for c in quaternion_from_directions(unit(z), tuple(x))
+    ]
+    return p
 
 
 def _insert_loop(pts: List[Point_], nxt: Point_, loop: ServiceLoop, r: Run) -> None:
@@ -1184,7 +1497,7 @@ def _plug_part(
     r: Run, k: int, spec: PlugSpec, pos: Sequence[float], quat: Sequence[float]
 ) -> CablePlug:
     end = r.start if k == 0 else r.end
-    p = CablePlug(spec.kind)
+    p = CablePlug(spec.kind, r.detail)
     p.spec = spec
     p.name = StringParameter(
         value=f"{spec.housing_pn or spec.kind} CONNECTOR, {r.name} {'A' if k == 0 else 'B'}"
@@ -1198,6 +1511,13 @@ def _plug_part(
 def _posed_parts(h: "Harness", r: Run, tf: Mapping[str, Any]) -> List[Any]:
     """One cable body (+ plugs) for ``r`` with its links at ``tf``."""
     res = r._res()
+    if r.laid is not None:
+        out: List[Any] = []
+        paths = [_as_path(line) for _, _, line in _laid_at(r.laid, tf).pieces]
+        wires = _strands(r, paths) if _by_wire(r) else None
+        for i, path in enumerate(paths):
+            out += _drawn(h, r, path, i, len(paths), wires[i] if wires else None)
+        return out + _posed_plugs(r, tf)
     pts = res.points
     loops = [v for v in r.via if isinstance(v, ServiceLoop)]
 
@@ -1267,7 +1587,13 @@ def _posed_parts(h: "Harness", r: Run, tf: Mapping[str, Any]) -> List[Any]:
     lk0 = pts[0].link
     if wa is not None and lk0 in tf:
         wa = sub(tf[lk0].apply(add(pts[0].p, wa)), tf[lk0].apply(pts[0].p))
-    out: List[Any] = []
+    if r.braid or _by_wire(r):
+        out: List[Any] = []
+        wires = None if r.braid else _strands(r, paths)
+        for i, path in enumerate(paths):
+            out += _drawn(h, r, path, i, len(paths), wires[i] if wires else None)
+        return out + _posed_plugs(r, tf)
+    out = []
     n = len(paths)
     for i, path in enumerate(paths):
         body = CableBody(
@@ -1283,6 +1609,13 @@ def _posed_parts(h: "Harness", r: Run, tf: Mapping[str, Any]) -> List[Any]:
             value=f"{r.section.pn_for(r.cut_length)} CABLE, {r.name}{suffix}"
         )
         out.append(body)
+    return out + _posed_plugs(r, tf)
+
+
+def _posed_plugs(r: Run, tf: Mapping[str, Any]) -> List[Any]:
+    res = r._res()
+    pts = res.points
+    out: List[Any] = []
     for k, (spec, pose) in enumerate(zip(res.plugs, res.plug_poses)):
         if spec is None or pose is None:
             continue
@@ -1351,7 +1684,9 @@ __all__ = [
     "End",
     "Finding",
     "Harness",
+    "Laid",
     "Run",
     "ServiceLoop",
+    "Tie",
     "Via",
 ]

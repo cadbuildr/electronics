@@ -70,6 +70,45 @@ Crimp contacts become BOM lines when `cadbuildr-bom` is installed
 (`pip install "cadbuildr-electronics[bom]"`); without it they are still
 listed by `bom_rows()`.
 
+### Wire by wire
+
+`Harness(name, wires=True)` draws every cable made of loose wires as separate wires that land on the pins of
+detailed plugs. Loose wires slide past each other, so the bend radius is that of one wire. Without it, a cable is
+one round body, which is lighter to show. `wired(section)` does the same for one section. The ready-made leads
+(`feetech-5264-lead`, `sg90-lead`, `stemma-qt`) are always drawn wire by wire.
+
+### Ties, sleeves and given routes
+
+A real harness is tied down and sleeved. `Tie(point, along, diameter, link, wall)` puts a cable tie
+round the cables at a point; `wall` is the way to the surface, and adds an adhesive mount under it.
+`Laid(pieces)` replaces `via` with a route of your own: a piece with one
+link lies still on it, a piece with two hangs free between them. `sleeve_for(diameter)` picks the
+braided sleeve that closes on a bundle. Sizes come from the vendors' data sheets; the source file
+marks the few that are estimates (`est.`).
+
+### On a robot
+
+How a harness maker lays cables, for bundles up to about 13 mm. Numbers are from
+[NASA-STD-8739.4A](https://nepp.nasa.gov/files/27631/nstd87394a.pdf) unless another source is named. They are for
+aerospace harnesses, so a hobby robot can be looser.
+
+| Rule | Value |
+|---|---|
+| Inside bend radius of a finished harness (AWG 10 or smaller, no coax) | 10 x its diameter is best, 3 x is the least |
+| Tie spacing, bundle up to 6.4 mm | 19 mm at most |
+| Tie spacing, bundle up to 12.7 mm | 38 mm at most |
+| First tie behind a connector | 25 to 50 mm |
+| Breakout | a tie right before and right after it |
+| Wires at a connector | slack, never pulled |
+
+- Tie each lead to both links of a joint, so one short free span moves. Cross close to the joint's axis.
+- A tie on a robot arm holds the cable without crushing it, and the cable keeps its natural curve
+  ([Robotiq](https://blog.robotiq.com/how-to-do-a-proper-cable-management)).
+- Three or more cables over one joint, or a handful of thin wires going the same way, go in one `BraidedSleeve`
+  (`bus.run(..., braid=True)`, members with `inside=(name,)`), tied at both mouths.
+- Use the slots and windows the design has for its cables. Everything else runs along a wall, not through open space.
+- Pick the shortest stock length that reaches in every pose. Spare length is folded and tied, not left hanging.
+
 ## Wiring harnesses (`harness.py`)
 
 Cables and connectors as real CAD for robots and products:

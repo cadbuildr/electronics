@@ -49,6 +49,18 @@ def awg_area(awg: int) -> float:
 
 
 @dataclass(frozen=True)
+class Wire:
+    """One insulated wire of a cable: its colour and outside diameter, mm."""
+
+    color: str
+    od: float
+
+
+BLACK, RED, WHITE = "#1a1b1d", "#c4231f", "#e9e7e1"
+BLUE, YELLOW, ORANGE, BROWN = "#2158b8", "#e3b21c", "#e07b1a", "#6b3f22"
+
+
+@dataclass(frozen=True)
 class Section:
     """What a cable is made of.
 
@@ -84,6 +96,10 @@ class Section:
     #: flat cables: ``(outside diameter, bore)`` where it is rolled into a
     #: tube to pass a hinge (``Via(..., axial=True)``)
     rolled: Optional[Tuple[float, float]] = None
+    #: the wires you see, from the plug's -X side to its +X side. Empty: one jacket.
+    wires: Tuple[Wire, ...] = ()
+    #: how they lie: ``jacket`` (inside one), ``flat`` (side by side) or ``twist``
+    lay: str = "jacket"
 
     def __post_init__(self) -> None:
         if self.shape not in ("round", "flat"):
@@ -115,8 +131,16 @@ class Section:
 
     @property
     def size(self) -> float:
-        """The dimension bend radii scale with: ``od`` or ``thickness``."""
+        """Outside size: ``od`` or ``thickness``."""
         return float(self.od if self.shape == "round" else self.thickness)
+
+    @property
+    def bend_size(self) -> float:
+        """What bend radii scale with. Loose wires slide past each other, so
+        each bends like a single wire; a jacket bends as a whole."""
+        if self.wires and self.lay != "jacket":
+            return max(w.od for w in self.wires)
+        return self.size
 
     @property
     def envelope(self) -> Tuple[float, float]:
@@ -127,7 +151,7 @@ class Section:
 
     def min_bend_radius(self, moving: bool = False) -> float:
         """Smallest centre-line bend radius in mm (house default, see module doc)."""
-        return (self.bend_moving if moving else self.bend) * self.size
+        return (self.bend_moving if moving else self.bend) * self.bend_size
 
     @property
     def mass_g_per_m(self) -> float:
@@ -180,6 +204,60 @@ SECTIONS: Dict[str, Section] = {
             unit_cost=0.6,
             src="est.",
             vendor="generic",
+        ),
+        # The ready lead that comes with every STS / SCS servo: three separate
+        # wires, black GND, red V+, white DATA, a Molex 5264 on each end.
+        # 5263 contacts take 22 to 28 AWG; no vendor states the gauge.
+        _round(
+            "feetech-5264-lead",
+            3,
+            24,
+            2.6,
+            "Feetech bus servo lead, 5264-3P both ends",
+            "FT-5264-3P-{length}MM",
+            color=BLACK,
+            buy="assembly",
+            fitted=True,
+            lengths=(100.0, 150.0, 260.0, 300.0, 900.0),
+            unit_cost=1.0,
+            src="lengths: Feetech 100 / 150 / 260, Waveshare 300 / 900; wire est. UL1007 24 AWG",
+            vendor="Feetech",
+            wires=tuple(Wire(c, 1.45) for c in (WHITE, RED, BLACK)),
+            lay="flat",
+        ),
+        _round(
+            "sg90-lead",
+            3,
+            28,
+            2.2,
+            "SG90 servo lead 250 mm, JR 3P female",
+            "SG90-LEAD",
+            color=BROWN,
+            buy="assembly",
+            fitted=True,
+            lengths=(250.0,),
+            unit_cost=0.0,  # moulded on the servo: its price is in the servo's
+            src="Kjell 87897 data sheet: 250 mm, 28 AWG; brown GND, red 5 V, orange PWM; OD est.",
+            vendor="Tower Pro",
+            wires=tuple(Wire(c, 1.2) for c in (BROWN, RED, ORANGE)),
+            lay="flat",
+        ),
+        _round(
+            "stemma-qt",
+            4,
+            28,
+            2.4,
+            "STEMMA QT / Qwiic cable, JST SH 4P",
+            "STEMMA-QT-{length}MM",
+            color=BLACK,
+            buy="assembly",
+            fitted=True,
+            lengths=(50.0, 100.0, 200.0, 300.0, 400.0),
+            unit_cost=1.0,
+            src="Adafruit 4399 / 4210 / 5384: lengths and colours; wire est. 28 AWG, OD 1.0",
+            vendor="Adafruit",
+            wires=tuple(Wire(c, 1.0) for c in (BLACK, RED, BLUE, YELLOW)),
+            lay="flat",
         ),
         _round(
             "silicone-1c-awg18",
@@ -457,6 +535,66 @@ def custom_round(
     )
 
 
+def bundle_section(name: str, members, **kw) -> Section:
+    """Several cables run as one: the diameter of the lot, and the bend radius
+    of its stiffest member (they slide on each other inside a sleeve)."""
+    from .hardware import bundle_diameter
+
+    secs = [wired(m) for m in members]
+    od = bundle_diameter(
+        [
+            d
+            for x in secs
+            for d in (
+                [w.od for w in x.wires]
+                if x.wires and x.lay != "jacket"
+                else [x.size if x.shape == "round" else x.width]
+            )
+        ]
+    )
+    return Section(
+        name=name,
+        shape="round",
+        conductors=sum(x.conductors for x in secs),
+        od=round(od, 2),
+        description=f"Bundle of {len(secs)} cables",
+        part_number=name,
+        color="#232427",
+        bend=max(x.min_bend_radius() for x in secs) / od,
+        bend_moving=max(x.min_bend_radius(True) for x in secs) / od,
+        src="sizes of its cables",
+        **kw,
+    )
+
+
+def _lay(lay: str, od: float, *colors: str) -> Dict[str, object]:
+    return {"lay": lay, "wires": tuple(Wire(c, od) for c in colors)}
+
+
+#: how the catalogue cables look wire by wire. ``od`` is there where the wires
+#: together measure something else than the plain round cable.
+_WIRED: Dict[str, Dict[str, object]] = {
+    "servo-3c-awg24": _lay("flat", 1.45, WHITE, RED, BLACK),
+    "silicone-2c-awg18": _lay("twist", 2.3, BLACK, RED),
+    "silicone-2c-awg20": {**_lay("twist", 1.8, BLACK, RED), "od": 3.0},
+    "silicone-2c-awg22": {**_lay("twist", 1.7, BLACK, RED), "od": 2.8},
+    "hookup-2c-awg26": _lay("twist", 1.3, BLACK, RED),
+    "hookup-3c-awg26": _lay("flat", 1.3, BLACK, RED, WHITE),
+    "hookup-4c-awg26": {**_lay("flat", 1.3, BLACK, RED, BLUE, YELLOW), "od": 3.0},
+    "hookup-2c-awg28": _lay("twist", 1.2, BLACK, RED),
+}
+
+
+def wired(name_or_section) -> Section:
+    """The section drawn wire by wire, as ``Harness(..., wires=True)`` does.
+    Loose wires bend one by one, so its bend radii are those of one wire. A
+    cable in one jacket, or a section with its own ``wires``, comes back as is."""
+    s = section(name_or_section)
+    if s.wires or s != SECTIONS.get(s.name):
+        return s
+    return dataclasses.replace(s, **_WIRED.get(s.name, {}))  # type: ignore[arg-type]
+
+
 # --------------------------------------------------------------------------- plugs
 
 
@@ -490,6 +628,8 @@ class PlugSpec:
     unit_cost: Optional[float] = None
     crimp_cost: Optional[float] = None
     src: str = "est."
+    #: how far the housing goes into the device, mm; ``depth`` is what stays out
+    insert: float = 0.0
     extra: Dict[str, str] = field(default_factory=dict)
     #: other port kinds this end goes into
     fits: Tuple[str, ...] = ()
@@ -523,6 +663,26 @@ _JST = {
     # EHR-3: 9.5 x 3.8 x 7.1 mm in distributors' tables
     "eh": (2.5, 3.8, 7.1, 4.5, "EHR-{n}", "SEH-001T-P0.6"),
     "gh": (1.25, 3.6, 4.3, 3.0, "GHR-{n:02d}V-S", "SSHB-002T-P0.2"),
+}
+
+#: plugs measured from the maker's drawing, for cables drawn wire by wire
+_DETAILED: Dict[str, PlugSpec] = {
+    "feetech-3p": PlugSpec(
+        "feetech-3p",
+        "Feetech bus servo plug, Molex 5264 3P 2.5 mm",
+        9.9,
+        4.1,
+        1.8,
+        3,
+        2.5,
+        housing_pn="50-37-5033",
+        crimp_pn="5263",
+        crimps=3,
+        unit_cost=0.05,
+        crimp_cost=0.02,
+        src="Molex catalogue B-102 (5264-N): C 8.30, A 8.90, 3.30 / 3.90 thick, 8.00 + 1.00 long",
+        insert=7.2,
+    )
 }
 
 _FIXED: Dict[str, PlugSpec] = {
@@ -680,16 +840,19 @@ FPC_PITCH = {15: 1.0, 22: 0.5}
 BARE_KINDS = frozenset({"wire-pair", "solder-pads", "screw-terminal", "solder", "solder-tab"})
 
 
-def plug(kind: str) -> PlugSpec:
+def plug(kind: str, detail: bool = False) -> PlugSpec:
     """The cable-side connector for a device port of ``kind``.
 
     Families: ``jst-(ph|xh|sh|gh|eh)-<n>``, ``dupont-<n>`` (1 x n, 2.54 mm, on
     header pins), ``dupont-m-<n>`` (the pin end of a jumper wire, pushed into a
     socket or a plug of 2.5 mm pitch),
     ``ffc-<pins>-<pitch>`` (the cable's own stiffened end), plus the fixed
-    kinds in :data:`PLUG_KINDS`.
+    kinds in :data:`PLUG_KINDS`. ``detail``: the plug of a cable drawn wire by
+    wire, measured from the maker's drawing where there is one.
     """
     k = str(kind).strip().lower()
+    if detail and k in _DETAILED:
+        return _DETAILED[k]
     if k in _FIXED:
         return _FIXED[k]
     m = re.fullmatch(r"fpc-(\d+)", k)
@@ -795,6 +958,9 @@ __all__ = [
     "PlugSpec",
     "SECTIONS",
     "Section",
+    "Wire",
+    "wired",
+    "bundle_section",
     "awg_area",
     "awg_diameter",
     "custom_round",

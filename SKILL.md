@@ -304,6 +304,13 @@ bus["BUS-1"].cut_length      # (route + terminations) x slack, rounded up to 5 m
   - `posed(robot, pose)` draws each run as one cable at a pose, with the
     loop re-formed to the same length.
 
+- **Lay it like a real harness.** Plug into the device's real port. Tie each
+  lead to both links of a joint, close to the axis, and run the rest along a
+  wall. Three or more cables over one joint go in one sleeve
+  (`braid=True`). Use the design's own slots, and the shortest stock length
+  that reaches in every pose. Spacing and bend radii: `docs/CABLES.md`,
+  "On a robot".
+
 Runnable demo: `examples/servo_bus_harness.py`. Two STS3215 servos are
 daisy-chained across a ±90° joint. A battery feeds a switch, which feeds a
 barrel jack.

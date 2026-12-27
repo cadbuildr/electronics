@@ -4,6 +4,31 @@ All notable changes to `cadbuildr-electronics` are listed here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [0.7.7] - 2026-12-27
+
+### Added
+
+- `Harness(..., wires=True)` draws multi-wire cables wire by wire, flat side by
+  side or twisted, each wire landing on its own pin of a detailed plug. Without
+  it every cable keeps its look, size and bend radius. `wired(section)` gives
+  the same for one section.
+- Ready-made leads, always drawn wire by wire: `feetech-5264-lead`, `sg90-lead`,
+  `stemma-qt`. They come with their plugs and count as one BOM line.
+- What holds a harness together, as bought parts: `CableTie` and `TieMount`
+  (Panduit PLT1M, ABM1M), `BraidedSleeve` (Techflex Flexo PET, sized by
+  `sleeve_for`) and `HeatShrink`. `Tie` puts one on a harness.
+- `Laid` gives a run a route of your own, as points on each link, in place of
+  `via`. `Run.inside` passes a run through a sleeved bundle.
+- `plug(kind, detail=True)` and `CablePlug(kind, detail=True)` give the detailed
+  plug where there is one (Molex 5264 for `feetech-3p`).
+
+### Changed
+
+- `Harness.part_names()` also lists wires and sleeves, when a harness has them.
+
+Nothing to migrate: a harness that uses none of this builds the same parts,
+names, lengths and BOM lines as with 0.7.6.
+
 ## [0.7.6]
 
 ### Added
