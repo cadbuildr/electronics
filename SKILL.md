@@ -276,7 +276,8 @@ bus["BUS-1"].cut_length      # (route + terminations) x slack, rounded up to 5 m
 - **Plug kinds** are the same strings as `ConnectorPort.kind`: `jst-ph-<n>`,
   `jst-xh-<n>`, `jst-sh-<n>`, `jst-gh-<n>`, `dupont-<n>`, `feetech-3p` (STS
   bus servo, Molex 5264-03), `xt30`, `xt60`, `usb-c`, `usb-micro-b`,
-  `usb-a`, `barrel-5.5x2.1`, `barrel-5.5x2.5` and `ffc-<pins>-<pitch>`
+  `usb-a`, `barrel-5.5x2.1` (`-elbow` for the angled plug),
+  `barrel-5.5x2.5` and `ffc-<pins>-<pitch>`
   (e.g. `ffc-15-1.0` and `ffc-22-0.5` for Pi cameras; a board-side `fpc-15` /
   `fpc-22` port gets the same plug). `wire-pair`, `solder-pads` and
   `screw-terminal` ports take bare wire, no plug. `CablePlugFace`

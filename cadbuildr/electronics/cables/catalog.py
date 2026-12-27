@@ -493,6 +493,9 @@ class PlugSpec:
     extra: Dict[str, str] = field(default_factory=dict)
     #: other port kinds this end goes into
     fits: Tuple[str, ...] = ()
+    #: an elbow plug: how far from the axis of the socket the cable leaves, along
+    #: the port's +Y (0: straight back). The arm is ``height`` thick.
+    elbow: float = 0.0
 
     @property
     def ordered(self) -> bool:
@@ -502,6 +505,14 @@ class PlugSpec:
     def port_kind(self) -> str:
         """Kind of the device port this plug goes into."""
         return self.fits[0] if len(self.fits) == 1 else self.kind
+
+    @property
+    def leaves(self) -> Tuple[float, float]:
+        """Where the cable leaves the plug: ``(aside, behind)``, along the port's
+        +Y and +Z from the mating face."""
+        if self.elbow:
+            return (self.elbow, self.depth - self.height / 2.0)
+        return (0.0, self.depth)
 
 
 _JST = {
@@ -628,6 +639,21 @@ _FIXED: Dict[str, PlugSpec] = {
             color="#202020",
             unit_cost=0.3,
             src="est.",
+        ),
+        PlugSpec(
+            "barrel-5.5x2.1-elbow",
+            "Barrel plug 5.5 x 2.1 mm, elbow",
+            9.0,
+            9.0,
+            14.0,
+            2,
+            housing_pn="PLUG-5.5X2.1-ELBOW",
+            crimps=0,
+            color="#202020",
+            unit_cost=0.4,
+            src="est.",
+            fits=("barrel-5.5x2.1",),
+            elbow=18.0,
         ),
         PlugSpec(
             "barrel-5.5x2.5",

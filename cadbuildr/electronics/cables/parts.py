@@ -71,6 +71,7 @@ class CablePlug(Part):
 
     Origin on the mating face; the housing runs ``depth`` along +Z behind it
     (``dupont-<n>``: along -Z, because a ``HeaderSocket`` faces the pins).
+    An elbow plug has its arm along +Y, and the cable leaves there.
 
     Args:
         kind: connector kind, the same string as the device's ``ConnectorPort``
@@ -94,6 +95,14 @@ class CablePlug(Part):
                 Point(s2, 0.0, spec.height / 2.0 + 0.1), spec.width, 0.2
             )
             self.add_operation(Extrusion(st, end=z1, start=z0))
+        if spec.elbow:
+            s3 = Sketch(self.xy())
+            arm = Rectangle.from_2_points(
+                Point(s3, -spec.width / 2.0, 0.0), Point(s3, spec.width / 2.0, spec.elbow)
+            )
+            self.add_operation(
+                Extrusion(arm, end=spec.depth, start=spec.depth - spec.height)
+            )
         self.paint(spec.color)
         mate = self.add_anchor(make_anchor("mate", (0.0, 0.0, 0.0)))
         if spec.mates == "header":
@@ -105,8 +114,13 @@ class CablePlug(Part):
                 CablePlugFace(kind=spec.port_kind, width=spec.width, height=spec.height),
                 mate,
             )
+        aside, behind = spec.leaves
         self.add_anchor(
-            make_anchor("cable", (0.0, 0.0, sign * spec.depth), z_axis=(0.0, 0.0, sign))
+            make_anchor(
+                "cable",
+                (0.0, aside, sign * behind),
+                z_axis=(0.0, 1.0, 0.0) if spec.elbow else (0.0, 0.0, sign),
+            )
         )
         self._bom: Dict[str, Any] = {}
 
@@ -119,7 +133,9 @@ class CablePlug(Part):
             "designation": s.description,
             "category": "Electronics/Cable connectors",
             "procurement": "buy",
-            "mass_kg": round(s.width * s.height * s.depth * 0.6e-6 * 1.3, 6),
+            "mass_kg": round(
+                s.width * s.height * (s.depth + s.elbow) * 0.6e-6 * 1.3, 6
+            ),
             "mass_source": "estimate",
             "extra": {"kind": s.kind, "crimps": s.crimps, "crimp_pn": s.crimp_pn},
         }

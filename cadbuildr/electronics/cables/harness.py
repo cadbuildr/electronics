@@ -229,7 +229,7 @@ class Run:
 
     def termination(self) -> float:
         """Cable inside the two plugs (to the contacts), mm."""
-        return sum(p.depth for p in self._res().plugs if p is not None)
+        return sum(sum(p.leaves) for p in self._res().plugs if p is not None)
 
     @property
     def cut_length(self) -> float:
@@ -981,7 +981,11 @@ def _end_pose(
     else:
         qp = q
         exit_dir = z
-    exit_pt = add(t, mul(exit_dir, spec_p.depth))
+    aside, behind = spec_p.leaves
+    exit_pt = add(t, mul(exit_dir, behind))
+    if spec_p.elbow:
+        exit_dir = _rot(q, (0.0, 1.0, 0.0))
+        exit_pt = add(exit_pt, mul(exit_dir, aside))
     return exit_pt, exit_dir, spec_p, (t, [float(c) for c in qp]), xax
 
 

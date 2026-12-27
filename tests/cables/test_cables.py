@@ -621,3 +621,35 @@ def test_a_trrs_cable_joins_two_audio_jacks():
     assert plug("audio-3.5").pins == section("trrs-cable").conductors == 4
     assert [p.kind for p in r.resolved.plugs] == ["audio-3.5"] * 2
     assert h.findings() == []
+
+
+def test_the_cable_leaves_an_elbow_plug_sideways():
+    """The plug of a jack that points down: its cable runs level, 9.5 mm below the opening."""
+    h = Harness("H")
+    start = End(
+        ((0.0, 0.0, 32.0), (0.0, 0.0, -1.0), (1.0, 0.0, 0.0)),
+        connector="barrel-5.5x2.1-elbow",
+    )
+    run = h.run("P", "dc-power-cable", start, ((0.0, -90.0, 22.5), (0.0, 1.0, 0.0)))
+    points = run._res().pieces[0][1].samples
+    assert points[0] == pytest.approx((0.0, -18.0, 22.5))
+    assert run.length == pytest.approx(72.0)
+    assert not [f for f in h.findings() if f.code == "CBL-001"]
+
+
+def test_an_elbow_plug_goes_into_the_straight_socket():
+    from cadbuildr.foundation.interfaces import spec_of
+
+    p = CablePlug("barrel-5.5x2.1-elbow")
+    assert [spec_of(i).kind for i in p.interfaces] == ["barrel-5.5x2.1"]
+    out = p.anchor("cable").frame
+    assert [float(c) for c in out.position] == pytest.approx([0.0, 18.0, 9.5])
+    h = Harness("H")
+    jack = BarrelJack("2.1")
+    run = h.run(
+        "P",
+        "dc-power-cable",
+        End(jack.interface("port"), connector="barrel-5.5x2.1-elbow"),
+        End(((200.0, 0.0, 0.0), (1.0, 0.0, 0.0)), connector=None),
+    )
+    assert run._res().plugs[0].kind == "barrel-5.5x2.1-elbow"

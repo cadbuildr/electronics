@@ -1,6 +1,6 @@
 [project]
 name = "cadbuildr-electronics"
-version = "0.7.4"
+version = "0.7.5"
 description = "Electronics as code for CADbuildr: PCB components and a footprint-driven board framework (maker boards in the cadbuildr-vendor-* packages); battery cells, holders, busbars and packs (cadbuildr.electronics.batteries); enclosures generated around their contents (cadbuildr.electronics.enclosures); routed cables and wire harnesses (cadbuildr.electronics.cables); PC/104 boards and stacks (cadbuildr.electronics.pc104)"
 readme = "README.md"
 license = "MIT"
@@ -123,7 +123,7 @@ template = "library"
 
 [tool.cadbuildr.library]
 import_root = "cadbuildr.electronics"
-version_spec = ">=0.7.3,<0.8.0"
+version_spec = ">=0.7.5,<0.8.0"
 example = "examples/blinky.py"
 keywords = [
     "pcb",

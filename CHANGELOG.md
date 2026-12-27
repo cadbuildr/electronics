@@ -4,6 +4,13 @@ All notable changes to `cadbuildr-electronics` are listed here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [0.7.5]
+
+### Added
+
+- Cables: elbow plugs (`PlugSpec.elbow`), whose cable leaves along the port's +Y, and
+  `barrel-5.5x2.1-elbow`, which goes into a `barrel-5.5x2.1` socket.
+
 ## [0.7.4]
 
 ### Added
