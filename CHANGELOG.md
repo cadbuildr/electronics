@@ -4,6 +4,31 @@ All notable changes to `cadbuildr-electronics` are listed here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [0.8.0] - 2026-12-27
+
+### Added
+
+- `Harness.housing(name, "dupont-2x20", port)`: one housing shared by all the
+  cables on a pin header. `housing.end(pins)` lands each wire in its own cavity.
+- `End(finish=...)`: `solder`, `ferrule`, `splice` or `attached`. The joint, its
+  heat shrink or the ferrule is drawn and counted in the BOM (`SolderJoint`,
+  `Ferrule`). `End(pins=..., pitch=...)` lands soldered wires on the pads you name.
+- `Harness.findings()` reports a bare wire end or a route that stops away from its
+  connector (CBL-006), more than two wires in one contact (CBL-007), a cable tie
+  that holds nothing (CBL-008), and tight bends on `Laid` routes (CBL-001, as a
+  warning).
+- Two-row Dupont plugs, `dupont-2x<n>`.
+
+### Changed
+
+- `connector=None` without a `finish` is now an error in `findings()`. Say how the
+  wire ends. Ends on solder pads and screw terminals need no change.
+- BOM: braided sleeve has its own lines, and crimps are counted per pin in use.
+
+### Fixed
+
+- `build_bom` failed on a harness with ties, mounts or sleeves.
+
 ## [0.7.7] - 2026-12-27
 
 ### Added

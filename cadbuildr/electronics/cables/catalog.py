@@ -398,7 +398,11 @@ SECTIONS: Dict[str, Section] = {
                 src="est.",
                 vendor="generic",
             )
-            for n, od, color in ((1, 1.4, "#e2b007"), (2, 2.0, "#c0392b"), (3, 2.4, "#e67e22"))
+            for n, od, color in (
+                (1, 1.4, "#e2b007"),
+                (2, 2.0, "#c0392b"),
+                (3, 2.4, "#e67e22"),
+            )
         ),
         _round(
             "dc-power-cable",
@@ -636,6 +640,8 @@ class PlugSpec:
     #: an elbow plug: how far from the axis of the socket the cable leaves, along
     #: the port's +Y (0: straight back). The arm is ``height`` thick.
     elbow: float = 0.0
+    #: rows of contacts (``dupont-2x20``: 2); ``pins`` counts all of them
+    rows: int = 1
 
     @property
     def ordered(self) -> bool:
@@ -837,14 +843,30 @@ FPC_PITCH = {15: 1.0, 22: 0.5}
 
 #: Port kinds that take bare wire, not a plug: an End on one is soldered
 #: or screwed (connector="auto" resolves to no plug).
-BARE_KINDS = frozenset({"wire-pair", "solder-pads", "screw-terminal", "solder", "solder-tab"})
+BARE_KINDS = frozenset(
+    {"wire-pair", "solder-pads", "screw-terminal", "solder", "solder-tab"}
+)
+
+#: How an end without a plug is finished. ``solder``: a joint on the pad under
+#: heat shrink; ``ferrule``: a crimped sleeve in a screw or clamp terminal;
+#: ``splice``: joined to other wires under heat shrink; ``attached``: the lead
+#: comes out of the device as sold, so there is nothing to make.
+FINISHES = ("solder", "ferrule", "splice", "attached")
+#: The finish an end on a bare-wire port gets when it does not say.
+PORT_FINISH = {
+    "screw-terminal": "ferrule",
+    "wire-pair": "ferrule",
+    "solder-pads": "solder",
+    "solder": "solder",
+    "solder-tab": "solder",
+}
 
 
 def plug(kind: str, detail: bool = False) -> PlugSpec:
     """The cable-side connector for a device port of ``kind``.
 
     Families: ``jst-(ph|xh|sh|gh|eh)-<n>``, ``dupont-<n>`` (1 x n, 2.54 mm, on
-    header pins), ``dupont-m-<n>`` (the pin end of a jumper wire, pushed into a
+    header pins), ``dupont-2x<n>`` (two rows, see ``Harness.housing``), ``dupont-m-<n>`` (the pin end of a jumper wire, pushed into a
     socket or a plug of 2.5 mm pitch),
     ``ffc-<pins>-<pitch>`` (the cable's own stiffened end), plus the fixed
     kinds in :data:`PLUG_KINDS`. ``detail``: the plug of a cable drawn wire by
@@ -902,6 +924,27 @@ def plug(kind: str, detail: bool = False) -> PlugSpec:
             crimp_cost=0.01,
             src="est.",
         )
+    m = re.fullmatch(r"dupont-2x(\d+)", k)
+    if m:
+        n = int(m.group(1))
+        return PlugSpec(
+            k,
+            f"Dupont 2.54 mm 2x{n} housing",
+            n * 2.54,
+            5.08,
+            14.0,
+            2 * n,
+            2.54,
+            housing_pn=f"DUPONT-2X{n}",
+            crimp_pn="DUPONT-F-CRIMP",
+            crimps=2 * n,
+            mates="header",
+            color="#1b1b1b",
+            unit_cost=0.6,
+            crimp_cost=0.01,
+            src="est.",
+            rows=2,
+        )
     m = re.fullmatch(r"dupont-m-(\d+)", k)
     if m:
         n = int(m.group(1))
@@ -915,7 +958,8 @@ def plug(kind: str, detail: bool = False) -> PlugSpec:
             2.54,
             moulded=True,
             color="#1b1b1b",
-            fits=tuple(f"{s}-{n}" for s in ("jst-xh", "jst-eh")) + (("feetech-3p",) if n == 3 else ()),
+            fits=tuple(f"{s}-{n}" for s in ("jst-xh", "jst-eh"))
+            + (("feetech-3p",) if n == 3 else ()),
             src="est.",
         )
     m = re.fullmatch(r"ffc-(\d+)-(\d+(?:\.\d+)?)", k)
@@ -936,7 +980,8 @@ def plug(kind: str, detail: bool = False) -> PlugSpec:
         )
     raise UnknownConnector(
         f"unknown cable connector kind {kind!r}; known: {sorted(_FIXED)} + jst-(ph|xh|sh|gh|eh)-<n>, "
-        "dupont-<n>, dupont-m-<n>, ffc-<pins>-<pitch>, or None for a soldered end"
+        "dupont-<n>, dupont-2x<n>, dupont-m-<n>, ffc-<pins>-<pitch>; an end with no plug says how it is "
+        "finished: End(connector=None, finish='solder')"
     )
 
 
@@ -953,8 +998,10 @@ PLUG_KINDS: Tuple[str, ...] = tuple(sorted(_FIXED))
 
 __all__ = [
     "BARE_KINDS",
+    "FINISHES",
     "FPC_PITCH",
     "PLUG_KINDS",
+    "PORT_FINISH",
     "PlugSpec",
     "SECTIONS",
     "Section",

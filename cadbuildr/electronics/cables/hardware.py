@@ -102,7 +102,7 @@ def _bom(pn: str, what: str, vendor: str, **kw: Any) -> Dict[str, Any]:
         designation=what,
         category="Electronics/Cable hardware",
         procurement="buy",
-        manufacturer=vendor,
+        extra={"manufacturer": vendor},
         **kw,
     )
 
@@ -244,14 +244,45 @@ class HeatShrink(Part):
         return info
 
 
+class Ferrule(Part):
+    """Crimped wire ferrule on a wire of ``od``: the collar over the insulation
+    and the tinned sleeve that goes into the terminal. ``points`` starts at the
+    terminal and runs back along the wire."""
+
+    def __init__(
+        self, points: Sequence[Sequence[float]], od: float, color: str = "#c4231f"
+    ):
+        swept(self, points, od / 2.0 + 0.45)
+        self.od = od
+        self.paint(color)
+
+    def __bom__(self) -> Dict[str, Any]:
+        return _bom(
+            "FERRULE", f"Insulated wire ferrule for {self.od:.1f} mm wire", "generic"
+        )
+
+
+class SolderJoint(Part):
+    """The solder between a pad and one wire (house shape, est.)."""
+
+    def __init__(self, points: Sequence[Sequence[float]], od: float):
+        swept(self, points, od * 0.5 + 0.25)
+        self.paint("#c9ccd1")
+
+    def __bom__(self) -> Dict[str, Any]:
+        return {"exclude": True}
+
+
 __all__ = [
     "BraidedSleeve",
     "CableTie",
+    "Ferrule",
     "HeatShrink",
     "MOUNT",
     "PRACTICE",
     "SLEEVES",
     "SleeveSpec",
+    "SolderJoint",
     "TIE",
     "TieMount",
     "bundle_diameter",

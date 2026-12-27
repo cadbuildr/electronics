@@ -21,7 +21,9 @@ bus.run(
 )
 bus.build(assembly)          # "<PN> CABLE ASSY, <run>" sub-assemblies: swept body + plugs
 bus.findings()               # CBL-001 bend < min radius, CBL-003 longer than stock,
-                             # CBL-004 crosses links w/o ServiceLoop, CBL-005 FFC bent the hard way
+                             # CBL-004 crosses links w/o ServiceLoop, CBL-005 FFC bent the hard way,
+                             # CBL-006 bare end or route that misses its connector,
+                             # CBL-007 over two wires in a contact, CBL-008 tie with no cable in it
 bus.write("out/")            # cables.csv, connectors.csv, cut_list.csv
 bus["BUS-1"].cut_length      # (route + terminations) x slack, rounded up to 5 mm
 ```
@@ -30,7 +32,14 @@ bus["BUS-1"].cut_length      # (route + terminations) x slack, rounded up to 5 m
   `ConnectorPort` (`pcb.port("J1")`, any part's `port_<ref>`), a `HeaderPins`
   (gets a `dupont-<n>` plug), an anchor, or a `(point, direction[, x_axis])`
   tuple. `connector="auto"` takes the port's kind. A different kind raises
-  `MateError`. `connector=None` means soldered, with no plug.
+  `MateError`. **Every end is finished**: `connector=None` needs a `finish`, or it
+  is an error (CBL-006): `"solder"` (joint under heat shrink), `"ferrule"` (for a
+  screw terminal), `"splice"` (joined wires under heat shrink) or `"attached"`
+  (the lead comes out of the device as sold). Pads and screw terminals fill it in.
+- **Several cables on one pin header** share one housing:
+  `gpio = bus.housing("PI", "dupont-2x20", port)`, then `end=gpio.end((9, 1, 3, 5))`,
+  one pin per wire. Each wire is drawn into its own cavity, and the BOM gets one
+  housing and one crimp per pin in use. A crimp takes two wires at most (CBL-007).
 - **Plug kinds** are the same strings as `ConnectorPort.kind`: `jst-ph-<n>`,
   `jst-xh-<n>`, `jst-sh-<n>`, `jst-gh-<n>`, `dupont-<n>`, `feetech-3p` (STS
   bus servo, Molex 5264-03), `xt30`, `xt60`, `usb-c`, `usb-micro-b`,
@@ -101,6 +110,8 @@ aerospace harnesses, so a hobby robot can be looser.
 | Breakout | a tie right before and right after it |
 | Wires at a connector | slack, never pulled |
 
+- Every wire ends in its real connector, a soldered joint under heat shrink, a ferrule or a splice. A wire that stops
+  on a bare pin is never finished work.
 - Tie each lead to both links of a joint, so one short free span moves. Cross close to the joint's axis.
 - A tie on a robot arm holds the cable without crushing it, and the cable keeps its natural curve
   ([Robotiq](https://blog.robotiq.com/how-to-do-a-proper-cable-management)).

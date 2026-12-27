@@ -181,16 +181,25 @@ def power_rig():
         start=End(
             ((-120.0 - wx, -35.0, 12.0), (-1.0, 0.0, 0.0)),
             connector=None,
+            finish="solder",
             label="BAT-1",
         ),
-        end=End(((-130.0, 35.0, 1.6), (-1.0, 0.0, 0.0)), connector=None, label="SW-1"),
+        end=End(
+            ((-130.0, 35.0, 1.6), (-1.0, 0.0, 0.0)),
+            connector=None,
+            finish="solder",
+            label="SW-1",
+        ),
         via=[(-178.0, -35.0, 12.0), (-178.0, 35.0, 12.0)],
     )
     power.run(
         "PWR-2",
         "silicone-2c-awg20",
         start=End(
-            ((-120.0 + 10.0, 35.0, 1.6), (1.0, 0.0, 0.0)), connector=None, label="SW-1"
+            ((-120.0 + 10.0, 35.0, 1.6), (1.0, 0.0, 0.0)),
+            connector=None,
+            finish="solder",
+            label="SW-1",
         ),
         end=End(adapter.port("J1"), label="ADAPTER"),
         via=[(-65.0, 35.0, 12.0)],

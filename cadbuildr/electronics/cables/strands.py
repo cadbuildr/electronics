@@ -66,6 +66,15 @@ def frames(pts: Sequence[Vec], x0: Optional[Vec], x1: Optional[Vec]) -> List[Vec
     return out
 
 
+def even(pts: Sequence[Vec], step: float) -> List[Vec]:
+    """``pts`` with no gap longer than ``step``."""
+    out = [pts[0]]
+    for a, b in zip(pts, pts[1:]):
+        n = max(int(math.ceil(dist(a, b) / step)), 1)
+        out += [add(a, mul(sub(b, a), k / n)) for k in range(1, n)] + [b]
+    return out
+
+
 def strand_points(
     pts: Sequence[Vec],
     offsets: Sequence[Tuple[float, float]],
@@ -75,9 +84,13 @@ def strand_points(
     pitch0: float = 0.0,
     pitch1: float = 0.0,
     twist: float = 0.0,
+    land0: Optional[Sequence[Vec]] = None,
+    land1: Optional[Sequence[Vec]] = None,
 ) -> List[List[Vec]]:
     """One centre line per wire. ``pitch0`` / ``pitch1``: pin pitch at the
-    plugs (0 = no plug there). ``twist``: length of one turn, mm (0 = none)."""
+    plugs (0 = no plug there). ``twist``: length of one turn, mm (0 = none).
+    ``land0`` / ``land1``: where each wire lands, from the end of the route,
+    when its pins are not in one row."""
     us = frames(pts, x0, x1)
     s = [0.0]
     for a, b in zip(pts, pts[1:]):
@@ -98,8 +111,49 @@ def strand_points(
                     h = h * h * (3 - 2 * h)
                     x = (k - (n - 1) / 2.0) * pitch * (1 - h) + x * h
                     y *= h
-            out[k].append(add(add(p, mul(u, x)), mul(v, y)))
+            q = add(add(p, mul(u, x)), mul(v, y))
+            out[k].append(q)
+    for land, back in ((land0, False), (land1, True)):
+        if land:
+            out = [_fan(w, pts, off, back) for w, off in zip(out, land)]
     return out
 
 
-__all__ = ["FAN", "frames", "lay_offsets", "strand_points"]
+def _fan(wire: List[Vec], pts: Sequence[Vec], land: Vec, back: bool) -> List[Vec]:
+    """``wire`` with its end moved ``land`` away from the end of the route: one
+    smooth curve from its own contact, along the way the route leaves, to
+    where the wire has joined the others."""
+    if back:
+        wire, pts = wire[::-1], pts[::-1]
+    p = add(pts[0], land)
+    total = sum(dist(a, b) for a, b in zip(wire, wire[1:]))
+    want = min(FAN + 2.5 * norm(land), 0.95 * total)
+    if len(wire) < 8:
+        return [p, *wire[1:]]
+    m, s = 1, dist(wire[0], wire[1])
+    while m < len(wire) - 2 and (s < want or m < 6):
+        s += dist(wire[m], wire[m + 1])
+        m += 1
+    q = wire[m]
+    d0, d1 = unit(sub(pts[1], pts[0])), unit(sub(wire[m + 1], wire[m - 1]))
+    k = max(
+        dist(p, q), 1.6 * FAN
+    )  # round, even where the contact is right above the bundle
+    curve = []
+    for i in range(m):  # as many points as it replaces: callers cut by index
+        t = i / m
+        h = (
+            2 * t**3 - 3 * t**2 + 1,
+            t**3 - 2 * t**2 + t,
+            3 * t**2 - 2 * t**3,
+            t**3 - t**2,
+        )
+        at = add(
+            add(mul(p, h[0]), mul(d0, h[1] * k)), add(mul(q, h[2]), mul(d1, h[3] * k))
+        )
+        curve.append(at)
+    out = curve + wire[m:]
+    return out[::-1] if back else out
+
+
+__all__ = ["FAN", "even", "frames", "lay_offsets", "strand_points"]

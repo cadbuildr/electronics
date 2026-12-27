@@ -131,8 +131,8 @@ def _simple(section_name="silicone-2c-awg20", **kw):
     h.run(
         "R1",
         section_name,
-        start=End(_x((0, 0, 0)), connector=None),
-        end=End(((100, 40, 0), (-1, 0, 0)), connector=None),
+        start=End(_x((0, 0, 0)), connector=None, finish="solder"),
+        end=End(((100, 40, 0), (-1, 0, 0)), connector=None, finish="solder"),
         **kw,
     )
     return h
@@ -158,8 +158,8 @@ def test_cbl003_assembly_cable_longer_than_its_longest_stock():
     h.run(
         "USB",
         "usb-c-cable",
-        start=End(_x((0, 0, 0)), connector=None),
-        end=End(((5000, 0, 0), (-1, 0, 0)), connector=None),
+        start=End(_x((0, 0, 0)), connector=None, finish="solder"),
+        end=End(((5000, 0, 0), (-1, 0, 0)), connector=None, finish="solder"),
     )
     assert "CBL-003" in {f.code for f in h.findings()}
 
@@ -169,8 +169,8 @@ def test_cbl004_crossing_links_without_a_service_loop():
     h.run(
         "R",
         "servo-3c-awg24",
-        start=End(_x((0, 0, 0)), connector=None, link="base"),
-        end=End(((100, 0, 0), (-1, 0, 0)), connector=None, link="arm"),
+        start=End(_x((0, 0, 0)), connector=None, finish="solder", link="base"),
+        end=End(((100, 0, 0), (-1, 0, 0)), connector=None, finish="solder", link="arm"),
     )
     assert "CBL-004" in {f.code for f in h.findings()}
 
@@ -180,8 +180,8 @@ def test_cbl005_flat_cable_bent_the_hard_way():
     h.run(
         "CAM",
         "ffc-15-1.0",
-        start=End(((0, 0, 0), (1, 0, 0), (0, 1, 0)), connector=None),
-        end=End(((60, 60, 0), (0, -1, 0)), connector=None),
+        start=End(((0, 0, 0), (1, 0, 0), (0, 1, 0)), connector=None, finish="solder"),
+        end=End(((60, 60, 0), (0, -1, 0)), connector=None, finish="solder"),
         via=[(60, 0, 0)],
     )
     assert "CBL-005" in {f.code for f in h.findings()}
@@ -192,8 +192,8 @@ def test_flat_cable_bent_about_its_width_is_fine():
     h.run(
         "CAM",
         "ffc-15-1.0",
-        start=End(((0, 0, 0), (1, 0, 0), (0, 1, 0)), connector=None),
-        end=End(((60, 0, 60), (0, 0, -1)), connector=None),
+        start=End(((0, 0, 0), (1, 0, 0), (0, 1, 0)), connector=None, finish="solder"),
+        end=End(((60, 0, 60), (0, 0, -1)), connector=None, finish="solder"),
         via=[(60, 0, 0)],
     )
     assert "CBL-005" not in {f.code for f in h.findings()}
@@ -210,7 +210,7 @@ def test_plug_is_read_from_a_pcb_port_and_mismatch_raises():
     h.run(
         "P",
         "silicone-2c-awg20",
-        start=End(_x((-60, 0, 5)), connector=None),
+        start=End(_x((-60, 0, 5)), connector=None, finish="solder"),
         end=End(board.port("J1")),
     )
     h.resolve(asm)
@@ -219,7 +219,7 @@ def test_plug_is_read_from_a_pcb_port_and_mismatch_raises():
     bad.run(
         "P",
         "silicone-2c-awg20",
-        start=End(_x((-60, 0, 5)), connector=None),
+        start=End(_x((-60, 0, 5)), connector=None, finish="solder"),
         end=End(board.port("J2"), connector="xt30"),
     )
     with pytest.raises(MateError):
@@ -235,7 +235,7 @@ def test_dupont_plug_on_a_pin_header():
     h.run(
         "S",
         "hookup-4c-awg26",
-        start=End(_x((-50, 0, 10)), connector=None),
+        start=End(_x((-50, 0, 10)), connector=None, finish="solder"),
         end=End(pins),
     )
     h.resolve(asm)
@@ -325,8 +325,10 @@ def _arm_harness(extra):
     h.run(
         "A",
         "servo-3c-awg24",
-        start=End(((-30, 0, 10), (0, 0, 1)), connector=None, link="base"),
-        end=End(((60, 0, 10), (0, 0, 1)), connector=None, link="arm"),
+        start=End(
+            ((-30, 0, 10), (0, 0, 1)), connector=None, finish="solder", link="base"
+        ),
+        end=End(((60, 0, 10), (0, 0, 1)), connector=None, finish="solder", link="arm"),
         via=[
             Via((-30, 0, 30), link="base"),
             ServiceLoop(extra, toward=(0, 0, 1)),
@@ -414,7 +416,7 @@ def test_bare_wire_port_takes_no_plug():
     h.run(
         "P",
         "silicone-2c-awg20",
-        start=End(_x((-60, 0, 5)), connector=None),
+        start=End(_x((-60, 0, 5)), connector=None, finish="solder"),
         end=End(board.port("J1")),
     )
     h.resolve(asm)
@@ -428,8 +430,8 @@ def test_custom_section_reaches_the_bom_and_files(tmp_path):
     h.run(
         "C",
         sec,
-        start=End(_x((0, 0, 0)), connector=None),
-        end=End(((80, 0, 0), (-1, 0, 0)), connector=None),
+        start=End(_x((0, 0, 0)), connector=None, finish="solder"),
+        end=End(((80, 0, 0), (-1, 0, 0)), connector=None, finish="solder"),
     )
     rows = h.bom_rows()
     line = next(r for r in rows if r["part_number"] == "MY-4C-AWG22")
@@ -443,8 +445,10 @@ def test_ffc_fold_is_allowed_where_marked():
         h.run(
             "CAM",
             "ffc-22-0.5",
-            start=End(((0, 0, 0), (1, 0, 0), (0, 1, 0)), connector=None),
-            end=End(((60, 47, 0), (0, -1, 0)), connector=None),
+            start=End(
+                ((0, 0, 0), (1, 0, 0), (0, 1, 0)), connector=None, finish="solder"
+            ),
+            end=End(((60, 47, 0), (0, -1, 0)), connector=None, finish="solder"),
             via=[Via((60, 0, 0), fold=fold)],
         )
         return h
@@ -463,13 +467,19 @@ def test_a_jumper_wire_goes_into_a_servo_socket_and_brings_its_ends():
 
     servo = Part()
     sketch = Sketch(servo.xy())
-    servo.add_operation(Extrusion(Square.from_center_and_side(Point(sketch, 0.0, 0.0), 20.0), end=-10.0))
+    servo.add_operation(
+        Extrusion(Square.from_center_and_side(Point(sketch, 0.0, 0.0), 20.0), end=-10.0)
+    )
     servo.add_anchor(make_anchor("bus", (0.0, 0.0, 0.0)))
-    port = servo.add_interface(ConnectorPort(kind="jst-eh-3", width=9.5, height=3.8), "bus")
+    port = servo.add_interface(
+        ConnectorPort(kind="jst-eh-3", width=9.5, height=3.8), "bus"
+    )
     assembly = Assembly()
     assembly.add_component(servo)
     harness = Harness("JUMPERS")
-    free = End(((0.0, 0.0, 180.0), (0.0, 0.0, -1.0), (1.0, 0.0, 0.0)), connector="dupont-m-3")
+    free = End(
+        ((0.0, 0.0, 180.0), (0.0, 0.0, -1.0), (1.0, 0.0, 0.0)), connector="dupont-m-3"
+    )
     harness.run("J1", "jumper-3c", End(port, connector="dupont-m-3"), free)
     harness.resolve(assembly)
     assert [row["part_number"] for row in harness.bom_rows()] == ["JUMPER-MM-3C-200MM"]
@@ -493,8 +503,18 @@ def _hinge_ribbon(**kw):
     h.run(
         "R",
         sec,
-        start=End(((0, 40, 0), (0, -1, 0), (1, 0, 0)), connector=None, link="lid"),
-        end=End(((50, -40, 0), (0, 1, 0), (1, 0, 0)), connector=None, link="tray"),
+        start=End(
+            ((0, 40, 0), (0, -1, 0), (1, 0, 0)),
+            connector=None,
+            finish="attached",
+            link="lid",
+        ),
+        end=End(
+            ((50, -40, 0), (0, 1, 0), (1, 0, 0)),
+            connector=None,
+            finish="attached",
+            link="tray",
+        ),
         via=[
             Via((0, 0, 0), link="lid", axial=True),
             Via((50, 0, 0), link="tray", axial=True),
@@ -533,11 +553,11 @@ def test_solder_plug_fits_the_micro_usb_port():
         "P",
         "hookup-2c-awg28",
         start=End(board.port("J1"), connector="usb-micro-b-solder"),
-        end=End(((40, 60, 3), (-1, 0, 0)), connector=None),
+        end=End(((40, 60, 3), (-1, 0, 0)), connector=None, finish="solder"),
         via=[(0, 60, 3)],
     )
     h.build(asm)
-    assert h.bom_rows()[-1]["part_number"] == "USB-MICRO-B-PLUG-SOLDER"
+    assert "USB-MICRO-B-PLUG-SOLDER" in {r["part_number"] for r in h.bom_rows()}
     spec = plug("usb-micro-b-solder")
     assert register_plug(spec) is spec
     with pytest.raises(UnknownConnector):
@@ -550,8 +570,12 @@ def test_round_cable_crosses_a_hinge_on_its_axis():
         h.run(
             "P",
             "hookup-2c-awg28",
-            start=End(((0, 40, 0), (0, -1, 0)), connector=None, link="lid"),
-            end=End(((50, -40, 0), (0, 1, 0)), connector=None, link="tray"),
+            start=End(
+                ((0, 40, 0), (0, -1, 0)), connector=None, finish="solder", link="lid"
+            ),
+            end=End(
+                ((50, -40, 0), (0, 1, 0)), connector=None, finish="solder", link="tray"
+            ),
             via=[
                 Via((0, 0, 0), link="lid", axial=axial),
                 Via((50, 0, 0), link="tray", axial=axial),
@@ -593,8 +617,12 @@ def test_cable_on_the_hinge_axis_reaches_at_every_angle():
         r = h.run(
             "P",
             "hookup-2c-awg28",
-            start=End(((0, 40, 0), (0, -1, 0)), connector=None, link="lid"),
-            end=End(((50, -40, 0), (0, 1, 0)), connector=None, link="tray"),
+            start=End(
+                ((0, 40, 0), (0, -1, 0)), connector=None, finish="solder", link="lid"
+            ),
+            end=End(
+                ((50, -40, 0), (0, 1, 0)), connector=None, finish="solder", link="tray"
+            ),
             via=[
                 Via((0, off, 0), link="lid", axial=True),
                 Via((50, off, 0), link="tray", axial=True),
@@ -615,8 +643,12 @@ def test_a_trrs_cable_joins_two_audio_jacks():
         jack.translate_x(x)
         asm.add_component(jack)
     h = Harness("WH-9 TRRS")
-    r = h.run("LINK", "trrs-cable", *(j.interface("port") for j in jacks),
-              via=[(-60, -70, 2.5), (60, -70, 2.5)])
+    r = h.run(
+        "LINK",
+        "trrs-cable",
+        *(j.interface("port") for j in jacks),
+        via=[(-60, -70, 2.5), (60, -70, 2.5)],
+    )
     h.build(asm)
     assert plug("audio-3.5").pins == section("trrs-cable").conductors == 4
     assert [p.kind for p in r.resolved.plugs] == ["audio-3.5"] * 2
@@ -650,6 +682,6 @@ def test_an_elbow_plug_goes_into_the_straight_socket():
         "P",
         "dc-power-cable",
         End(jack.interface("port"), connector="barrel-5.5x2.1-elbow"),
-        End(((200.0, 0.0, 0.0), (1.0, 0.0, 0.0)), connector=None),
+        End(((200.0, 0.0, 0.0), (1.0, 0.0, 0.0)), connector=None, finish="solder"),
     )
     assert run._res().plugs[0].kind == "barrel-5.5x2.1-elbow"

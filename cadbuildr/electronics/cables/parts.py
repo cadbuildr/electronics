@@ -107,9 +107,11 @@ class CablePlug(Part):
                 cut=True,
             )
         elif spec.kind.startswith("dupont-"):
-            for k in range(spec.pins):  # the latch window of each contact
-                x = (k - (spec.pins - 1) / 2.0) * spec.pitch
-                self._box(x, spec.height / 2.0, 1.2, 0.6, -9.0, -6.0, cut=True)
+            n = spec.pins // spec.rows
+            for k in range(n):  # the latch window of each contact
+                x = (k - (n - 1) / 2.0) * spec.pitch
+                for y in (-1.0, 1.0) if spec.rows == 2 else (1.0,):
+                    self._box(x, y * spec.height / 2.0, 1.2, 0.6, -9.0, -6.0, cut=True)
         elif spec.kind.startswith("usb-"):
             # moulded grip behind the metal shell
             self._box(0.0, 0.0, spec.width + 2.6, spec.height + 3.4, 1.5, z1 - 2.0)
@@ -123,7 +125,8 @@ class CablePlug(Part):
         if spec.elbow:
             s3 = Sketch(self.xy())
             arm = Rectangle.from_2_points(
-                Point(s3, -spec.width / 2.0, 0.0), Point(s3, spec.width / 2.0, spec.elbow)
+                Point(s3, -spec.width / 2.0, 0.0),
+                Point(s3, spec.width / 2.0, spec.elbow),
             )
             self.add_operation(
                 Extrusion(arm, end=spec.depth, start=spec.depth - spec.height)
@@ -132,11 +135,16 @@ class CablePlug(Part):
         mate = self.add_anchor(make_anchor("mate", (0.0, 0.0, 0.0)))
         if spec.mates == "header":
             self.add_interface(
-                HeaderSocket(rows=1, positions=spec.pins, pitch=2.54), mate
+                HeaderSocket(
+                    rows=spec.rows, positions=spec.pins // spec.rows, pitch=2.54
+                ),
+                mate,
             )
         else:
             self.add_interface(
-                CablePlugFace(kind=spec.port_kind, width=spec.width, height=spec.height),
+                CablePlugFace(
+                    kind=spec.port_kind, width=spec.width, height=spec.height
+                ),
                 mate,
             )
         aside, behind = spec.leaves
@@ -282,9 +290,7 @@ class CableBody(Part):
             self.add_operation(Extrusion(profile, end=run))
             if path.rolled and section.rolled[1] > 0:
                 bore = Circle(Point(Sketch(plane), 0.0, 0.0), section.rolled[1] / 2.0)
-                self.add_operation(
-                    Extrusion(bore, start=-0.1, end=run + 0.1, cut=True)
-                )
+                self.add_operation(Extrusion(bore, start=-0.1, end=run + 0.1, cut=True))
         else:
             spline = Spline3D(
                 points=[Point3D(x=p[0], y=p[1], z=p[2]) for p in spine_points(path)],
