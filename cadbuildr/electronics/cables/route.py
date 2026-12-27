@@ -140,9 +140,7 @@ def spine_points(path: Path, window: float = 2.0) -> List[Vec]:
     want = [max(w, 0.3) for w in want]
     count = [0.0]
     for i in range(1, n):
-        count.append(
-            count[-1] + 2.0 * (along[i] - along[i - 1]) / (want[i] + want[i - 1])
-        )
+        count.append(count[-1] + 2.0 * (along[i] - along[i - 1]) / (want[i] + want[i - 1]))
     spans = max(2, math.ceil(count[-1]))
     if spans >= n - 1:
         return pts
