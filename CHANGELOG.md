@@ -10,6 +10,12 @@ follow [Semantic Versioning](https://semver.org/).
 
 - `MicroSwitch("D2F-01")`: the Omron D2F ultra subminiature switch, 12.8 x 5.8 x 6.5 mm.
 
+### Changed
+
+- Cables: the body of a cable has about a fifth of the triangles. Its curve gets points by
+  the bend (`spine_points`) and stays within about 0.1 mm of the route. Lengths, bend radii
+  and every check are measured on the route, which is the same.
+
 ## [0.7.5]
 
 ### Added

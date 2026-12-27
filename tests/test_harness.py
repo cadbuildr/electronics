@@ -550,3 +550,46 @@ def test_hrn002_flags_a_cable_through_a_solid_part():
     assert any(f["rule"] == "HRN-002" and "BLOCK" in f["parts"] for f in hit)
     clear = check_parts(h, {"BLOCK": Mesh("BLOCK", (50, 60, 0))})
     assert not [f for f in clear if f["rule"] == "HRN-002" and f["severity"] == "error"]
+
+
+def test_a_cable_body_gets_few_points_and_keeps_its_route():
+    from cadbuildr.electronics.cables.route import dist, fillet, spine_points
+
+    corners = [(0, 0, 0), (80, 0, 0), (80, 60, 0), (80, 60, 50)]
+    path = fillet(corners, 6.0)
+    points = spine_points(path)
+    assert points[0] == path.samples[0] and points[-1] == path.samples[-1]
+    assert len(points) < 0.6 * len(path.samples)
+    # every point lies on the route, and the bends have the most of them
+    for p in points:
+        legs = zip(path.samples, path.samples[1:])
+        assert min(dist(a, p) + dist(p, b) - dist(a, b) for a, b in legs) < 1e-6
+    steps = [dist(a, b) for a, b in zip(points, points[1:])]
+    assert max(steps) > 3 * min(steps)
+    near = [s for s, p in zip(steps, points) if dist(p, (80, 0, 0)) < 6.0]
+    assert near and max(near) < 0.6 * 6.0
+
+
+def test_a_cable_body_stays_on_its_route():
+    castiron = pytest.importorskip("castiron")
+    import numpy as np
+    from cadbuildr.electronics.cables.catalog import section
+    from cadbuildr.electronics.cables.parts import CableBody
+    from cadbuildr.electronics.cables.route import fillet
+    from cadbuildr.foundation import Assembly
+
+    wire = section("silicone-1c-awg28")
+    path = fillet([(0, 0, 0), (40, 0, 0), (40, 30, 0), (10, 30, 25)], 6.0)
+    asm = Assembly()
+    asm.add_component(CableBody(wire, path))
+    (mesh,) = castiron.compile_meshes(asm)
+    skin = np.reshape(mesh["vertices"], (-1, 3))
+    line = np.array(path.samples)
+    a, d = line[:-1], np.diff(line, axis=0)
+    away = []
+    for p in skin[:: max(1, len(skin) // 2000)]:
+        f = np.clip(((p - a) * d).sum(1) / (d * d).sum(1), 0.0, 1.0)
+        away.append(np.linalg.norm(p - a - f[:, None] * d, axis=1).min())
+    assert max(away) < wire.od / 2 + 0.12
+    middle = skin[(skin[:, 0] > 5) & (skin[:, 0] < 30) & (skin[:, 1] < 5)]
+    assert np.allclose(np.hypot(middle[:, 1], middle[:, 2]), wire.od / 2, atol=0.03)

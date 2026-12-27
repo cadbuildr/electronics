@@ -37,7 +37,7 @@ from .._library import part
 from ..interfaces import ConnectorPort, HeaderSocket
 from .catalog import PlugSpec, Section, plug
 from .errors import RouteError
-from .route import Path, dedupe, dist
+from .route import Path, dedupe, dist, spine_points
 
 
 class CablePlugFace(Interface):
@@ -194,7 +194,7 @@ class CableBody(Part):
                 )
         else:
             spline = Spline3D(
-                points=[Point3D(x=p[0], y=p[1], z=p[2]) for p in pts],
+                points=[Point3D(x=p[0], y=p[1], z=p[2]) for p in spine_points(path)],
                 start_tangent=Point3D(*path.start_tangent),
                 end_tangent=Point3D(*path.end_tangent),
             )

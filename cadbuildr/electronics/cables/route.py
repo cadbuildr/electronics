@@ -7,6 +7,7 @@ Pure math (no foundation): the harness builds cable bodies from
 from __future__ import annotations
 
 import math
+from bisect import bisect_left, bisect_right
 from dataclasses import dataclass
 from typing import List, Optional, Sequence, Tuple
 
@@ -97,6 +98,60 @@ def dedupe(points: Sequence[Sequence[float]], tol: float = 1e-6) -> List[Vec]:
         if not out or dist(out[-1], q) > tol:
             out.append(q)
     return out
+
+
+#: spline points of a cable body: the turn between two of them (rad) and how
+#: fast their distance may grow with the distance from a bend
+SPINE_TURN, SPINE_GROWTH = 0.35, 0.3
+
+
+def spine_points(path: Path, window: float = 2.0) -> List[Vec]:
+    """The points a smooth curve needs to follow ``path``: close together in
+    the bends, far apart on the straights, both ends included.
+
+    A swept body gets the same number of facets between every two points, so
+    fewer points make a lighter cable. ``window`` is the length (mm) over
+    which the turn is measured. The curve stays within about 0.1 mm of the
+    path; a path with few samples is returned as it is.
+    """
+    pts = dedupe(path.samples, tol=1e-3)
+    n = len(pts)
+    if n < 4:
+        return pts
+    along, turned = [0.0], [0.0]
+    dirs = [path.start_tangent]
+    for p, q in zip(pts, pts[1:]):
+        along.append(along[-1] + dist(p, q))
+        dirs.append(unit(sub(q, p)))
+    dirs.append(path.end_tangent)
+    for u, v in zip(dirs, dirs[1:]):
+        turned.append(turned[-1] + math.atan2(norm(cross(u, v)), dot(u, v)))
+    # the distance wanted between points: short where the path turns ...
+    want = []
+    for s in along:
+        lo = bisect_left(along, s - window / 2.0 - 1e-9)
+        hi = bisect_right(along, s + window / 2.0 + 1e-9)
+        want.append(SPINE_TURN * window / max(turned[hi] - turned[lo], 1e-9))
+    # ... and growing slowly away from there
+    for i in range(1, n):
+        want[i] = min(want[i], want[i - 1] + SPINE_GROWTH * (along[i] - along[i - 1]))
+    for i in range(n - 2, -1, -1):
+        want[i] = min(want[i], want[i + 1] + SPINE_GROWTH * (along[i + 1] - along[i]))
+    want = [max(w, 0.3) for w in want]
+    count = [0.0]
+    for i in range(1, n):
+        count.append(count[-1] + 2.0 * (along[i] - along[i - 1]) / (want[i] + want[i - 1]))
+    spans = max(2, math.ceil(count[-1]))
+    if spans >= n - 1:
+        return pts
+    out, j = [pts[0]], 1
+    for k in range(1, spans):
+        at = count[-1] * k / spans
+        while count[j] < at:
+            j += 1
+        f = (at - count[j - 1]) / (count[j] - count[j - 1])
+        out.append(add(pts[j - 1], mul(sub(pts[j], pts[j - 1]), f)))
+    return out + [pts[-1]]
 
 
 def fillet(
@@ -353,6 +408,7 @@ __all__ = [
     "loop_arc",
     "loop_point",
     "loop_points",
+    "spine_points",
     "perpendicular",
     "polyline_length",
     "rotate_onto",
