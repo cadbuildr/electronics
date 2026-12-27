@@ -44,7 +44,7 @@ Rendered with CADbuildr from [`examples/two_sided.py`](../examples/two_sided.py)
 | Electromechanical | `Crystal`, `TactileButton` (6x6 / 12x12), `SlideSwitch`, `Buzzer` |
 | Displays | `DisplayPanel` (0.96"/1.3" OLED, 1602/2004 LCD) |
 | Battery power (`power.py`) | `PowerConnector` (XT30/60/90 bodies; Anderson PP/SB ratings, outline unknown), `Fuse` (MINI, MIDI, MEGA, Class T, 5x20, 6.3x32), `BMSBoard` (Daly, JK), `balance_header(s)` = JST XH S + 1, `connector_for(A)`, `ring_terminal(awg, stud)`; figures from the published sources |
-| Hardware | `Standoff` (M2/M2.5/M3, F-F / M-F) |
+| Hardware | `Standoff` (hex M2/M2.5/M3, F-F / M-F), `RoundStandoff` (M2/M2.5/M3, any diameter) |
 | Boards | `ArduinoUno`, `ArduinoNano`, `ArduinoMega`, `RaspberryPi`, `RaspberryPiZero`, `RaspberryPiPico`, `ESP32DevKit`, `Feather` |
 | Modules | `OledModule`, `CharacterLCD` |
 | Board trays | `PCBEnclosure` (tray from mounts + ports), `BoardInEnclosure` (full cases: `enclosures` below) |

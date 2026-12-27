@@ -107,7 +107,7 @@ from .components import (  # noqa: E402
     BoardToBoardConnector,
     Trimmer,
 )
-from .hardware import Standoff  # noqa: E402
+from .hardware import RoundStandoff, Standoff  # noqa: E402
 from .outline import rounded_rect  # noqa: E402
 from .drive import (  # noqa: E402
     BallCaster,
@@ -247,6 +247,7 @@ __all__ = [
     "FPCConnector",
     "BoardToBoardConnector",
     "Trimmer",
+    "RoundStandoff",
     "Standoff",
     "rounded_rect",
     # Pololu drive parts

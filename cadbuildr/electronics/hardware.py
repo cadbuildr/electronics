@@ -117,4 +117,62 @@ class Standoff(Part):
             self.add_interface(ScrewHead(size=size, length=s["stud"]), bottom)
 
 
-__all__ = ["Standoff"]
+@part(
+    category="Hardware/Standoffs",
+    name="Round standoff",
+    standard="M2 / M2.5 / M3 round brass spacer, threaded through",
+    configurations={"M2 x 6": dict(size="M2", length=6), "M3 x 10": dict(size="M3", length=10)},
+)
+class RoundStandoff(Part):
+    """Round standoff along +Z from z=0 (``bottom``) to ``length`` (``top``),
+    threaded through. Both ends are a ``NutSeat``, as on :class:`Standoff`.
+
+    Makers differ in the outside diameter for one thread: 3 to 4 mm are sold for
+    M2. The defaults are the slim ones; pass the ``d`` of the part you have. The
+    bore is drawn at the tap drill diameter.
+
+    Args:
+        size: thread size.
+        length: body length.
+        d: outside diameter; default by size.
+    """
+
+    SIZES: ClassVar[dict] = {
+        # outside diameter (est.), tap drill
+        "M2": dict(d=3.0, bore=1.6),
+        "M2.5": dict(d=4.0, bore=2.05),
+        "M3": dict(d=5.0, bore=2.5),
+    }
+
+    def __init__(
+        self,
+        size: OneOf[SIZES] = "M2",
+        length: Num(min=2, max=60, step=0.5) = 6,
+        d: float | None = None,
+    ):
+        super().__init__()
+        if size not in self.SIZES:
+            raise ElectronicsError(
+                f"Unknown standoff size {size!r}; pick {list(self.SIZES)}"
+            )
+        spec = self.SIZES[size]
+        d = float(spec["d"] if d is None else d)
+        if length <= 0:
+            raise ElectronicsError(f"Standoff length must be > 0 (got {length})")
+        if d <= float(size.lstrip("M")):
+            raise ElectronicsError(f"A {size} standoff needs d above its thread (got {d})")
+        self.size, self.length, self.d, self.bore = size, float(length), d, spec["bore"]
+        for radius, z0, z1, cut in (
+            (d / 2.0, 0.0, self.length, False),
+            (self.bore / 2.0, -0.01, self.length + 0.01, True),
+        ):
+            circle = Circle(Point(Sketch(self.xy()), 0, 0), radius)
+            self.add_operation(Extrusion(circle, z0, z1, cut=cut))
+        self.paint(BRASS)
+        top = self.add_anchor(make_anchor("top", (0.0, 0.0, self.length)))
+        bottom = self.add_anchor(make_anchor("bottom", (0.0, 0.0, 0.0), z_down=True))
+        self.add_interface(NutSeat(size=size), top)
+        self.add_interface(NutSeat(size=size), bottom)
+
+
+__all__ = ["RoundStandoff", "Standoff"]

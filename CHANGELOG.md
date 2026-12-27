@@ -4,6 +4,14 @@ All notable changes to `cadbuildr-electronics` are listed here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [0.7.4]
+
+### Added
+
+- `RoundStandoff`: round M2, M2.5 and M3 spacers, threaded through.
+- Cables: the `audio-3.5` plug for `AudioJack`, and the sections `trrs-cable` and
+  `silicone-1c-awg28`.
+
 ## [0.7.3] - 2026-12-27
 
 ### Added

@@ -603,3 +603,21 @@ def test_cable_on_the_hinge_axis_reaches_at_every_angle():
         assert [f.code for f in h.reach(_Lid())] == codes
         if not off:
             assert r.reach_margin == pytest.approx(0.0, abs=1e-6)
+
+
+def test_a_trrs_cable_joins_two_audio_jacks():
+    from cadbuildr.electronics.cables import Harness, plug, section
+    from cadbuildr.electronics.components import AudioJack
+
+    asm = Assembly()
+    jacks = [AudioJack(), AudioJack()]
+    for jack, x in zip(jacks, (-60.0, 60.0)):
+        jack.translate_x(x)
+        asm.add_component(jack)
+    h = Harness("WH-9 TRRS")
+    r = h.run("LINK", "trrs-cable", *(j.interface("port") for j in jacks),
+              via=[(-60, -70, 2.5), (60, -70, 2.5)])
+    h.build(asm)
+    assert plug("audio-3.5").pins == section("trrs-cable").conductors == 4
+    assert [p.kind for p in r.resolved.plugs] == ["audio-3.5"] * 2
+    assert h.findings() == []

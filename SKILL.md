@@ -16,7 +16,7 @@ connect hardware and enclosures to the board's interfaces.**
 
 Most used: `PCB` + `pcb.place(...)`, the components (`PinHeader`,
 `FemaleHeader`, `Resistor`, `LED`, `CeramicCapacitor`, `USBTypeC`, `SOIC`,
-`SOTPackage`, `CatalogPart`, `Standoff`), the ready boards in
+`SOTPackage`, `CatalogPart`, `Standoff`, `RoundStandoff`), the ready boards in
 `cadbuildr.electronics.boards` (`RaspberryPi`, `ArduinoUno`, `ESP32DevKit`…),
 `BoardInEnclosure` / `PCBEnclosure` for a tray, and
 `cadbuildr.electronics.enclosures.Enclosure` for a case around several parts.
