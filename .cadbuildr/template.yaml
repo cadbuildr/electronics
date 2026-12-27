@@ -1,0 +1,7 @@
+models:
+  enclosure:
+    title: Board in its enclosure
+    file: examples/enclosure.py
+  robot-base:
+    title: Robot base
+    file: examples/robot_base.py
