@@ -266,6 +266,7 @@ bus.findings()               # CBL-001 bend < min radius, CBL-003 longer than st
                              # CBL-004 crosses links w/o ServiceLoop, CBL-005 FFC bent the hard way,
                              # CBL-006 bare end or route that misses its connector,
                              # CBL-007 over two wires in a contact, CBL-008 tie with no cable in it
+                             # (006 to 008 with Harness(..., strict=True): use it for a new harness)
 bus.write("out/")            # cables.csv, connectors.csv, cut_list.csv
 bus["BUS-1"].cut_length      # (route + terminations) x slack, rounded up to 5 mm
 ```
@@ -274,8 +275,8 @@ bus["BUS-1"].cut_length      # (route + terminations) x slack, rounded up to 5 m
   `ConnectorPort` (`pcb.port("J1")`, any part's `port_<ref>`), a `HeaderPins`
   (gets a `dupont-<n>` plug), an anchor, or a `(point, direction[, x_axis])`
   tuple. `connector="auto"` takes the port's kind. A different kind raises
-  `MateError`. **Every end is finished**: `connector=None` needs a `finish`, or it
-  is an error (CBL-006): `"solder"` (joint under heat shrink), `"ferrule"` (for a
+  `MateError`. **Every end is finished**: `connector=None` needs a `finish`, or
+  `Harness(..., strict=True)` reports it (CBL-006): `"solder"` (joint under heat shrink), `"ferrule"` (for a
   screw terminal), `"splice"` (joined wires under heat shrink) or `"attached"`
   (the lead comes out of the device as sold). Pads and screw terminals fill it in.
 - **Several cables on one pin header** share one housing:

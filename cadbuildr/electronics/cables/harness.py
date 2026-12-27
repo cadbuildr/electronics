@@ -423,12 +423,18 @@ class Harness:
     its first word is the prefix of the runs' part numbers.
     """
 
-    def __init__(self, name: str = "WH-100 HARNESS", wires: bool = False):
+    def __init__(
+        self, name: str = "WH-100 HARNESS", wires: bool = False, strict: bool = False
+    ):
         #: draw multi-wire cables wire by wire, with detailed plugs
         self.wires = bool(wires)
         #: draw each wire with this many flat sides (0: round). 6 needs about a
         #: tenth of the triangles: use it for a model shown on a web page
         self.facets = 0
+        #: also check that every cable can be made as drawn: no bare end, no route
+        #: that misses its connector (CBL-006), at most two wires in a contact
+        #: (CBL-007), a cable in every tie (CBL-008). Use it for a new harness
+        self.strict = bool(strict)
         self.name = str(name)
         self.prefix = self.name.split()[0] if self.name.split() else "WH"
         self.runs: List[Run] = []
@@ -723,19 +729,34 @@ class Harness:
         return out
 
     # ------------------------------------------------------------------ checks
+    def _end_kind(self, r: Run, k: int) -> str:
+        """What end ``k`` is listed as. An end with nothing said about it is
+        ``bare`` when strict, and ``solder`` as before otherwise."""
+        e, res = (r.start, r.end)[k], r._res()
+        if e.housing:
+            return e.housing.kind
+        spec = res.plugs[k]
+        if spec:
+            return spec.kind
+        return res.finishes[k] or ("bare" if self.strict else "solder")
+
     def findings(self) -> List[Finding]:
         """Static checks: CBL-001 (bend radius below the section's minimum;
         moving radius for service loops), CBL-003 (no stock length long
         enough), CBL-004 (a run crossing links without a ServiceLoop),
-        CBL-005 (a flat cable bending in its own plane), CBL-006 (a wire that
-        just stops: no plug, housing, joint or splice, or a route that ends
-        away from its connector), CBL-007 (more than two wires in one contact),
-        CBL-008 (a cable tie with no cable in it). On a ``Laid`` route a tight
-        bend is a warning: it is measured on the points you gave."""
-        out: List[Finding] = self._shared_contacts() + self._empty_ties()
+        CBL-005 (a flat cable bending in its own plane). On a ``Laid`` route a
+        tight bend is a warning: it is measured on the points you gave.
+
+        With ``strict`` also CBL-006 (a wire that just stops: no plug, housing,
+        joint or splice, or a route that ends away from its connector), CBL-007
+        (more than two wires in one contact) and CBL-008 (a cable tie with no
+        cable in it)."""
+        out: List[Finding] = []
+        if self.strict:
+            out += self._shared_contacts() + self._empty_ties()
         for r in self.runs:
             res = r._res()
-            for k, e in enumerate((r.start, r.end)):
+            for k, e in enumerate((r.start, r.end)) if self.strict else ():
                 if r.laid is not None and not r.braid:
                     path = res.pieces[-k][1]
                     short = dist(path.samples[-k], _end_pose(e, r, self._context)[0])
@@ -918,9 +939,9 @@ class Harness:
                     "run": r.name,
                     "part_number": r.pn,
                     "from": r.start.label,
-                    "from_connector": _end_kind(r, 0),
+                    "from_connector": self._end_kind(r, 0),
                     "to": r.end.label,
-                    "to_connector": _end_kind(r, 1),
+                    "to_connector": self._end_kind(r, 1),
                     "section": r.section.name,
                     "conductors": r.section.conductors,
                     "awg": r.section.awg or "",
@@ -961,7 +982,7 @@ class Harness:
                         "run": r.name,
                         "end": "A" if k == 0 else "B",
                         "device": end.label,
-                        "kind": _end_kind(r, k),
+                        "kind": self._end_kind(r, k),
                         "housing_pn": (
                             (spec or shared).housing_pn if spec or shared else ""
                         ),
@@ -1320,14 +1341,6 @@ def _finish(end: End) -> Optional[str]:
         kind = getattr(spec_of(end.target), "kind", None)
         return PORT_FINISH.get(str(kind).lower())
     return None
-
-
-def _end_kind(r: Run, k: int) -> str:
-    e, res = (r.start, r.end)[k], r._res()
-    if e.housing:
-        return e.housing.kind
-    spec = res.plugs[k]
-    return spec.kind if spec else res.finishes[k] or "bare"
 
 
 def _tight(r: Run) -> List[Finding]:

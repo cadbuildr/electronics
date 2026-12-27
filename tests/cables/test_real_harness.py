@@ -119,8 +119,8 @@ def test_a_laid_sleeved_trunk_with_a_tie_follows_its_links():
     r = h.run(
         "NECK",
         bundle_section("NECK", ["feetech-5264-lead", "silicone-2c-awg20"]),
-        End(((0, 0, 0), Z), connector=None, finish="solder", link="base"),
-        End(((0, 0, 100), (0, 0, -1)), connector=None, finish="solder", link="head"),
+        End(((0, 0, 0), Z), connector=None, link="base"),
+        End(((0, 0, 100), (0, 0, -1)), connector=None, link="head"),
         laid=Laid([("base", "base", a), ("base", "head", b)]),
         braid=True,
     )
@@ -143,15 +143,15 @@ def test_a_run_through_a_bundle_is_one_cable_with_a_gap():
     h.run(
         "NECK",
         bundle_section("NECK", ["silicone-2c-awg20", "hookup-2c-awg28"]),
-        End(((0, 0, 20), Z), connector=None, finish="solder"),
-        End(((0, 0, 80), (0, 0, -1)), connector=None, finish="solder"),
+        End(((0, 0, 20), Z), connector=None),
+        End(((0, 0, 80), (0, 0, -1)), connector=None),
         braid=True,
     )
     r = h.run(
         "FOOT",
         "hookup-2c-awg28",
-        End(((0, 0, 0), Z), connector=None, finish="solder"),
-        End(((0, 0, 100), (0, 0, -1)), connector=None, finish="solder"),
+        End(((0, 0, 0), Z), connector=None),
+        End(((0, 0, 100), (0, 0, -1)), connector=None),
         laid=Laid(
             [
                 (None, None, [(0, 0, 0), (0, 0, 20)]),
@@ -173,8 +173,8 @@ def test_a_jacketed_cable_may_turn_onto_its_plugs_width_axis():
     r = h.run(
         "USB",
         "usb-micro-cable",
-        End(((0, 0, 0), (0, 0, 1)), connector=None, finish="solder", link="a"),
-        End(((60, 0, 40), (-1, 0, 0)), connector=None, finish="solder", link="b"),
+        End(((0, 0, 0), (0, 0, 1)), connector=None, link="a"),
+        End(((60, 0, 40), (-1, 0, 0)), connector=None, link="b"),
         laid=Laid(
             [
                 ("a", None, [(0, 0, 0), (0, 0, 20), (3, 0, 33), (15, 0, 40)]),
@@ -212,9 +212,7 @@ def test_a_wire_gets_only_the_points_its_shape_needs(monkeypatch):
     seen = []
     real = parts.Spline3D
     monkeypatch.setattr(
-        parts,
-        "Spline3D",
-        lambda points, **kw: seen.append(points) or real(points=points, **kw),
+        parts, "Spline3D", lambda points, **kw: seen.append(points) or real(points=points, **kw)
     )
     line = [(20 * math.cos(t / 60), 20 * math.sin(t / 60), 0.1 * t) for t in range(120)]
     parts.CableWire(line, 1.2, "#111111")

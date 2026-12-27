@@ -13,41 +13,27 @@ follow [Semantic Versioning](https://semver.org/).
 - `End(finish=...)`: `solder`, `ferrule`, `splice` or `attached`. The joint, its
   heat shrink or the ferrule is drawn and counted in the BOM (`SolderJoint`,
   `Ferrule`). `End(pins=..., pitch=...)` lands soldered wires on the pads you name.
-- `Harness.findings()` reports a bare wire end or a route that stops away from its
-  connector (CBL-006), more than two wires in one contact (CBL-007), a cable tie
-  that holds nothing (CBL-008), and tight bends on `Laid` routes (CBL-001, as a
-  warning).
+- `Harness(..., strict=True)` checks that every cable can be made as drawn.
+  `findings()` then also reports, as errors, a bare wire end or a route that stops
+  away from its connector (CBL-006), more than two wires in one contact (CBL-007) and
+  a cable tie that holds nothing (CBL-008). Use it for a new harness. It is off by
+  default.
+- Tight bends on `Laid` routes are reported (CBL-001, as a warning).
 - `Harness.facets = 6` draws each wire with flat sides, for about a tenth of the
   triangles. Use it for a model shown on a web page.
 - Two-row Dupont plugs, `dupont-2x<n>`.
 
 ### Changed
 
-- `findings()` reports more: an end with `connector=None` and no `finish` is now
-  an error (CBL-006). See "To migrate" below.
-- An end without a plug is listed as `bare`, or by its finish, in `cable_rows()`
-  and the connector list. It was always listed as `solder`.
-- An end on a solder pad or screw terminal port gets its joint or ferrule by itself,
-  in the model and in the BOM.
 - BOM: braided sleeve has its own lines, and crimps are counted per pin in use.
 
 ### Fixed
 
-- `build_bom` failed on a harness with ties, mounts or sleeves.
+- `build_bom` failed on a harness with ties, mounts or sleeves: their maker is now
+  given in the BOM's `extra` field.
 - `Harness.posed()` left out the cable ties and their mounts.
-
-### To migrate
-
-No name, argument or default was removed, and harnesses still build with the same
-code. If your tests expect `findings()` to be empty, say how each wire without a
-plug ends:
-
-```python
-End(target, connector=None, finish="solder")    # soldered, under heat shrink
-End(target, connector=None, finish="ferrule")   # in a screw or clamp terminal
-End(target, connector=None, finish="splice")    # joined to other wires
-End(target, connector=None, finish="attached")  # part of the device, or the lead goes on
-```
+- An end on a screw terminal port was listed as `solder`. It is a `ferrule`, and it is
+  drawn and counted. An end on a solder pad port gets its joint and heat shrink.
 
 ## [0.7.7] - 2026-12-27
 

@@ -18,24 +18,29 @@ def _codes(h):
     return {f.code for f in h.findings()}
 
 
-def test_a_wire_that_just_stops_is_an_error():
-    h = Harness("WH-1", wires=True)
-    h.run(
-        "A",
-        "hookup-2c-awg28",
-        End(((0, 0, 0), Z), connector=None),
-        End(((0, 0, 80), (0, 0, -1)), connector=None),
-    )
-    found = [f for f in h.findings() if f.code == "CBL-006"]
+def test_a_wire_that_just_stops_is_an_error_when_strict():
+    def made(**kw):
+        h = Harness("WH-1", wires=True, **kw)
+        h.run(
+            "A",
+            "hookup-2c-awg28",
+            End(((0, 0, 0), Z), connector=None),
+            End(((0, 0, 80), (0, 0, -1)), connector=None),
+        )
+        return h
+
+    found = [f for f in made(strict=True).findings() if f.code == "CBL-006"]
     assert len(found) == 2 and all(f.severity == "error" for f in found)
-    assert h.cable_rows()[0]["from_connector"] == "bare"
+    assert made(strict=True).cable_rows()[0]["from_connector"] == "bare"
+    assert made().findings() == []
+    assert made().cable_rows()[0]["from_connector"] == "solder"
 
 
 @pytest.mark.parametrize(
     "finish, part", [("solder", "SOLDER"), ("ferrule", "FERRULE"), ("splice", "SPLICE")]
 )
 def test_a_finished_end_is_drawn_and_bought(finish, part):
-    h = Harness("WH-1", wires=True)
+    h = Harness("WH-1", wires=True, strict=True)
     h.run(
         "A",
         "hookup-2c-awg28",
@@ -54,7 +59,7 @@ def test_unknown_finish():
 
 
 def _pi(*pins):
-    h = Harness("WH-1", wires=True)
+    h = Harness("WH-1", wires=True, strict=True)
     j8 = h.housing("PI GPIO", "dupont-2x20", ((0, 0, 0), Z, (1, 0, 0)))
     for k, p in enumerate(pins):
         h.run(
@@ -110,7 +115,7 @@ def test_ties_mounts_and_joints_pass_the_bom_contract():
 
 
 def _laid(end_point, **kw):
-    bus = Harness("h", wires=True)
+    bus = Harness("h", wires=True, strict=True)
     line = [(0, 0, float(z)) for z in range(0, 61, 3)]
     line[-1] = end_point
     bus.run(
@@ -146,7 +151,7 @@ def test_a_tie_with_no_cable_in_it_is_an_error():
 
 
 def test_a_tight_bend_on_a_laid_route_is_a_warning():
-    bus = Harness("h", wires=True)
+    bus = Harness("h", wires=True, strict=True)
     arc = [
         (2 - 2 * math.cos(a), 0, 20 + 2 * math.sin(a))
         for a in [math.pi * k / 12 for k in range(13)]
