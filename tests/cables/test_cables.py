@@ -67,6 +67,8 @@ def test_sections_and_unknown_section():
         ("jst-xh-2", 2),
         ("dupont-6", 6),
         ("feetech-3p", 3),
+        ("jst-eh-3", 3),
+        ("dupont-m-2", 2),
         ("ffc-15-1.0", 15),
         ("xt30", 2),
     ],
@@ -451,3 +453,31 @@ def test_ffc_fold_is_allowed_where_marked():
     folded = cam(True)
     assert "CBL-005" not in {f.code for f in folded.findings()}
     assert folded.cable_rows()[0]["folds"] == 1
+
+
+def test_a_jumper_wire_goes_into_a_servo_socket_and_brings_its_ends():
+    from cadbuildr.foundation import Extrusion, Part, Point, Sketch, Square
+    from cadbuildr.foundation import make_anchor
+
+    from cadbuildr.electronics.interfaces import ConnectorPort
+
+    servo = Part()
+    sketch = Sketch(servo.xy())
+    servo.add_operation(Extrusion(Square.from_center_and_side(Point(sketch, 0.0, 0.0), 20.0), end=-10.0))
+    servo.add_anchor(make_anchor("bus", (0.0, 0.0, 0.0)))
+    port = servo.add_interface(ConnectorPort(kind="jst-eh-3", width=9.5, height=3.8), "bus")
+    assembly = Assembly()
+    assembly.add_component(servo)
+    harness = Harness("JUMPERS")
+    free = End(((0.0, 0.0, 180.0), (0.0, 0.0, -1.0), (1.0, 0.0, 0.0)), connector="dupont-m-3")
+    harness.run("J1", "jumper-3c", End(port, connector="dupont-m-3"), free)
+    harness.resolve(assembly)
+    assert [row["part_number"] for row in harness.bom_rows()] == ["JUMPER-MM-3C-200MM"]
+    assert harness.crimp_rows() == []
+
+
+def test_step_down_module_has_its_four_ports():
+    from cadbuildr.electronics import StepDownModule
+
+    names = {i.anchor.name.value for i in StepDownModule().interfaces}
+    assert {"port_J-IN", "port_J-OUT", "port_J-DC", "port_J-USB"} <= names

@@ -33,7 +33,7 @@ import csv
 import io
 import itertools
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import (
     Any,
     Callable,
@@ -933,7 +933,9 @@ def _end_pose(
     if want is None:
         return t, z, None, None, xax
     spec_p = plug(want)
-    if kind is not None and spec_p.kind != str(kind).lower():
+    if run.section.fitted:
+        spec_p = replace(spec_p, moulded=True, crimps=0, crimp_pn="")
+    if kind is not None and str(kind).lower() not in (spec_p.kind, *spec_p.fits):
         raise MateError(
             f"run {run.name!r}: a {spec_p.kind!r} plug does not fit the {kind!r} port"
         )
@@ -1109,6 +1111,7 @@ def _plug_part(
 ) -> CablePlug:
     end = r.start if k == 0 else r.end
     p = CablePlug(spec.kind)
+    p.spec = spec
     p.name = StringParameter(
         value=f"{spec.housing_pn or spec.kind} CONNECTOR, {r.name} {'A' if k == 0 else 'B'}"
         + (f" ({end.label})" if end.label else "")

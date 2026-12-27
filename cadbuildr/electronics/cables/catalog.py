@@ -73,6 +73,8 @@ class Section:
     color: str = "#1e1e1e"
     buy: str = "bulk"
     lengths: Tuple[float, ...] = ()
+    #: sold with its plugs on: they are drawn, and are no order lines of their own
+    fitted: bool = False
     unit_cost: Optional[float] = None
     currency: str = "USD"
     bend: float = 3.0
@@ -278,6 +280,41 @@ SECTIONS: Dict[str, Section] = {
             src="est.",
             vendor="generic",
         ),
+        # Jumper wires, sold as a ribbon to tear into singles, pairs, threes...
+        # Loose wires of 1.4 mm: the bend radius is that of one wire.
+        *(
+            _round(
+                f"jumper-{n}c",
+                n,
+                26,
+                od,
+                f"Jumper wire ribbon {n}C, pin ends",
+                f"JUMPER-MM-{n}C-{{length}}MM",
+                fitted=True,
+                bend=3.0 * 1.4 / od,
+                bend_moving=6.0 * 1.4 / od,
+                color=color,
+                buy="assembly",
+                lengths=(100.0, 200.0, 300.0),
+                src="est.",
+                vendor="generic",
+            )
+            for n, od, color in ((1, 1.4, "#e2b007"), (2, 2.0, "#c0392b"), (3, 2.4, "#e67e22"))
+        ),
+        _round(
+            "dc-power-cable",
+            2,
+            20,
+            4.0,
+            "Lead of a mains adapter",
+            "DC-LEAD-{length}MM",
+            fitted=True,
+            color="#202020",
+            buy="assembly",
+            lengths=(1000.0, 1500.0, 2000.0),
+            src="est.",
+            vendor="generic",
+        ),
         _round(
             "usb-c-cable",
             4,
@@ -417,6 +454,8 @@ class PlugSpec:
     crimp_cost: Optional[float] = None
     src: str = "est."
     extra: Dict[str, str] = field(default_factory=dict)
+    #: other port kinds this end goes into
+    fits: Tuple[str, ...] = ()
 
     @property
     def ordered(self) -> bool:
@@ -428,6 +467,8 @@ _JST = {
     "ph": (2.0, 4.5, 6.0, 3.9, "PHR-{n}", "SPH-002T-P0.5S"),
     "xh": (2.5, 5.75, 9.8, 4.9, "XHP-{n}", "SXH-001T-P0.6"),
     "sh": (1.0, 2.9, 4.25, 3.0, "SHR-{n:02d}V-S-B", "SSH-003T-P0.2-H"),
+    # EHR-3: 9.5 x 3.8 x 7.1 mm in distributors' tables
+    "eh": (2.5, 3.8, 7.1, 4.5, "EHR-{n}", "SEH-001T-P0.6"),
     "gh": (1.25, 3.6, 4.3, 3.0, "GHR-{n:02d}V-S", "SSHB-002T-P0.2"),
 }
 
@@ -551,7 +592,9 @@ BARE_KINDS = frozenset({"wire-pair", "solder-pads", "screw-terminal", "solder"})
 def plug(kind: str) -> PlugSpec:
     """The cable-side connector for a device port of ``kind``.
 
-    Families: ``jst-(ph|xh|sh|gh)-<n>``, ``dupont-<n>`` (1 x n, 2.54 mm),
+    Families: ``jst-(ph|xh|sh|gh|eh)-<n>``, ``dupont-<n>`` (1 x n, 2.54 mm, on
+    header pins), ``dupont-m-<n>`` (the pin end of a jumper wire, pushed into a
+    socket or a plug of 2.5 mm pitch),
     ``ffc-<pins>-<pitch>`` (the cable's own stiffened end), plus the fixed
     kinds in :data:`PLUG_KINDS`.
     """
@@ -566,7 +609,7 @@ def plug(kind: str) -> PlugSpec:
                 f"no standard pitch for {k!r}; use ffc-{n}-<pitch> (pitches known for {sorted(FPC_PITCH)})"
             )
         return dataclasses.replace(plug(f"ffc-{n}-{FPC_PITCH[n]:g}"), kind=k)
-    m = re.fullmatch(r"jst-(ph|xh|sh|gh)-(\d+)", k)
+    m = re.fullmatch(r"jst-(ph|xh|sh|gh|eh)-(\d+)", k)
     if m:
         series, n = m.group(1), int(m.group(2))
         pitch, h, d, extra, hpn, cpn = _JST[series]
@@ -605,6 +648,22 @@ def plug(kind: str) -> PlugSpec:
             crimp_cost=0.01,
             src="est.",
         )
+    m = re.fullmatch(r"dupont-m-(\d+)", k)
+    if m:
+        n = int(m.group(1))
+        return PlugSpec(
+            k,
+            f"Jumper wire pin end 1x{n}",
+            n * 2.54,
+            2.54,
+            14.0,
+            n,
+            2.54,
+            moulded=True,
+            color="#1b1b1b",
+            fits=tuple(f"{s}-{n}" for s in ("jst-xh", "jst-eh")) + (("feetech-3p",) if n == 3 else ()),
+            src="est.",
+        )
     m = re.fullmatch(r"ffc-(\d+)-(\d+(?:\.\d+)?)", k)
     if m:
         n, pitch = int(m.group(1)), float(m.group(2))
@@ -622,8 +681,8 @@ def plug(kind: str) -> PlugSpec:
             src="est.",
         )
     raise UnknownConnector(
-        f"unknown cable connector kind {kind!r}; known: {sorted(_FIXED)} + jst-(ph|xh|sh|gh)-<n>, "
-        "dupont-<n>, ffc-<pins>-<pitch>, or None for a soldered end"
+        f"unknown cable connector kind {kind!r}; known: {sorted(_FIXED)} + jst-(ph|xh|sh|gh|eh)-<n>, "
+        "dupont-<n>, dupont-m-<n>, ffc-<pins>-<pitch>, or None for a soldered end"
     )
 
 

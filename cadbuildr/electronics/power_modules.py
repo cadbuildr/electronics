@@ -1,10 +1,11 @@
 """Small bought power modules for battery robots: a 5 V UBEC (switching BEC
-in a shrink-wrapped case) and a USB-C 2S Li-ion charger board.
+in a shrink-wrapped case), a 5 V step-down module and a USB-C 2S Li-ion charger board.
 
 UBEC frame: case centred, bottom on ``z = 0``, length along X; input leads
 leave the -X end, output leads the +X end. Charger frame: a ``PCB``
 (board centred, top at ``z = thickness``) with the USB-C receptacle mouth
-on the -X edge and the battery pads at the +X end.
+on the -X edge and the battery pads at the +X end. Step-down frame: a ``PCB``,
+input at the -X end, output at the +X end.
 
 Sources:
 - HENGE 8A / 12A UBEC listing (rcdrone.top "henge-8a-ubec-12a"): case
@@ -13,8 +14,11 @@ Sources:
   https://wmsc.lcsc.com/wmsc/upload/file/pdf/v2/lcsc/2304062030_INJOINIC-IP2326_C2832094.pdf);
   board 38 x 18 x 5 (https://st.robu.in/?p=1794300), Open Duck v2
   ``usb_c_charger.stl`` 38.2 x 18.1 x 5.2.
+- Step-down module: EPLZON EP-JY-DC5 listing (https://www.amazon.com/dp/B09R4DBZJK):
+  63 x 27 x 10 mm, DC 5.5 x 2.1 jack and terminal block in, USB and terminal block out,
+  9-24 V in, 5.2 V 6 A out.
 
-Estimated: UBEC lead positions and wire gauge (20 AWG in, 22 AWG out),
+Estimated: step-down module: place of every component, screw terminal pitch; UBEC lead positions and wire gauge (20 AWG in, 22 AWG out),
 charger component layout and pad positions, masses.
 """
 
@@ -27,13 +31,13 @@ from cadbuildr.foundation.library import OneOf, assembly, part
 
 from ._shapes import box, cyl, face, port
 from .components.module_parts import PowerInductor
-from .components import SOIC, USBTypeC
+from .components import SOIC, BarrelJack, ScrewTerminal, USBTypeA, USBTypeC
 from .errors import ElectronicsError
 from .interfaces import ConnectorPort
 from .pcb import PCB
 from .purchase import Purchase, bom_of
 
-__all__ = ["CHARGERS", "UBEC", "UBECS", "USBCCharger"]
+__all__ = ["CHARGERS", "UBEC", "UBECS", "STEP_DOWNS", "StepDownModule", "USBCCharger"]
 
 UBECS: Dict[str, Dict] = {
     "HENGE 8A UBEC": dict(
@@ -119,6 +123,62 @@ class UBEC(Part):
             (l / 2.0 + 6.0, 0.0, h / 2.0),
             (1.0, 0.0, 0.0),
         )
+
+    def __bom__(self):
+        return bom_of(self.TABLE[self.model]["purchase"])
+
+
+STEP_DOWNS: Dict[str, Dict] = {
+    "EP-JY-DC5": dict(
+        board=(63.0, 27.0),
+        purchase=Purchase(
+            part_number="EP-JY-DC5",
+            designation="Step-down module 6-36 V to 5.2 V, 6 A, terminal blocks",
+            manufacturer="EPLZON",
+            vendor="Amazon",
+            url="https://www.amazon.com/dp/B09R4DBZJK",
+            unit_cost=None,
+            mass_g=20.0,
+            sources=("https://www.amazon.com/dp/B09R4DBZJK",),
+            category="Power/Regulators",
+            extra={"mass_note": "estimate"},
+        ),
+    ),
+}
+
+
+@assembly(
+    category="Power",
+    name="Step-down module",
+    standard="EPLZON EP-JY-DC5, 63 x 27 mm",
+    configurations={k: dict(model=k) for k in STEP_DOWNS},
+)
+class StepDownModule(PCB):
+    """Step-down converter board to 5 V, with screw terminals at both ends.
+
+    Interfaces: ``port_J-IN`` / ``port_J-OUT`` (screw terminals, bare wire, at the -X
+    and the +X end), ``port_J-DC`` (5.5 x 2.1 jack, -X end), ``port_J-USB`` (usb-a,
+    +X end); ``top`` / ``bottom``. No mounting holes.
+
+    Args:
+        model: ``STEP_DOWNS`` key.
+    """
+
+    TABLE: ClassVar[Dict] = STEP_DOWNS
+
+    def __init__(self, model: OneOf[STEP_DOWNS] = "EP-JY-DC5"):
+        if model not in self.TABLE:
+            raise ElectronicsError(f"Unknown step-down module {model!r}; pick {list(self.TABLE)}")
+        w, h = self.TABLE[model]["board"]
+        super().__init__(w, h, color="#1f4fa0", name=f"Step-down module {model}")
+        self.model = model
+        end = w / 2.0
+        self.place(BarrelJack(), ref="J-DC", x=-end + BarrelJack.L / 2.0, y=-7.8, rotation=-90)
+        self.place(ScrewTerminal(2), ref="J-IN", x=-end + 4.5, y=6.8, rotation=-90)
+        self.place(USBTypeA(), ref="J-USB", x=end - 6.5, y=-5.4, rotation=90)
+        self.place(ScrewTerminal(2), ref="J-OUT", x=end - 4.5, y=7.4, rotation=90)
+        self.place(PowerInductor(10.0, 5.0), ref="L1", x=1.0, y=5.0)
+        self.place(SOIC(8), ref="U1", x=3.0, y=-7.0)
 
     def __bom__(self):
         return bom_of(self.TABLE[self.model]["purchase"])

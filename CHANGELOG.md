@@ -4,6 +4,16 @@ All notable changes to `cadbuildr-electronics` are listed here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [0.7.2] - 2026-12-27
+
+### Added
+
+- Cables: the JST EH family (`jst-eh-3`, the plug of DYNAMIXEL X servos), jumper wires
+  (`jumper-1c` to `jumper-3c`) with their pin ends (`dupont-m-<n>`), which also go into
+  2.5 mm pitch sockets, and `dc-power-cable`.
+- `Section.fitted`: a cable sold with its plugs on; the plugs are drawn and give no order lines.
+- `StepDownModule`: the EPLZON EP-JY-DC5 board, 63 x 27 mm, to 5 V.
+
 ## [0.7.1] - 2026-12-26
 
 ### Changed

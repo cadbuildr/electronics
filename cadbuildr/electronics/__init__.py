@@ -162,7 +162,7 @@ from .accessories import (  # noqa: E402
     USBCable,
     USBPlug,
 )
-from .power_modules import UBEC, USBCCharger  # noqa: E402
+from .power_modules import UBEC, StepDownModule, USBCCharger  # noqa: E402
 from .audio import AudioAmplifier, I2SMicrophone, Speaker  # noqa: E402
 from .lighting import AcrylicDisc, LEDReflector, PowerLED  # noqa: E402
 
@@ -287,6 +287,7 @@ __all__ = [
     "USBCable",
     "USBPlug",
     "UBEC",
+    "StepDownModule",
     "USBCCharger",
     "AudioAmplifier",
     "I2SMicrophone",
