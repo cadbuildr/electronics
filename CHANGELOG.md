@@ -4,7 +4,7 @@ All notable changes to `cadbuildr-electronics` are listed here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions
 follow [Semantic Versioning](https://semver.org/).
 
-## [0.8.0] - 2026-12-27
+## [0.7.8] - 2026-12-27
 
 ### Added
 
@@ -28,6 +28,7 @@ follow [Semantic Versioning](https://semver.org/).
 ### Fixed
 
 - `build_bom` failed on a harness with ties, mounts or sleeves.
+- `Harness.posed()` left out the cable ties and their mounts.
 
 ## [0.7.7] - 2026-12-27
 

@@ -603,7 +603,7 @@ class Harness:
 
     def posed(self, robot: Any, pose: Mapping[str, float]) -> Assembly:
         """The harness drawn at robot ``pose`` (joint name -> rad), in world
-        coordinates: every fixed waypoint and plug moves with its link
+        coordinates: every fixed waypoint, plug and tie moves with its link
         (``robot.fk``) and each :class:`ServiceLoop` is re-formed between its
         moved neighbours so the run keeps its routed length — one continuous
         cable per run. Use it to show a pose; :meth:`link_parts` is what the
@@ -619,12 +619,14 @@ class Harness:
             for part in _posed_parts(self, r, tf):
                 sub_asm.add_component(part)
             top.add_component(sub_asm)
-        for h in self.housings:
-            part = h.part()
-            if h.link in tf:
-                part.frame.position = list(tf[h.link].apply(part.frame.position))
+        fixed = [(h.link, h.part()) for h in self.housings]
+        for link in dict.fromkeys(t.link for t in self.ties):
+            fixed += [(link, part) for part in self._tie_parts(link)]
+        for link, part in fixed:
+            if link in tf:
+                part.frame.position = list(tf[link].apply(part.frame.position))
                 part.frame.quaternion = _qmul(
-                    _quat_of(tf[h.link].R), part.frame.quaternion
+                    _quat_of(tf[link].R), part.frame.quaternion
                 )
             top.add_component(part)
         return top
@@ -926,15 +928,20 @@ class Harness:
                     "buy": r.section.pn_for(r.cut_length),
                     "sleeve": r.sleeve[0] if r.sleeve else "",
                     "folds": sum(1 for p in r._res().points if p.fold),
-                    "min_bend_mm": round(
-                        min(
-                            (pth.min_radius or math.inf for _, pth in r._res().pieces),
-                            default=math.inf,
-                        ),
-                        1,
-                    )
-                    if any(p.bends for _, p in r._res().pieces)
-                    else "",
+                    "min_bend_mm": (
+                        round(
+                            min(
+                                (
+                                    pth.min_radius or math.inf
+                                    for _, pth in r._res().pieces
+                                ),
+                                default=math.inf,
+                            ),
+                            1,
+                        )
+                        if any(p.bends for _, p in r._res().pieces)
+                        else ""
+                    ),
                 }
             )
         return rows
@@ -952,15 +959,13 @@ class Harness:
                         "end": "A" if k == 0 else "B",
                         "device": end.label,
                         "kind": _end_kind(r, k),
-                        "housing_pn": (spec or shared).housing_pn
-                        if spec or shared
-                        else "",
+                        "housing_pn": (
+                            (spec or shared).housing_pn if spec or shared else ""
+                        ),
                         "crimp_pn": (spec or shared).crimp_pn if spec or shared else "",
-                        "crimps": len(set(end.pins))
-                        if shared
-                        else spec.crimps
-                        if spec
-                        else 0,
+                        "crimps": (
+                            len(set(end.pins)) if shared else spec.crimps if spec else 0
+                        ),
                         "pins": spec.pins if spec else r.section.conductors,
                         "moulded": bool(spec and spec.moulded),
                     }
@@ -987,9 +992,9 @@ class Harness:
                     "cuts_mm": " ".join(f"{r.name}:{r.cut_length:.0f}" for r in runs),
                     "total_mm": round(total, 1),
                     "buy_m": buy_m,
-                    "cost": round(buy_m * s.unit_cost, 2)
-                    if s.unit_cost is not None
-                    else "",
+                    "cost": (
+                        round(buy_m * s.unit_cost, 2) if s.unit_cost is not None else ""
+                    ),
                     "currency": s.currency,
                 }
             )
@@ -1530,7 +1535,9 @@ def _resolve(r: Run, context: Any) -> Resolved:
 def _route(r: Run, context: Any) -> Resolved:
     a_pt, a_dir, a_spec, a_pose, a_x = _end_pose(r.start, r, context)
     b_pt, b_dir, b_spec, b_pose, b_x = _end_pose(r.end, r, context)
-    lead = lambda e: e.lead if e.lead is not None else max(3.0 * r.od, 5.0)  # noqa: E731
+    lead = lambda e: (
+        e.lead if e.lead is not None else max(3.0 * r.od, 5.0)
+    )  # noqa: E731
     if r.laid is not None:
         pts, pieces = _laid(r.laid)
         return Resolved(pts, (a_spec, b_spec), (a_pose, b_pose), a_x, pieces, b_x)
@@ -1703,9 +1710,9 @@ def _by_wire(r: Run) -> bool:
 def _strands(r: Run, paths: Sequence[Path]) -> List[List[List[Vec]]]:
     """Centre line of every wire of ``r`` in each of its pieces."""
     res = r._res()
-    groups: List[
-        Tuple[List[Vec], List[int]]
-    ] = []  # (line, piece ends), one per visible part
+    groups: List[Tuple[List[Vec], List[int]]] = (
+        []
+    )  # (line, piece ends), one per visible part
     fine = any(res.lands)  # wires that part for their own contacts need points
     for p in paths:
         line = even(p.samples, 1.5) if fine else list(p.samples)
@@ -1715,9 +1722,11 @@ def _strands(r: Run, paths: Sequence[Path]) -> List[List[List[Vec]]]:
             groups.append((line, [0]))
         groups[-1][1].append(len(groups[-1][0]) - 1)
     pitch = [
-        spec.pitch
-        if spec is not None and spec.pins == len(r.section.wires)
-        else e.pitch
+        (
+            spec.pitch
+            if spec is not None and spec.pins == len(r.section.wires)
+            else e.pitch
+        )
         for spec, e in zip(res.plugs, (r.start, r.end))
     ]
     out: List[List[List[Vec]]] = []
@@ -1732,9 +1741,11 @@ def _strands(r: Run, paths: Sequence[Path]) -> List[List[List[Vec]]]:
             pitch1=pitch[1] if final else 0.0,
             land0=res.lands[0] if first else None,
             land1=res.lands[1] if final else None,
-            twist=22.0 * max(w.od for w in r.section.wires)
-            if r.section.lay == "twist"
-            else 0.0,
+            twist=(
+                22.0 * max(w.od for w in r.section.wires)
+                if r.section.lay == "twist"
+                else 0.0
+            ),
         )
         out += [[w[a : b + 1] for w in lines] for a, b in zip(ends, ends[1:])]
     return out
@@ -1966,9 +1977,9 @@ def _posed_parts(h: "Harness", r: Run, tf: Mapping[str, Any]) -> List[Any]:
 
     # fixed points (moved) and, per ServiceLoop, its moved neighbours + held length
     fixed: List[Point_] = []
-    gaps: List[
-        Tuple[int, ServiceLoop, float, Vec]
-    ] = []  # (insert after fixed[k], loop, held, toward)
+    gaps: List[Tuple[int, ServiceLoop, float, Vec]] = (
+        []
+    )  # (insert after fixed[k], loop, held, toward)
     i, li = 0, 0
     while i < len(pts):
         q = pts[i]

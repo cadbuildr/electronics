@@ -23,6 +23,7 @@ from cadbuildr.electronics.cables import (
     MateError,
     RouteError,
     ServiceLoop,
+    Tie,
     UnknownConnector,
     UnknownSection,
     Via,
@@ -294,6 +295,8 @@ def _walk(c):
 class _Pose:
     def __init__(self, ang, pivot):
         self.a, self.p = ang, pivot
+        c, s = math.cos(ang), math.sin(ang)
+        self.R = [[c, -s, 0.0], [s, c, 0.0], [0.0, 0.0, 1.0]]
 
     def apply(self, q):
         c, s = math.cos(self.a), math.sin(self.a)
@@ -372,6 +375,22 @@ def test_posed_keeps_the_routed_length():
         assert isinstance(body, CableBody)
         assert body.length == pytest.approx(length, abs=1.0)
     assert h.posed(robot, {"j": 1.0}).components  # one cable assembly per run
+
+
+def test_posed_moves_the_ties_with_their_links():
+    h, robot = _arm_harness(80.0), _Robot()
+    links = [k for k in robot.fk({"j": 0.0})]
+    h.ties = [Tie((10.0, 5.0, 0.0), (1.0, 0.0, 0.0), 3.0, link=k) for k in links]
+    pose = {"j": math.radians(90)}
+    tf = robot.fk(pose)
+    ties = [
+        c for c in h.posed(robot, pose).components if "CABLE TIE" in str(c.name.value)
+    ]
+    assert len(ties) == len(links)
+    for tie, k in zip(ties, links):
+        assert list(tie.frame.position) == pytest.approx(
+            list(tf[k].apply((10.0, 5.0, 0.0))), abs=1e-6
+        )
 
 
 def test_real_motion_robot_reach():
