@@ -154,7 +154,7 @@ from .power import (  # noqa: E402
 )
 
 from .purchase import Purchase, bom_of  # noqa: E402
-from .switches import MicroSwitch, PanelSlideSwitch  # noqa: E402
+from .switches import FrameSlideSwitch, MicroSwitch, PanelSlideSwitch  # noqa: E402
 from .accessories import (  # noqa: E402
     DCBarrelPlug,
     DCBarrelSocket,
@@ -280,6 +280,7 @@ __all__ = [
     "Purchase",
     "bom_of",
     "MicroSwitch",
+    "FrameSlideSwitch",
     "PanelSlideSwitch",
     "DCBarrelPlug",
     "DCBarrelSocket",

@@ -42,6 +42,10 @@ bus["BUS-1"].cut_length      # (route + terminations) x slack, rounded up to 5 m
 - **Folds.** `Via(point, fold=True)` marks a deliberate crease in a flat cable, e.g. a 45° fold
   that turns a camera FFC 90° in its own plane. CBL-005 skips that corner, and `cables.csv`
   counts the folds.
+- **Along a hinge axis.** Put two neighbouring `Via(point, link=..., axial=True)` on the axis of a
+  joint, one on each link: the cable twists there, keeps its length at every angle and needs no
+  `ServiceLoop`. A flat cable is drawn as a tube of its `Section.rolled` size between them.
+- **Makers' plugs.** `register_plug(PlugSpec(kind, ..., fits=("<port kind>",)))` adds a cable end.
 - **Sections.** Round sections carry AWG, conductors and OD. Flat FFC
   sections carry width and thickness. Some are bought in bulk (cut list,
   metres to buy), others as ready-made assemblies in stock lengths (USB, FFC).

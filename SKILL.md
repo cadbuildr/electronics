@@ -227,12 +227,13 @@ link, the USD list price (checked 2026-12-09; `None` where no US listing was
 found) and the mass, and `cadbuildr.bom.build_bom` turns it into one line.
 
 ```python
-from cadbuildr.electronics import (MicroSwitch, PanelSlideSwitch, UBEC, USBCCharger,
+from cadbuildr.electronics import (MicroSwitch, PanelSlideSwitch, FrameSlideSwitch, UBEC, USBCCharger,
     BNO055Breakout, BusServoAdapter, AudioAmplifier, I2SMicrophone, Speaker,
     PowerLED, AcrylicDisc, LEDReflector, DCBarrelPlug, DCBarrelSocket, USBCable, MicroSDCard)
 from cadbuildr.electronics.batteries import WiredCellHolder
 
 MicroSwitch("SS-10", actuator="hinge-lever")  # mount_1/2 (M2), actuator, operate, term_*
+FrameSlideSwitch()                           # "front" face, "terminals" (wire pair)
 BNO055Breakout("Adafruit 4646")              # 4 x mount_n, "imu" face, STEMMA QT ports
 BusServoAdapter()                            # port_J-USB, port_J-DC, port_J-SERVO1/2
 I2SMicrophone()                              # "sound" acoustic port on the underside

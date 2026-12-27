@@ -30,6 +30,7 @@ from .catalog import (
     awg_diameter,
     custom_round,
     plug,
+    register_plug,
     section,
 )
 from .errors import CableError, MateError, RouteError, UnknownConnector, UnknownSection
@@ -84,5 +85,6 @@ __all__ = [
     "loop_point",
     "plug",
     "plug_in_port",
+    "register_plug",
     "section",
 ]

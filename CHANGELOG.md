@@ -4,6 +4,21 @@ All notable changes to `cadbuildr-electronics` are listed here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [0.7.3] - 2026-12-27
+
+### Added
+
+- `Via(..., axial=True)`: a cable that crosses a joint along its axis, twisting
+  instead of taking a service loop. A flat cable is rolled into a tube there
+  (`Section.rolled`).
+- `register_plug()` for makers' own cable ends.
+- `usb-micro-b-solder`: the bare solder type micro-USB plug.
+- `FrameSlideSwitch`: C&K SS-12D1305-G miniature slide switch.
+
+### Fixed
+
+- `HDMIConnector("standard")`: the opening is 14 mm wide, so a type A plug goes in.
+
 ## [0.7.2] - 2026-12-27
 
 ### Added

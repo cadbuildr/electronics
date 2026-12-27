@@ -481,3 +481,125 @@ def test_step_down_module_has_its_four_ports():
 
     names = {i.anchor.name.value for i in StepDownModule().interfaces}
     assert {"port_J-IN", "port_J-OUT", "port_J-DC", "port_J-USB"} <= names
+
+
+def _hinge_ribbon(**kw):
+    from cadbuildr.electronics.cables import Section
+
+    sec = Section(name="FLEX", shape="flat", conductors=20, description="flex",
+                  part_number="FLEX", width=10.0, thickness=0.1, buy="assembly",
+                  lengths=(200.0,), **kw)  # fmt: skip
+    h = Harness("WH-013 HARNESS, HINGE")
+    h.run(
+        "R",
+        sec,
+        start=End(((0, 40, 0), (0, -1, 0), (1, 0, 0)), connector=None, link="lid"),
+        end=End(((50, -40, 0), (0, 1, 0), (1, 0, 0)), connector=None, link="tray"),
+        via=[
+            Via((0, 0, 0), link="lid", axial=True),
+            Via((50, 0, 0), link="tray", axial=True),
+        ],
+    )
+    return h
+
+
+def test_ribbon_is_a_tube_along_the_hinge_axis():
+    h = _hinge_ribbon(rolled=(3.0, 2.0))
+    paths = [p for _, p in h["R"]._res().pieces]
+    assert [p.rolled for p in paths] == [False, True, True, False]
+    assert h["R"].length == pytest.approx(130.0 - 2 * 1.5)  # flat ends on the tube
+    assert h.findings() == []
+    assert len(h._run_parts(h["R"], link="lid")) == 2
+    h.build(Assembly())
+
+
+def test_flat_axial_stretch_needs_a_rolled_size():
+    with pytest.raises(RouteError):
+        _hinge_ribbon().resolve()
+    with pytest.raises(UnknownSection):
+        _hinge_ribbon(rolled=(2.0, 3.0))
+
+
+def test_solder_plug_fits_the_micro_usb_port():
+    from cadbuildr.electronics import USBMicroB
+    from cadbuildr.electronics.cables import PlugSpec, register_plug
+
+    board = PCB(30.0, 20.0, name="T-004 PCB, USB")
+    board.place(USBMicroB(), ref="J1", x=0.0, y=7.5)
+    asm = Assembly()
+    asm.ground(board)
+    h = Harness("WH-014 HARNESS, USB")
+    h.run(
+        "P",
+        "hookup-2c-awg28",
+        start=End(board.port("J1"), connector="usb-micro-b-solder"),
+        end=End(((40, 60, 3), (-1, 0, 0)), connector=None),
+        via=[(0, 60, 3)],
+    )
+    h.build(asm)
+    assert h.bom_rows()[-1]["part_number"] == "USB-MICRO-B-PLUG-SOLDER"
+    spec = plug("usb-micro-b-solder")
+    assert register_plug(spec) is spec
+    with pytest.raises(UnknownConnector):
+        register_plug(PlugSpec(spec.kind, "other", 1.0, 1.0, 1.0, 2))
+
+
+def test_round_cable_crosses_a_hinge_on_its_axis():
+    def cable(axial):
+        h = Harness("WH-015 HARNESS, HINGE")
+        h.run(
+            "P",
+            "hookup-2c-awg28",
+            start=End(((0, 40, 0), (0, -1, 0)), connector=None, link="lid"),
+            end=End(((50, -40, 0), (0, 1, 0)), connector=None, link="tray"),
+            via=[
+                Via((0, 0, 0), link="lid", axial=axial),
+                Via((50, 0, 0), link="tray", axial=axial),
+            ],
+        )
+        return h
+
+    assert {f.code for f in cable(False).findings()} == {"CBL-004"}
+    assert cable(True).findings() == []
+
+
+class _Lid:
+    """Two links and a hinge along X through the origin."""
+
+    class _Joint:
+        name, limits, parent, child = "hinge", (0.0, math.pi), "tray", "lid"
+
+    class _TF:
+        def __init__(self, a=0.0):
+            self.c, self.s = math.cos(a), math.sin(a)
+
+        def apply(self, p):
+            x, y, z = p
+            return (x, self.c * y - self.s * z, self.s * y + self.c * z)
+
+    def __init__(self):
+        self.joints = [self._Joint()]
+
+    def parent_joint(self, link):
+        return self.joints[0] if link == "lid" else None
+
+    def fk(self, pose):
+        return {"tray": self._TF(), "lid": self._TF(pose.get("hinge", 0.0))}
+
+
+def test_cable_on_the_hinge_axis_reaches_at_every_angle():
+    for off, codes in ((0.0, []), (6.0, ["CBL-002"])):
+        h = Harness("WH-016 HARNESS, HINGE")
+        r = h.run(
+            "P",
+            "hookup-2c-awg28",
+            start=End(((0, 40, 0), (0, -1, 0)), connector=None, link="lid"),
+            end=End(((50, -40, 0), (0, 1, 0)), connector=None, link="tray"),
+            via=[
+                Via((0, off, 0), link="lid", axial=True),
+                Via((50, off, 0), link="tray", axial=True),
+            ],
+        )
+        assert [f.code for f in h.reach(_Lid())] == codes
+        if not off:
+            assert r.reach_margin == pytest.approx(0.0, abs=1e-6)

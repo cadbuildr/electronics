@@ -103,6 +103,11 @@ class Via:
     #: a flat cable folded (creased) here: the corner may turn in the
     #: ribbon's own plane (a 45 deg fold turns it 90 deg) without CBL-005
     fold: bool = False
+    #: on the axis of a joint. The stretch between two neighbouring axial
+    #: waypoints takes the turn of the joint as a twist and keeps its length,
+    #: so it may cross two links without a ServiceLoop. A flat cable is rolled
+    #: into a tube there (``Section.rolled``)
+    axial: bool = False
 
 
 @dataclass
@@ -127,6 +132,7 @@ class Point_:
         0  # loop points: 0 = first half (rides with the point before), 1 = second
     )
     fold: bool = False
+    axial: bool = False
 
 
 @dataclass(frozen=True)
@@ -248,6 +254,13 @@ class Run:
 
     def crosses(self) -> bool:
         return len({l for l in self.links}) > 1
+
+    def crosses_on_axis(self) -> bool:
+        """Every change of link happens between two axial waypoints."""
+        pts = self._res().points
+        return all(
+            a.axial and b.axial for a, b in zip(pts, pts[1:]) if a.link != b.link
+        )
 
 
 # =========================================================================== harness
@@ -476,6 +489,8 @@ class Harness:
                     need = r.section.min_bend_radius(moving) + (
                         r.sleeve[1] if r.sleeve else 0.0
                     )
+                    if path.rolled:
+                        need = 3.0 * r.section.rolled[0]
                     if b.radius + 1e-6 < need:
                         out.append(
                             Finding(
@@ -490,16 +505,20 @@ class Harness:
                         )
             if r.section.shape == "flat" and res.width_axis is not None:
                 folds = [p.p for p in res.points if p.fold]
-                flat_pts = dedupe([p.p for p in res.points])  # hard_bends indexes these
-                for i, off in hard_bends(flat_pts, res.width_axis):
-                    if any(dist(flat_pts[i], f) < 1e-6 for f in folds):
+                bent = [
+                    (stretch[i], off)
+                    for stretch in _flat_stretches(res.points)
+                    for i, off in hard_bends(stretch, res.width_axis)
+                ]
+                for corner, off in bent:
+                    if any(dist(corner, f) < 1e-6 for f in folds):
                         continue  # a deliberate fold
                     out.append(
                         Finding(
                             "CBL-005",
                             "error",
                             r.name,
-                            f"the flat cable bends in its own plane at {tuple(round(c, 1) for c in flat_pts[i])} "
+                            f"the flat cable bends in its own plane at {tuple(round(c, 1) for c in corner)} "
                             f"({off:.0f} deg off its width axis): fold it, turn the port, or move the waypoint "
                             "so the bend axis runs along the ribbon's width",
                             off,
@@ -519,7 +538,11 @@ class Harness:
                         r.cut_length,
                     )
                 )
-            if r.crosses() and not any(isinstance(v, ServiceLoop) for v in r.via):
+            if (
+                r.crosses()
+                and not r.crosses_on_axis()
+                and not any(isinstance(v, ServiceLoop) for v in r.via)
+            ):
                 out.append(
                     Finding(
                         "CBL-004",
@@ -545,12 +568,20 @@ class Harness:
             pts = [p for p in r._res().points if p.kind not in ("loop", "split")]
             joints = _joints_between(robot, {p.link for p in pts})
             limited = [j for j in joints if getattr(j, "limits", None)]
+            # rounded corners are shorter than the waypoints' polyline; a joint
+            # crossed on its axis has no loop, so compare like with like
+            rounding = (
+                polyline_length([p.p for p in pts]) - r.length
+                if r.crosses_on_axis()
+                else 0.0
+            )
             avail = r.length
             worst = (0.0, {})
             for pose in _poses(limited, steps):
                 tf = robot.fk(pose)
                 moved = [tf[p.link].apply(p.p) if p.link in tf else p.p for p in pts]
                 taut = sum(dist(moved[i], moved[i + 1]) for i in range(len(moved) - 1))
+                taut -= rounding
                 if taut > worst[0]:
                     worst = (taut, pose)
             taut, pose = worst
@@ -980,7 +1011,12 @@ def _resolve(r: Run, context: Any) -> Resolved:
             link,
             "via",
             fold=bool(getattr(v, "fold", False)),
+            axial=bool(getattr(v, "axial", False)),
         )
+        if p.axial and r.section.shape == "flat" and r.section.rolled is None:
+            raise RouteError(
+                f"run {r.name!r}: section {r.section.name!r} has no rolled size"
+            )
         if pending_loop is not None:
             _insert_loop(pts, p, pending_loop, r)
             pending_loop = None
@@ -1031,14 +1067,19 @@ def _insert_loop(pts: List[Point_], nxt: Point_, loop: ServiceLoop, r: Run) -> N
 
 def _pieces(pts: List[Point_], r: Run) -> List[Tuple[Optional[str], Path]]:
     """Split the route where the link changes (at the middle of that span)
-    and fillet each piece."""
-    groups: List[Tuple[Optional[str], List[Vec]]] = [(pts[0].link, [pts[0].p])]
+    and where a rolled stretch starts or ends, and fillet each piece."""
+    groups: List[Tuple[Optional[str], List[Vec], bool]] = [
+        (pts[0].link, [pts[0].p], False)
+    ]
     for i in range(1, len(pts)):
         a, b = pts[i - 1], pts[i]
+        rolled = a.axial and b.axial and r.section.shape == "flat"
+        if rolled != groups[-1][2]:
+            groups.append((a.link, [a.p], rolled))
         if b.link != groups[-1][0]:
             mid = mul(add(a.p, b.p), 0.5)
             groups[-1][1].append(mid)
-            groups.append((b.link, [mid]))
+            groups.append((b.link, [mid], rolled))
         groups[-1][1].append(b.p)
     moving_r = max(
         r.radius, r.section.min_bend_radius(True) + (r.sleeve[1] if r.sleeve else 0.0)
@@ -1049,9 +1090,38 @@ def _pieces(pts: List[Point_], r: Run) -> List[Tuple[Optional[str], Path]]:
         return moving_r if any(dist(p, m) < 1e-6 for m in moving) else r.radius
 
     out = []
-    for link, ps in groups:
-        out.append((link, fillet(ps, radius_at)))
+    for i, (link, ps, rolled) in enumerate(groups):
+        if r.section.shape == "flat" and not rolled:
+            # the flat cable ends on the outside of the tube it is rolled into
+            if i and groups[i - 1][2]:
+                ps = _trim(ps, r.section.rolled[0] / 2.0)
+            if i + 1 < len(groups) and groups[i + 1][2]:
+                ps = _trim(ps[::-1], r.section.rolled[0] / 2.0)[::-1]
+        if len(dedupe(ps)) > 1:
+            path = fillet(ps, radius_at)
+            out.append((link, replace(path, rolled=True) if rolled else path))
     return out
+
+
+def _trim(ps: List[Vec], by: float) -> List[Vec]:
+    """``ps`` with ``by`` mm cut off its first straight."""
+    ps = dedupe(ps)
+    if dist(ps[0], ps[1]) <= by:
+        raise RouteError(
+            f"waypoint {ps[1]} is inside the rolled part of the cable; move it "
+            f"more than {by:g} mm away from the axis"
+        )
+    return [add(ps[0], mul(unit(sub(ps[1], ps[0])), by))] + ps[1:]
+
+
+def _flat_stretches(pts: List[Point_]) -> List[List[Vec]]:
+    """The waypoints of a flat cable, cut where it is rolled into a tube."""
+    out: List[List[Vec]] = [[pts[0].p]]
+    for a, b in zip(pts, pts[1:]):
+        if a.axial and b.axial:
+            out.append([])
+        out[-1].append(b.p)
+    return [dedupe(ps) for ps in out]
 
 
 def _bend_point(points: List[Point_], p: Vec) -> Optional[Point_]:
@@ -1140,7 +1210,9 @@ def _posed_parts(h: "Harness", r: Run, tf: Mapping[str, Any]) -> List[Any]:
         q = pts[i]
         if q.kind != "loop":
             if q.kind != "split":
-                fixed.append(Point_(move(q), None, q.kind, q.moving))
+                fixed.append(
+                    Point_(move(q), None, q.kind, q.moving, axial=q.axial)
+                )
             i += 1
             continue
         j = i
@@ -1160,7 +1232,7 @@ def _posed_parts(h: "Harness", r: Run, tf: Mapping[str, Any]) -> List[Any]:
         gaps.append((len(fixed) - 1, loop, held, toward))
         i = j
 
-    def route(extras: List[float]) -> Path:
+    def route(extras: List[float]) -> List[Path]:
         out_pts: List[Point_] = []
         g = 0
         for k, f in enumerate(fixed):
@@ -1171,38 +1243,42 @@ def _posed_parts(h: "Harness", r: Run, tf: Mapping[str, Any]) -> List[Any]:
                     for x in loop_points(f.p, fixed[k + 1].p, extras[g], toward):
                         out_pts.append(Point_(x, None, "loop", loop.moving))
                 g += 1
-        return _pieces(out_pts, r)[0][1]
+        return [path for _, path in _pieces(out_pts, r)]
 
     # each loop takes up what its neighbours no longer span, then the whole
     # run is trimmed to its routed length (fillets shorten corners)
     extras = [
         max(held - dist(fixed[k].p, fixed[k + 1].p), 0.0) for k, _, held, _ in gaps
     ]
-    path = route(extras)
+    paths = route(extras)
     for _ in range(4):
-        err = r.length - path.length
+        err = r.length - sum(path.length for path in paths)
         live = [n for n, e in enumerate(extras) if e > 1e-3]
         if abs(err) < 0.1 or not live:
             break
         for n in live:
             extras[n] = max(extras[n] + err / len(live), 0.0)
-        path = route(extras)
+        paths = route(extras)
     wa = res.width_axis
     lk0 = pts[0].link
     if wa is not None and lk0 in tf:
         wa = sub(tf[lk0].apply(add(pts[0].p, wa)), tf[lk0].apply(pts[0].p))
-    body = CableBody(
-        r.section,
-        path,
-        width_axis=wa,
-        od_extra=r.sleeve[1] if r.sleeve else 0.0,
-        color=r.color,
-        bom=h._body_bom(r, path.length, 0, 1),
-    )
-    body.name = StringParameter(
-        value=f"{r.section.pn_for(r.cut_length)} CABLE, {r.name}"
-    )
-    out: List[Any] = [body]
+    out: List[Any] = []
+    n = len(paths)
+    for i, path in enumerate(paths):
+        body = CableBody(
+            r.section,
+            path,
+            width_axis=wa,
+            od_extra=r.sleeve[1] if r.sleeve else 0.0,
+            color=r.color,
+            bom=h._body_bom(r, path.length, i, n),
+        )
+        suffix = f", {i + 1} OF {n}" if n > 1 else ""
+        body.name = StringParameter(
+            value=f"{r.section.pn_for(r.cut_length)} CABLE, {r.name}{suffix}"
+        )
+        out.append(body)
     for k, (spec, pose) in enumerate(zip(res.plugs, res.plug_poses)):
         if spec is None or pose is None:
             continue

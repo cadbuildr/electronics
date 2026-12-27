@@ -23,6 +23,7 @@ from cadbuildr.electronics import (
     LEDReflector,
     MicroSDCard,
     MicroSwitch,
+    FrameSlideSwitch,
     PanelSlideSwitch,
     PowerConnector,
     PowerLED,
@@ -108,6 +109,15 @@ def test_panel_slide_switch_envelope_and_cutout():
     assert size(sw) == pytest.approx((23.4, 7.4, 17.0))
     assert sw.cutout[0] > 5.4 + sw.travel and sw.cutout[1] > 3.8
     assert {"seat", "knob", "ear_1", "ear_2", "terminals"} <= names(sw)
+
+
+def test_frame_slide_switch_envelope():
+    sw = FrameSlideSwitch(on=True)
+    assert size(sw) == pytest.approx((9.0, 3.6, 2.0 + 3.5 + 3.0))
+    assert {"front", "knob", "terminals"} <= names(sw)
+    assert sw.__bom__()["part_number"] == "SS-12D1305-G 2"
+    with pytest.raises(ElectronicsError):
+        FrameSlideSwitch("SS-99")
 
 
 # --------------------------------------------------------------------------- #
@@ -287,6 +297,7 @@ PRICED = [
 ]
 UNPRICED = [
     PanelSlideSwitch,
+    FrameSlideSwitch,
     USBCable,
     UBEC,
     USBCCharger,

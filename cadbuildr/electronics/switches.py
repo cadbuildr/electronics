@@ -18,6 +18,9 @@ Sources:
   upstream power switch, measured): 23.4 x 7.4 x 16.8 overall, 15.6 x 7.4
   body under a 23.4 x 7.4 x 1 flange with two screw ears, 5.4 x 3.8 knob
   6 tall, terminals 4 below the body.
+- C&K SS series data sheet (https://www.ckswitches.com/media/1430/ss.pdf),
+  SS-12D1305-G 2: frame 9 x 3.6 x 3.5, lever 1.5 wide and 2 tall, travel 2,
+  terminals 0.5 x 0.3 x 3 at 2.5 pitch.
 
 Estimated: the plunger's X position (centred over the NO terminal), plunger
 thickness (2.6), terminal width (3.2) and length (6.4), the hinge-lever
@@ -36,7 +39,14 @@ from ._shapes import box, face, hole, poly, port, screw_hole
 from .errors import ElectronicsError
 from .purchase import Purchase, bom_of
 
-__all__ = ["MICROSWITCHES", "MicroSwitch", "PanelSlideSwitch", "SLIDE_SWITCHES"]
+__all__ = [
+    "FRAME_SLIDE_SWITCHES",
+    "FrameSlideSwitch",
+    "MICROSWITCHES",
+    "MicroSwitch",
+    "PanelSlideSwitch",
+    "SLIDE_SWITCHES",
+]
 
 L, W, H = 19.8, 6.4, 10.2
 HOLE_D, HOLE_PITCH, HOLE_BELOW_TOP, HOLE_FROM_COM = 2.35, 9.5, 2.9, 5.1
@@ -330,6 +340,84 @@ class PanelSlideSwitch(Part):
         )
         self.cutout = (kw + s["travel"] + 0.4, kd + 0.4)
         self.travel = s["travel"]
+
+    def __bom__(self):
+        return bom_of(self.TABLE[self.model]["purchase"])
+
+
+FRAME_SLIDE_SWITCHES: Dict[str, Dict] = {
+    "SS-12D1305-G 2": dict(
+        frame=(9.0, 3.6, 3.5),
+        lever=(1.5, 1.5, 2.0),
+        slot=3.6,
+        travel=2.0,
+        pin=(0.5, 0.3, 3.0),
+        pitch=2.5,
+        purchase=Purchase(
+            part_number="SS-12D1305-G 2",
+            designation="C&K SS series miniature slide switch, 1P2T, vertical",
+            manufacturer="C&K",
+            vendor="C&K",
+            url="https://www.ckswitches.com/media/1430/ss.pdf",
+            unit_cost=None,
+            mass_g=None,
+            sources=("https://www.ckswitches.com/media/1430/ss.pdf",),
+            category="Switches/Power",
+        ),
+    ),
+}
+
+
+@part(
+    category="Switches",
+    name="Miniature slide switch",
+    standard="C&K SS series, 1P2T, 9 x 3.6 x 3.5 mm frame",
+)
+class FrameSlideSwitch(Part):
+    """Miniature slide switch without screw ears: a steel frame, the lever out
+    of its face and three terminals out of its back.
+
+    Frame: the face the lever comes out of on ``z = 0`` (+Z out), the lever
+    slides along X. Anchors: ``front`` PlaneFace; ``knob`` at the lever top;
+    ``terminals`` ConnectorPort ``solder-tab`` (-Z) between the middle
+    terminal and the one at +X, where a pair of wires lands.
+
+    Args:
+        model: ``FRAME_SLIDE_SWITCHES`` key.
+        on: the lever is at its +X end.
+    """
+
+    TABLE: ClassVar[Dict] = FRAME_SLIDE_SWITCHES
+
+    def __init__(
+        self, model: OneOf[FRAME_SLIDE_SWITCHES] = "SS-12D1305-G 2", on: bool = False
+    ):
+        if model not in self.TABLE:
+            raise ElectronicsError(
+                f"Unknown slide switch {model!r}; pick {list(self.TABLE)}"
+            )
+        s = self.TABLE[model]
+        self.model, self.travel = model, s["travel"]
+        fw, fd, fh = s["frame"]
+        lw, ld, lh = s["lever"]
+        pw, pd, pl = s["pin"]
+        box(self, 0.0, 0.0, fw, fd, -fh, 0.0)
+        x = s["travel"] / 2.0 * (1.0 if on else -1.0)
+        box(self, x, 0.0, lw, ld, -0.01, lh)
+        for i in (-1, 0, 1):
+            box(self, i * s["pitch"], 0.0, pw, pd, -fh - pl, -fh + 0.01)
+        self.paint("#c4c8cc")
+        face(self, "front", (0.0, 0.0, 0.0))
+        self.add_anchor(make_anchor("knob", (x, 0.0, lh)))
+        port(
+            self,
+            "terminals",
+            "solder-tab",
+            s["pitch"] + pw,
+            pd,
+            (s["pitch"] / 2.0, 0.0, -fh - pl),
+            (0.0, 0.0, -1.0),
+        )
 
     def __bom__(self):
         return bom_of(self.TABLE[self.model]["purchase"])

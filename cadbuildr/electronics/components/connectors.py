@@ -599,7 +599,7 @@ class HDMIConnector(ElectronicComponent):
         add_polygon_y(self, shell_pts, y_back, y_front)
         # Hollow trapezoidal mouth cut from the +Y front face.
         wall = max(0.32, h * 0.11)
-        cw2 = w2 - wall
+        cw2 = w2 - min(wall, 0.5)  # a type A opening is 14 mm wide
         cav_pts = [
             (-cw2 + chamf * 0.85, wall),
             (cw2 - chamf * 0.85, wall),

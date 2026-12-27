@@ -82,6 +82,8 @@ class Path:
     length: float
     start_tangent: Vec
     end_tangent: Vec
+    #: a flat cable rolled into a tube along this path
+    rolled: bool = False
 
     @property
     def min_radius(self) -> Optional[float]:

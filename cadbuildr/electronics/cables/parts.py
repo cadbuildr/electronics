@@ -102,7 +102,7 @@ class CablePlug(Part):
             )
         else:
             self.add_interface(
-                CablePlugFace(kind=spec.kind, width=spec.width, height=spec.height),
+                CablePlugFace(kind=spec.port_kind, width=spec.width, height=spec.height),
                 mate,
             )
         self.add_anchor(
@@ -133,7 +133,8 @@ class CableBody(Part):
     """A cable: ``section`` swept along a filleted :class:`~.route.Path`
     (coordinates of the part's parent: add it at the origin). Built by
     :class:`~cadbuildr.electronics.cables.Harness`; ``width_axis`` orients a
-    flat section's width at the route start."""
+    flat section's width at the route start. A rolled stretch is a tube (a
+    solid rod where it bends)."""
 
     def __init__(
         self,
@@ -154,11 +155,13 @@ class CableBody(Part):
             self,
             origin=pts[0],
             normal=path.start_tangent,
-            x_dir=width_axis,
+            x_dir=None if path.rolled else width_axis,
             name="cable_start",
         )
         sk = Sketch(plane)
-        if section.shape == "round":
+        if path.rolled:
+            profile = Circle(Point(sk, 0.0, 0.0), section.rolled[0] / 2.0)
+        elif section.shape == "round":
             profile = Circle(Point(sk, 0.0, 0.0), float(section.od) / 2.0 + od_extra)
         else:
             profile = Rectangle.from_center_and_sides(
@@ -166,7 +169,13 @@ class CableBody(Part):
             )
         if len(pts) == 2 or (len(pts) > 2 and path.bends == () and _straight(pts)):
             # a straight run: an extrusion is exact and cheaper than a sweep
-            self.add_operation(Extrusion(profile, end=dist(pts[0], pts[-1])))
+            run = dist(pts[0], pts[-1])
+            self.add_operation(Extrusion(profile, end=run))
+            if path.rolled and section.rolled[1] > 0:
+                bore = Circle(Point(Sketch(plane), 0.0, 0.0), section.rolled[1] / 2.0)
+                self.add_operation(
+                    Extrusion(bore, start=-0.1, end=run + 0.1, cut=True)
+                )
         else:
             spline = Spline3D(
                 points=[Point3D(x=p[0], y=p[1], z=p[2]) for p in pts],

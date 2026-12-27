@@ -81,6 +81,9 @@ class Section:
     bend_moving: float = 6.0
     src: str = "est."
     vendor: str = ""
+    #: flat cables: ``(outside diameter, bore)`` where it is rolled into a
+    #: tube to pass a hinge (``Via(..., axial=True)``)
+    rolled: Optional[Tuple[float, float]] = None
 
     def __post_init__(self) -> None:
         if self.shape not in ("round", "flat"):
@@ -102,6 +105,12 @@ class Section:
         if self.buy == "assembly" and not self.lengths:
             raise UnknownSection(
                 f"Section {self.name!r}: an assembly cable needs stock lengths"
+            )
+        if self.rolled and (
+            self.shape != "flat" or not 0 <= self.rolled[1] < self.rolled[0]
+        ):
+            raise UnknownSection(
+                f"Section {self.name!r}: rolled is (outside diameter, bore) of a flat cable"
             )
 
     @property
@@ -435,6 +444,8 @@ class PlugSpec:
     on ``HeaderPins``). ``crimps``: contacts to crimp (0 for solder cups or
     moulded plugs); ``housing_pn`` / ``crimp_pn`` the parts to order.
     ``moulded``: comes with an ``assembly`` cable, nothing to order.
+    ``fits``: the other port kinds it goes into (``usb-micro-b-solder`` goes
+    into ``usb-micro-b``).
     """
 
     kind: str
@@ -460,6 +471,11 @@ class PlugSpec:
     @property
     def ordered(self) -> bool:
         return not self.moulded
+
+    @property
+    def port_kind(self) -> str:
+        """Kind of the device port this plug goes into."""
+        return self.fits[0] if len(self.fits) == 1 else self.kind
 
 
 _JST = {
@@ -541,6 +557,18 @@ _FIXED: Dict[str, PlugSpec] = {
             src="est.",
         ),
         PlugSpec(
+            "usb-micro-b-solder",
+            "Micro-USB plug, solder type, bare",
+            7.0,
+            3.0,
+            9.0,
+            5,
+            housing_pn="USB-MICRO-B-PLUG-SOLDER",
+            color="#26272a",
+            fits=("usb-micro-b",),
+            src="est.",
+        ),
+        PlugSpec(
             "usb-a",
             "USB-A plug (moulded)",
             12.0,
@@ -586,7 +614,7 @@ FPC_PITCH = {15: 1.0, 22: 0.5}
 
 #: Port kinds that take bare wire, not a plug: an End on one is soldered
 #: or screwed (connector="auto" resolves to no plug).
-BARE_KINDS = frozenset({"wire-pair", "solder-pads", "screw-terminal", "solder"})
+BARE_KINDS = frozenset({"wire-pair", "solder-pads", "screw-terminal", "solder", "solder-tab"})
 
 
 def plug(kind: str) -> PlugSpec:
@@ -686,6 +714,15 @@ def plug(kind: str) -> PlugSpec:
     )
 
 
+def register_plug(spec: PlugSpec) -> PlugSpec:
+    """Add a maker's plug to the table :func:`plug` reads and return it. The
+    same spec may be registered again; another one under its kind may not."""
+    known = _FIXED.setdefault(spec.kind, spec)
+    if known != spec:
+        raise UnknownConnector(f"plug kind {spec.kind!r} is already another connector")
+    return spec
+
+
 PLUG_KINDS: Tuple[str, ...] = tuple(sorted(_FIXED))
 
 __all__ = [
@@ -699,5 +736,6 @@ __all__ = [
     "awg_diameter",
     "custom_round",
     "plug",
+    "register_plug",
     "section",
 ]
