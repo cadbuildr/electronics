@@ -1,5 +1,6 @@
-"""Switches bought as finished parts: Omron SS subminiature basic switches
-(foot-contact / limit switches) and a panel-mount mini slide power switch.
+"""Switches bought as finished parts: Omron SS subminiature and D2F ultra
+subminiature basic switches (foot-contact / limit switches) and a panel-mount
+mini slide power switch.
 
 Microswitch frame (:class:`MicroSwitch`): body 19.8 (X) x 6.4 (Y) x 10.2 (Z),
 centred on X/Y, bottom on ``z = 0``, the COM terminal at the -X end, the
@@ -14,6 +15,13 @@ Sources:
   hinge lever GL 14.5 long, OP 8.8 +/-0.8, free position 13.6 max, 3.6
   wide; solder terminals 0.5 thick with a 1.6 hole, COM 1.6 from the end
   then 8.8 to NO and 7.3 to NC; mass ~1.6 g.
+- Omron D2F datasheet
+  (https://omronfs.omron.com/en_US/ecb/products/pdf/en-d2f.pdf): body 12.8 x
+  5.8, top 5.0 above the hole axis, holes 6.5 apart (one round 2.0, one 2.2
+  wide), 1.5 above the bottom and 3.15 from the COM end; plunger 1.2 x 2.9;
+  OP 5.5 above the hole axis, pretravel 0.5, overtravel 0.25; terminals 0.4
+  thick, 0.9 wide, 3.5 long, 5.08 apart; mass ~0.5 g. The plunger stands
+  over the hole pair's COM side as drawn: 1.2 from the COM hole (read off).
 - Open Duck Mini v2 ``power_switch.stl`` (the designer's model of the
   upstream power switch, measured): 23.4 x 7.4 x 16.8 overall, 15.6 x 7.4
   body under a 23.4 x 7.4 x 1 flange with two screw ears, 5.4 x 3.8 knob
@@ -52,6 +60,40 @@ L, W, H = 19.8, 6.4, 10.2
 HOLE_D, HOLE_PITCH, HOLE_BELOW_TOP, HOLE_FROM_COM = 2.35, 9.5, 2.9, 5.1
 TERM_FROM_COM = (1.6, 1.6 + 8.8, 1.6 + 8.8 + 7.3)  # COM, NO, NC
 
+
+def _shape(**k) -> Dict:
+    """Body and terminal sizes of a switch family (mm, from the COM end / the top)."""
+    base = dict(
+        body=(L, W, H),
+        hole_d=HOLE_D,
+        hole_pitch=HOLE_PITCH,
+        hole_below_top=HOLE_BELOW_TOP,
+        hole_from_com=HOLE_FROM_COM,
+        terms=TERM_FROM_COM,
+        term=(3.2, 0.5, 6.4, 1.6),  # width, thickness, length, wire hole
+        plunger=(TERM_FROM_COM[1], 3.2, 2.6),  # from the COM end, X, Y
+        op=8.4,
+        actuators=("pin", "hinge-lever"),
+        port="solder-tab",
+    )
+    return {**base, **k}
+
+
+SS = _shape()
+D2F = _shape(
+    body=(12.8, 5.8, 6.5),
+    hole_d=2.0,
+    hole_pitch=6.5,
+    hole_below_top=5.0,
+    hole_from_com=3.15,
+    terms=(1.32, 6.4, 11.48),
+    term=(0.9, 0.4, 3.5, None),
+    plunger=(4.35, 1.2, 2.9),
+    op=5.5,
+    actuators=("pin",),
+    port="solder-pads",
+)
+
 # model -> operating force class, pretravel, overtravel, price row
 MICROSWITCHES: Dict[str, Dict] = {
     "SS-10": dict(
@@ -88,6 +130,25 @@ MICROSWITCHES: Dict[str, Dict] = {
             category="Switches/Microswitches",
         ),
     ),
+    "D2F-01": dict(
+        shape=D2F,
+        pt=0.5,
+        ot=0.25,
+        force_n=1.47,
+        purchase=Purchase(
+            part_number="D2F-01",
+            designation="Omron D2F-01 ultra subminiature basic switch, pin plunger, 0.1 A",
+            manufacturer="Omron",
+            vendor="DigiKey",
+            url="https://www.digikey.com/en/products/detail/aratas-formerly-omron-components/D2F-01/83260",
+            sku="SW501-ND",
+            unit_cost=1.55,
+            mass_g=0.5,
+            checked="2026-12-27",
+            sources=("https://omronfs.omron.com/en_US/ecb/products/pdf/en-d2f.pdf",),
+            category="Switches/Microswitches",
+        ),
+    ),
 }
 ACTUATORS = ("pin", "hinge-lever")
 
@@ -95,15 +156,16 @@ ACTUATORS = ("pin", "hinge-lever")
 @part(
     category="Switches",
     name="Microswitch",
-    standard="Omron SS subminiature basic switch (19.8 x 6.4 x 10.2)",
+    standard="Omron SS (19.8 x 6.4 x 10.2) and D2F (12.8 x 5.8 x 6.5) basic switches",
     configurations={
         "SS-10 pin plunger": dict(model="SS-10"),
         "SS-10GL hinge lever": dict(model="SS-10", actuator="hinge-lever"),
         "SS-5 pin plunger": dict(model="SS-5"),
+        "D2F-01 pin plunger": dict(model="D2F-01"),
     },
 )
 class MicroSwitch(Part):
-    """Omron SS-5 / SS-10 subminiature basic switch (foot contact, limit
+    """Omron SS-5 / SS-10 / D2F-01 basic switch (foot contact, limit
     switch): body, two through mounting holes, pin plunger or hinge lever,
     three solder terminals.
 
@@ -118,11 +180,12 @@ class MicroSwitch(Part):
       the tip at the operating position; ``self.travel`` = pretravel and
       ``self.overtravel`` (mm) for the pocket that presses it;
     * ``term_com`` / ``term_no`` / ``term_nc``: ``ConnectorPort`` kind
-      ``solder-tab`` at the terminal tips (-Z), where wires land.
+      ``solder-tab`` (``solder-pads`` on the D2F's PCB pins) at the terminal
+      tips (-Z), where wires land.
 
     Args:
-        model: ``SS-10`` (10.1 A) or ``SS-5`` (5 A).
-        actuator: ``pin`` plunger or ``hinge-lever`` (GL).
+        model: ``SS-10`` (10.1 A), ``SS-5`` (5 A) or ``D2F-01`` (0.1 A).
+        actuator: ``pin`` plunger or ``hinge-lever`` (GL, SS only).
     """
 
     TABLE: ClassVar[Dict] = MICROSWITCHES
@@ -141,20 +204,26 @@ class MicroSwitch(Part):
                 f"actuator must be one of {ACTUATORS}, got {actuator!r}"
             )
         spec = self.TABLE[model]
+        shape = spec.get("shape", SS)
+        if actuator not in shape["actuators"]:
+            raise ElectronicsError(f"{model} has no {actuator!r} actuator here")
         self.model, self.actuator_kind = model, actuator
+        L, W, H = shape["body"]
         x0 = -L / 2.0  # COM end
-        hz = H - HOLE_BELOW_TOP
-        holes = (x0 + HOLE_FROM_COM, x0 + HOLE_FROM_COM + HOLE_PITCH)
+        hz = H - shape["hole_below_top"]
+        first = x0 + shape["hole_from_com"]
+        holes = (first, first + shape["hole_pitch"])
         # body + the two through holes (along Y)
         box(self, 0.0, 0.0, L, W, 0.0, H, r=0.4)
         for hx in holes:
-            hole(self, hx, hz, HOLE_D, -W / 2.0, W / 2.0, plane="xz")
+            hole(self, hx, hz, shape["hole_d"], -W / 2.0, W / 2.0, plane="xz")
         # actuator
-        px = x0 + TERM_FROM_COM[1]  # estimated: over the NO terminal
+        at, plunger_x, plunger_y = shape["plunger"]
+        px = x0 + at
         if actuator == "pin":
-            op = hz + 8.4
+            op = hz + shape["op"]
             free = op + spec["pt"]
-            box(self, px, 0.0, 3.2, 2.6, H - 0.01, free)
+            box(self, px, 0.0, plunger_x, plunger_y, H - 0.01, free)
             self.travel, self.overtravel = spec["pt"], spec["ot"]
             tip_x = px
         else:  # hinge lever GL: pivot at the NC end, tip toward COM
@@ -177,12 +246,14 @@ class MicroSwitch(Part):
             )
             self.travel, self.overtravel = free - op, 0.4
         self.paint("#1b1b1d")
-        # terminals: 0.5 thick tabs with a 1.6 hole, hanging below the body
+        # terminals hang below the body, solder tabs with a wire hole
+        term_w, term_t, term_l, wire_hole = shape["term"]
         tips = []
-        for name, d in zip(("com", "no", "nc"), TERM_FROM_COM):
+        for name, d in zip(("com", "no", "nc"), shape["terms"]):
             tx = x0 + d
-            box(self, tx, 0.0, 3.2, 0.5, -6.4, 0.01)
-            hole(self, tx, -4.6, 1.6, -0.3, 0.3, plane="xz")
+            box(self, tx, 0.0, term_w, term_t, -term_l, 0.01)
+            if wire_hole:
+                hole(self, tx, 1.8 - term_l, wire_hole, -0.3, 0.3, plane="xz")
             tips.append((name, tx))
         self.operating_height, self.free_height = float(op), float(free)
 
@@ -226,10 +297,10 @@ class MicroSwitch(Part):
             port(
                 self,
                 f"term_{name}",
-                "solder-tab",
-                3.2,
-                0.5,
-                (tx, 0.0, -6.4),
+                shape["port"],
+                term_w,
+                term_t,
+                (tx, 0.0, -term_l),
                 (0.0, 0.0, -1.0),
             )
         self.size = (L, W, H)

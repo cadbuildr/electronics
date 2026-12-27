@@ -90,6 +90,19 @@ def test_ss10_body_holes_and_actuator_match_the_omron_drawing():
     assert {"actuator", "operate", "term_com", "term_no", "term_nc"} <= names(sw)
 
 
+def test_d2f_matches_the_omron_drawing():
+    sw = MicroSwitch("D2F-01")
+    assert size(sw)[:2] == pytest.approx((12.8, 5.8))
+    mounts = sorted(pose(sw, n)[0][0] for n in group(sw, "mount"))
+    assert mounts[1] - mounts[0] == pytest.approx(6.5)
+    assert mounts[0] == pytest.approx(-12.8 / 2 + 3.15)
+    assert sw.operating_height == pytest.approx(1.5 + 5.5)
+    assert sw.travel == pytest.approx(0.5)
+    assert sw.__bom__()["part_number"] == "D2F-01"
+    with pytest.raises(ElectronicsError):
+        MicroSwitch("D2F-01", actuator="hinge-lever")
+
+
 def test_hinge_lever_free_position_and_bom_suffix():
     sw = MicroSwitch("SS-10", actuator="hinge-lever")
     assert sw.free_height == pytest.approx(13.6)

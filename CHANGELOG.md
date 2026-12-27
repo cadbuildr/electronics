@@ -4,6 +4,12 @@ All notable changes to `cadbuildr-electronics` are listed here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [0.7.6] - unreleased
+
+### Added
+
+- `MicroSwitch("D2F-01")`: the Omron D2F ultra subminiature switch, 12.8 x 5.8 x 6.5 mm.
+
 ## [0.7.5]
 
 ### Added
