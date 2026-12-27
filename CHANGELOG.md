@@ -23,14 +23,31 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
-- `connector=None` without a `finish` is now an error in `findings()`. Say how the
-  wire ends. Ends on solder pads and screw terminals need no change.
+- `findings()` reports more: an end with `connector=None` and no `finish` is now
+  an error (CBL-006). See "To migrate" below.
+- An end without a plug is listed as `bare`, or by its finish, in `cable_rows()`
+  and the connector list. It was always listed as `solder`.
+- An end on a solder pad or screw terminal port gets its joint or ferrule by itself,
+  in the model and in the BOM.
 - BOM: braided sleeve has its own lines, and crimps are counted per pin in use.
 
 ### Fixed
 
 - `build_bom` failed on a harness with ties, mounts or sleeves.
 - `Harness.posed()` left out the cable ties and their mounts.
+
+### To migrate
+
+No name, argument or default was removed, and harnesses still build with the same
+code. If your tests expect `findings()` to be empty, say how each wire without a
+plug ends:
+
+```python
+End(target, connector=None, finish="solder")    # soldered, under heat shrink
+End(target, connector=None, finish="ferrule")   # in a screw or clamp terminal
+End(target, connector=None, finish="splice")    # joined to other wires
+End(target, connector=None, finish="attached")  # part of the device, or the lead goes on
+```
 
 ## [0.7.7] - 2026-12-27
 

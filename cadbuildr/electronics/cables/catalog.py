@@ -866,8 +866,9 @@ def plug(kind: str, detail: bool = False) -> PlugSpec:
     """The cable-side connector for a device port of ``kind``.
 
     Families: ``jst-(ph|xh|sh|gh|eh)-<n>``, ``dupont-<n>`` (1 x n, 2.54 mm, on
-    header pins), ``dupont-2x<n>`` (two rows, see ``Harness.housing``), ``dupont-m-<n>`` (the pin end of a jumper wire, pushed into a
-    socket or a plug of 2.5 mm pitch),
+    header pins), ``dupont-2x<n>`` (two rows, see ``Harness.housing``),
+    ``dupont-m-<n>`` (the pin end of a jumper wire, pushed into a socket or a
+    plug of 2.5 mm pitch),
     ``ffc-<pins>-<pitch>`` (the cable's own stiffened end), plus the fixed
     kinds in :data:`PLUG_KINDS`. ``detail``: the plug of a cable drawn wire by
     wire, measured from the maker's drawing where there is one.
