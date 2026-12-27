@@ -17,6 +17,7 @@ from cadbuildr.electronics.cables import (
     PLUG_KINDS,
     SECTIONS,
     CableBody,
+    CableWire,
     CablePlug,
     End,
     Harness,
@@ -391,6 +392,16 @@ def test_posed_moves_the_ties_with_their_links():
         assert list(tie.frame.position) == pytest.approx(
             list(tf[k].apply((10.0, 5.0, 0.0))), abs=1e-6
         )
+
+
+def test_faceted_wire_has_flat_sides():
+    from cadbuildr.foundation import Polygon
+
+    line = [(0.0, 0.0, 0.0), (10.0, 1.0, 0.0), (20.0, 0.0, 2.0), (30.0, 0.0, 0.0)]
+    wire = CableWire(line, 1.2, "#c4231f", facets=6)
+    sweep = wire.operations[-1]
+    assert isinstance(sweep.profile, Polygon) and len(sweep.profile.lines) == 6
+    assert not isinstance(CableWire(line, 1.2, "red").operations[-1].profile, Polygon)
 
 
 def test_real_motion_robot_reach():

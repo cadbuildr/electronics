@@ -17,6 +17,8 @@ follow [Semantic Versioning](https://semver.org/).
   connector (CBL-006), more than two wires in one contact (CBL-007), a cable tie
   that holds nothing (CBL-008), and tight bends on `Laid` routes (CBL-001, as a
   warning).
+- `Harness.facets = 6` draws each wire with flat sides, for about a tenth of the
+  triangles. Use it for a model shown on a web page.
 - Two-row Dupont plugs, `dupont-2x<n>`.
 
 ### Changed

@@ -17,13 +17,16 @@ an assembly cable (USB, FFC) is bought by its stock length.
 
 from __future__ import annotations
 
+import math
 from typing import Any, Dict, Optional, Sequence
 
 from cadbuildr.foundation import (
     Circle,
     Extrusion,
+    Line,
     Part,
     Point,
+    Polygon,
     Rectangle,
     Sketch,
     StringParameter,
@@ -202,8 +205,10 @@ def swept(
     points: Sequence[Sequence[float]],
     radius: float,
     offset: Optional[Sequence[float]] = None,
+    facets: int = 0,
 ) -> None:
-    """Add a round body of ``radius`` along ``points`` to ``part``."""
+    """Add a body of ``radius`` along ``points`` to ``part``: round, or with
+    ``facets`` flat sides (about a tenth of the triangles)."""
     pts = dedupe(points, tol=1e-3)
     if len(pts) < 2:
         raise RouteError("a cable body needs a route longer than 1 micron")
@@ -213,7 +218,14 @@ def swept(
             part, origin=pts[0], normal=a, x_dir=offset, name="cable_start"
         )
     )
-    profile = Circle(Point(sk, 0.0, 0.0), radius)
+    profile: Any = Circle(Point(sk, 0.0, 0.0), radius)
+    if facets:
+        turn = 2.0 * math.pi / facets
+        v = [
+            Point(sk, radius * math.cos(turn * k), radius * math.sin(turn * k))
+            for k in range(facets)
+        ]
+        profile = Polygon([Line(a, b) for a, b in zip(v, v[1:] + v[:1])])
     if _straight(pts):
         part.add_operation(Extrusion(profile, end=dist(pts[0], pts[-1])))
         return
@@ -235,8 +247,9 @@ class CableWire(Part):
         od: float,
         color: str,
         bom: Optional[Dict[str, Any]] = None,
+        facets: int = 0,
     ):
-        swept(self, points, od / 2.0)
+        swept(self, points, od / 2.0, facets=facets)
         self.od = float(od)
         self.length = sum(dist(p, q) for p, q in zip(points, points[1:]))
         self.paint(color)

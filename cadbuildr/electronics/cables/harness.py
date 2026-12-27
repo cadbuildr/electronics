@@ -426,6 +426,9 @@ class Harness:
     def __init__(self, name: str = "WH-100 HARNESS", wires: bool = False):
         #: draw multi-wire cables wire by wire, with detailed plugs
         self.wires = bool(wires)
+        #: draw each wire with this many flat sides (0: round). 6 needs about a
+        #: tenth of the triangles: use it for a model shown on a web page
+        self.facets = 0
         self.name = str(name)
         self.prefix = self.name.split()[0] if self.name.split() else "WH"
         self.runs: List[Run] = []
@@ -1788,7 +1791,11 @@ def _drawn(
     out = []
     for k, (line, w) in enumerate(zip(wires, r.section.wires)):
         p = CableWire(
-            line, w.od, w.color, h._body_bom(r, path.length, i, n) if k == 0 else None
+            line,
+            w.od,
+            w.color,
+            h._body_bom(r, path.length, i, n) if k == 0 else None,
+            h.facets,
         )
         p.name = StringParameter(
             value=f"{r.section.pn_for(r.cut_length)} CABLE, {r.name}{tail}, WIRE {k + 1}"
