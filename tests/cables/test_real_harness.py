@@ -2,6 +2,7 @@
 
 import math
 
+import numpy as np
 import pytest
 
 from cadbuildr.electronics.cables import (
@@ -111,6 +112,20 @@ def test_ties_refuse_a_bundle_they_cannot_close_on():
     for d in (1.0, 25.0):
         with pytest.raises(CableError):
             CableTie(d)
+    CableTie(10.0, stretch=5.0)
+    for d, stretch in ((20.0, 5.0), (6.0, -1.0)):
+        with pytest.raises(CableError):
+            CableTie(d, stretch=stretch)
+
+
+def test_a_stretched_tie_is_longer_by_its_straight_sides():
+    import castiron
+
+    def height(tie):
+        ys = [y for m in castiron.compile_meshes(tie) for y in np.reshape(m["vertices"], (-1, 3))[:, 1]]
+        return max(ys) - min(ys)
+
+    assert height(CableTie(10.0, stretch=5.0)) - height(CableTie(10.0)) == pytest.approx(5.0, abs=0.02)
 
 
 def test_a_laid_sleeved_trunk_with_a_tie_follows_its_links():

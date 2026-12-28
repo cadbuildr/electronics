@@ -16,8 +16,11 @@ from dataclasses import dataclass
 from typing import Any, Dict, Optional, Sequence, Tuple
 
 from cadbuildr.foundation import (
+    Arc,
     Circle,
+    CustomClosedShape,
     Extrusion,
+    Line,
     Part,
     Point,
     Rectangle,
@@ -114,37 +117,48 @@ class CableTie(Part):
 
     Args:
         diameter: bundle diameter, mm (1.5 to 22).
+        stretch: how much longer the loop is along Y than across, mm: 0 is a
+            round loop, more is two half circles with straight sides, as on a
+            flat bundle or through the slots of a printed saddle.
     """
 
-    def __init__(self, diameter: float = 6.0):
-        if not TIE["min_d"] <= diameter <= TIE["max_d"]:
-            raise CableError(f"a {TIE['pn']} tie does not close on {diameter:.1f} mm")
+    def __init__(self, diameter: float = 6.0, stretch: float = 0.0):
+        around = diameter + 2.0 * stretch / math.pi  # round loop of the same length
+        if stretch < 0 or diameter < TIE["min_d"] or around > TIE["max_d"]:
+            raise CableError(f"a {TIE['pn']} tie does not close on {around:.1f} mm")
         r, t, w = diameter / 2.0, TIE["thickness"], TIE["width"]
-        s = Sketch(self.xy())
-        self.add_operation(
-            Extrusion(Circle(Point(s, 0, 0), r + t), start=-w / 2, end=w / 2)
-        )
+        self._loop(r + t, stretch, w / 2)
         h = Sketch(self.xy())
+        top = stretch / 2.0 + r
         self.add_operation(
             Extrusion(
                 Rectangle.from_center_and_sides(
-                    Point(h, 0, r + TIE["head_h"] / 2.0), TIE["head_l"], TIE["head_h"]
+                    Point(h, 0, top + TIE["head_h"] / 2.0), TIE["head_l"], TIE["head_h"]
                 ),
                 start=-TIE["head_w"] / 2,
                 end=TIE["head_w"] / 2,
             )
         )
-        c = Sketch(self.xy())
-        self.add_operation(
-            Extrusion(
-                Circle(Point(c, 0, 0), r),
-                start=-TIE["head_w"],
-                end=TIE["head_w"],
-                cut=True,
-            )
-        )
+        self._loop(r, stretch, TIE["head_w"], cut=True)
         self.paint("#17181a")
         self.add_anchor(make_anchor("bundle", (0.0, 0.0, 0.0)))
+
+    def _loop(self, r: float, stretch: float, half: float, cut: bool = False) -> None:
+        s = Sketch(self.xy())
+        if stretch < 1e-6:
+            shape = Circle(Point(s, 0, 0), r)
+        else:
+            y = stretch / 2.0
+            a, b, c, d = Point(s, r, -y), Point(s, r, y), Point(s, -r, y), Point(s, -r, -y)
+            shape = CustomClosedShape(
+                [
+                    Line(a, b),
+                    Arc(b, Point(s, 0, y + r), c),
+                    Line(c, d),
+                    Arc(d, Point(s, 0, -y - r), a),
+                ]
+            )
+        self.add_operation(Extrusion(shape, start=-half, end=half, cut=cut))
 
     def __bom__(self) -> Dict[str, Any]:
         return _bom(TIE["pn"], "Cable tie 99 x 2.5 mm, black", "Panduit")

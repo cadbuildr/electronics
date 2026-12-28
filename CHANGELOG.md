@@ -4,6 +4,13 @@ All notable changes to `cadbuildr-electronics` are listed here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [0.7.10] - unreleased
+
+### Added
+
+- `CableTie(diameter, stretch=...)`: a loop longer one way than the other, for a
+  flat bundle or the slots of a printed saddle.
+
 ## [0.7.9] - 2026-12-28
 
 ### Added
