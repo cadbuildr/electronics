@@ -24,20 +24,12 @@ jobs:
         uses: astral-sh/setup-uv@v6
       - name: Set up Python
         run: uv python install ${{ matrix.python-version }}
-      # Not every maker package is public yet, and `uv sync` needs all of them.
-      # Install the public ones; tests/maker_boards.py skips the tests that
-      # need another.
-      - name: Install the package, its extras, public maker packages and test deps
+      - name: Install the package, its extras and test deps
         env:
           # The maker packages and what they depend on come from this index.
-          UV_INDEX: https://hub.cadbuildr.com/pypi/cadbuildr/simple/
+          UV_INDEX: https://hub.cadbuildr.com/pypi/cadbuildr/simple
         run: |
           uv venv --python ${{ matrix.python-version }}
-          uv pip install -e ".[bom,kicad,harness-checks]" "pytest>=8,<9" \
-            "cadbuildr-vendor-raspberrypi>=0.2,<0.3" \
-            "cadbuildr-vendor-adafruit>=0.4,<0.5" \
-            "cadbuildr-vendor-sparkfun>=0.2,<0.3" \
-            "cadbuildr-vendor-waveshare>=0.2,<0.3" \
-            "cadbuildr-vendor-pololu[electronics]>=0.2,<0.3"
+          uv pip install -e ".[boards,bom,kicad,harness-checks]" "pytest>=8,<9"
       - name: Test
         run: uv run --no-sync pytest -q -rs

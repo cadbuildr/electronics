@@ -119,7 +119,7 @@ def test_ties_refuse_a_bundle_they_cannot_close_on():
 
 
 def test_a_stretched_tie_is_longer_by_its_straight_sides():
-    import castiron
+    castiron = pytest.importorskip("castiron")
 
     def height(tie):
         ys = [y for m in castiron.compile_meshes(tie) for y in np.reshape(m["vertices"], (-1, 3))[:, 1]]
