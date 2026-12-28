@@ -12,6 +12,10 @@ follow [Semantic Versioning](https://semver.org/).
   without a push switch, plain or threaded bushing, 12 to 30 mm shafts.
 - `TactileButton("6x6x4.3")`: the 6 mm button with the low, 4.3 mm plunger.
 
+### Changed
+
+- The `boards` extra accepts `cadbuildr-vendor-adafruit` 0.6.
+
 ## [0.7.8] - 2026-12-27
 
 ### Added
