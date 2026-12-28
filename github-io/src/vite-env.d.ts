@@ -8,3 +8,8 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
+
+/** Wheel filename of the package version in `pyproject.toml` (vite.config.ts). */
+declare const __PCB_WHEEL_FILE__: string;
+/** Wheels of the maker packages the examples import, in `public/local-pcb/` (vite.config.ts). */
+declare const __MAKER_WHEEL_FILES__: string[];

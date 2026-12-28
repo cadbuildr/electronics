@@ -15,7 +15,7 @@ import {
 import { BuiltViewer } from "./BuiltViewer";
 import examplesFile from "./examples.json";
 import { resolveKernelApiBaseUrl } from "./kernelApiEnv";
-import { LOCAL_PCB_URL_SEGMENT, LOCAL_PCB_WHEEL_FILE } from "./pcbLocal";
+import { LOCAL_PCB_URL_SEGMENT } from "./pcbLocal";
 import {
   FOUNDATION_WHEEL_URL,
   KEYLESS_TOKEN,
@@ -72,7 +72,12 @@ function resolvePcbWheelUrl(): string {
   const fromEnv = (import.meta.env.VITE_PCB_PACKAGE_WHEEL_URL as string | undefined)?.trim();
   if (fromEnv) return fromEnv;
   if (typeof window === "undefined") return "";
-  return siteUrl(`${LOCAL_PCB_URL_SEGMENT}/${LOCAL_PCB_WHEEL_FILE}`);
+  return siteUrl(`${LOCAL_PCB_URL_SEGMENT}/${__PCB_WHEEL_FILE__}`);
+}
+
+/** The maker packages the board examples import, served next to the page. */
+function makerWheelUrls(): string[] {
+  return __MAKER_WHEEL_FILES__.map((file) => siteUrl(`${LOCAL_PCB_URL_SEGMENT}/${file}`));
 }
 
 /** Foundation / kernel STLs are Z-up; R3F is Y-up — lay the board flat. */
@@ -162,7 +167,7 @@ package_requirement = ${JSON.stringify(args.packageRequirement)}
 import_path = ${JSON.stringify(args.importPath)}
 install_errors = []
 
-for _extra in ${JSON.stringify(PCB_EXTRA_REQUIREMENTS)}:
+for _extra in ${JSON.stringify([...PCB_EXTRA_REQUIREMENTS, ...makerWheelUrls()])}:
     try:
         await micropip.install(_extra, deps=False)
     except Exception as error:

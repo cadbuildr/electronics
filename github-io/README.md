@@ -72,8 +72,11 @@ The page installs Foundation 0.4.2 from its wasm wheel (Foundation 0.4+ has a
 compiled core, so PyPI has no wheel a browser can install) and
 `cadbuildr-stdlib` from PyPI; see `src/site.ts` and `src/main.tsx`.
 
-The wheel name is in `src/pcbLocal.ts`: change it when the package version in
-`pyproject.toml` changes. The build stops if that wheel is missing.
+The page loads the wheel of the package version in `pyproject.toml`
+(`vite.config.ts` reads it), and the build stops if that wheel is missing. The
+board examples come from the maker packages (`cadbuildr-vendor-arduino`,
+`-espressif`, `-raspberrypi`): the workflow stages their wheels in the same
+folder. To show another maker's board, add its package to that step.
 
 Set a repo secret `CADBUILDR_SDK_KEY_ID` to use a dedicated publishable key
 on GitHub Pages (the build falls back to the bundled origin-locked demo key).

@@ -46,13 +46,19 @@ jobs:
         run: |
           mkdir -p github-io/public/local-pcb
           cp dist/cadbuildr_electronics-*.whl github-io/public/local-pcb/
+          # The makers whose boards the examples show.
+          pip download --no-deps --dest github-io/public/local-pcb \
+            --index-url https://hub.cadbuildr.com/pypi/cadbuildr/simple \
+            "cadbuildr-vendor-arduino>=0.1,<0.2" \
+            "cadbuildr-vendor-espressif>=0.1,<0.2" \
+            "cadbuildr-vendor-raspberrypi>=0.2,<0.3"
 
       # The page shows each example from these files, so a visitor needs no
       # Python download and no kernel call (github-io/README.md).
       - name: Build the examples the page shows (mesh, GLB, STEP, thumbnail)
         run: |
           uv venv --python 3.12 .site-venv
-          uv pip install --python .site-venv/bin/python .
+          uv pip install --python .site-venv/bin/python . github-io/public/local-pcb/cadbuildr_vendor_*.whl
           uv tool install --python 3.12 "cadbuildr-cli[mcp]==0.3.1"
           cadbuildr mcp --install-browser
           node github-io/scripts/examples.mjs

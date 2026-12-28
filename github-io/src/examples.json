@@ -10,7 +10,7 @@
         110,
         120
       ],
-      "python": "from cadbuildr.foundation import show\nfrom cadbuildr.electronics.boards import ArduinoUno\n\nshow(ArduinoUno())"
+      "python": "from cadbuildr.foundation import show\nfrom cadbuildr.vendors.arduino import ArduinoUno\n\nshow(ArduinoUno())"
     },
     {
       "id": "arduino-nano",
@@ -22,7 +22,7 @@
         70,
         70
       ],
-      "python": "from cadbuildr.foundation import show\nfrom cadbuildr.electronics.boards import ArduinoNano\n\nshow(ArduinoNano())"
+      "python": "from cadbuildr.foundation import show\nfrom cadbuildr.vendors.arduino import ArduinoNano\n\nshow(ArduinoNano())"
     },
     {
       "id": "raspberry-pi",
@@ -34,7 +34,7 @@
         120,
         130
       ],
-      "python": "from cadbuildr.foundation import show\nfrom cadbuildr.electronics.boards import RaspberryPi\n\nshow(RaspberryPi())"
+      "python": "from cadbuildr.foundation import show\nfrom cadbuildr.vendors.raspberrypi import RaspberryPi\n\nshow(RaspberryPi())"
     },
     {
       "id": "raspberry-pi-pico",
@@ -46,7 +46,7 @@
         70,
         70
       ],
-      "python": "from cadbuildr.foundation import show\nfrom cadbuildr.electronics.boards import RaspberryPiPico\n\nshow(RaspberryPiPico())"
+      "python": "from cadbuildr.foundation import show\nfrom cadbuildr.vendors.raspberrypi import RaspberryPiPico\n\nshow(RaspberryPiPico())"
     },
     {
       "id": "esp32-devkit",
@@ -58,7 +58,7 @@
         85,
         90
       ],
-      "python": "from cadbuildr.foundation import show\nfrom cadbuildr.electronics.boards import ESP32DevKit\n\nshow(ESP32DevKit())"
+      "python": "from cadbuildr.foundation import show\nfrom cadbuildr.vendors.espressif import ESP32DevKit\n\nshow(ESP32DevKit())"
     },
     {
       "id": "resistor",
