@@ -164,6 +164,14 @@ TACTILE_SIZES: dict[str, dict[str, float]] = {
         "pad_x": 6.5,
         "pad_y": 4.5,
     },
+    "6x6x4.3": {  # the low plunger: 4.3 mm from the board to its top
+        "body": 6.0,
+        "height": 3.5,
+        "cap_d": 3.4,
+        "cap_h": 0.8,
+        "pad_x": 6.5,
+        "pad_y": 4.5,
+    },
     "12x12": {
         "body": 12.0,
         "height": 4.3,

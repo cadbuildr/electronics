@@ -56,6 +56,7 @@ from cadbuildr.electronics import (
     SOIC,
     QFP,
     Crystal,
+    RotaryEncoder,
     TactileButton,
 )
 from cadbuildr.electronics.boards import ArduinoUno, RaspberryPi
@@ -90,6 +91,7 @@ COMPONENTS = {
     "qfp32": lambda: QFP(32),
     "crystal": lambda: Crystal(),
     "tactile_button": lambda: TactileButton(),
+    "rotary_encoder": lambda: RotaryEncoder(),
 }
 
 BOARDS = {

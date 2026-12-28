@@ -34,6 +34,7 @@ notes so we only pull from sources we're allowed to.
 | `QFP` | `Package_QFP:LQFP-N_…` | MS-026 | 0.4–0.8 mm pitch |
 | `Crystal` | `Crystal:Crystal_HC49-U_Vertical` / `HC49-4H…` | — | quartz can |
 | `TactileButton` | `Button_Switch_THT:SW_PUSH_6mm` | — | 4-leg 6 mm tactile |
+| `RotaryEncoder` | `Rotary_Encoder:RotaryEncoder_Alps_EC11E-Switch_Vertical_H20mm` | — | TT Electronics EN11, 6 mm flatted shaft |
 
 KiCad footprint libraries (authoritative, GitLab):
 <https://gitlab.com/kicad/libraries/kicad-footprints>,

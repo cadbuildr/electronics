@@ -22,7 +22,7 @@ from .connectors import (
     AudioJack,
 )
 from .ics import DIP, SOIC, QFP
-from .misc import Crystal, TactileButton, SlideSwitch, Buzzer
+from .misc import Crystal, RotaryEncoder, TactileButton, SlideSwitch, Buzzer
 from .displays import DisplayPanel
 from .modules import BoardToBoardConnector, FPCConnector, RFModule, Trimmer
 from .module_parts import SENSORS, Chip, FeetechBusSocket, PowerInductor, SensorChip, qwiic_pair
@@ -63,6 +63,7 @@ __all__ = [
     # electromechanical
     "Crystal",
     "TactileButton",
+    "RotaryEncoder",
     "SlideSwitch",
     "Buzzer",
     # displays

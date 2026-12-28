@@ -43,6 +43,7 @@ from cadbuildr.electronics import (
     SmallOutlinePackage,
     SOTPackage,
     Standoff,
+    RotaryEncoder,
     TactileButton,
     TOPackage,
     UnknownPackage,
@@ -331,6 +332,9 @@ def test_named_errors():
         lambda: SlideSwitch(),
         lambda: Buzzer(),
         lambda: TactileButton("12x12"),
+        lambda: TactileButton("6x6x4.3"),
+        lambda: RotaryEncoder(),
+        lambda: RotaryEncoder("HNM", "B", 20, "0"),
         lambda: DisplayPanel("lcd_1602"),
         lambda: ElectrolyticCapacitor(can="10x16"),
         lambda: Standoff("M3", 10),
@@ -457,3 +461,28 @@ def test_enclosure_tray_wraps_the_board():
     node = tray.interface("cutout_J1")
     assert node.spec.kind == "barrel-5.5x2.1" and node.spec.width > 9.0
     assert tray.inner == pytest.approx((52.0, 32.0))
+
+
+def _names(part):
+    return {node.anchor.name.value: node for node in part.interfaces}
+
+
+@pytest.mark.parametrize("style, top", [("HSB", 6.2), ("HNB", 5.0), ("HSM", 6.6), ("HNM", 5.4)])
+def test_rotary_encoder_follows_the_data_sheet(style, top):
+    encoder = RotaryEncoder(style, "A", 15)
+    assert encoder.part_number == f"EN11-{style}1AF15" == encoder.__bom__()["part_number"]
+    nodes = _names(encoder)
+    assert nodes["shaft"].spec.d == nodes["shaft_end"].spec.d == 6.0 and nodes["bushing"].spec.d == 7.0
+    assert nodes["shaft"].anchor.frame.position[2] == pytest.approx(top)
+    assert nodes["shaft_end"].anchor.frame.position[2] == pytest.approx(top + 15)
+    pads = {p.name: (p.x, p.y) for p in encoder.footprint().pads}
+    assert pads["A"] == (-2.5, -7.5) and pads["B"] == (2.5, -7.5)
+    assert ("D" in pads) == (style[1] == "S")
+
+
+def test_rotary_encoder_on_a_board():
+    pcb = PCB(40, 30)
+    pcb.place(RotaryEncoder(), "SW1", x=5, y=0)
+    assert "port_SW1" in _names(pcb) and show_dag(pcb)["DAG"]
+    with pytest.raises(FootprintError):
+        RotaryEncoder("HSB", "B", 12)

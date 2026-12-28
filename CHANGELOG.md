@@ -4,6 +4,14 @@ All notable changes to `cadbuildr-electronics` are listed here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [0.7.9] - unreleased
+
+### Added
+
+- `RotaryEncoder`: the 11 mm TT Electronics EN11 encoder, top adjust, with or
+  without a push switch, plain or threaded bushing, 12 to 30 mm shafts.
+- `TactileButton("6x6x4.3")`: the 6 mm button with the low, 4.3 mm plunger.
+
 ## [0.7.8] - 2026-12-27
 
 ### Added

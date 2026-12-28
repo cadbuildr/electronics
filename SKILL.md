@@ -38,7 +38,7 @@ show(pcb)
 Other components in `cadbuildr.electronics`: `ResistorSMD`,
 `ElectrolyticCapacitor`, `Diode`, `ScrewTerminal`, `USBMicroB`, `USBTypeA`,
 `HDMIConnector`, `MicroSDSocket`, `JSTConnector`, `RJ45`, `BarrelJack`,
-`DIP`, `QFP`, `Crystal`, `TactileButton`, `SlideSwitch`, `Buzzer`,
+`DIP`, `QFP`, `Crystal`, `TactileButton`, `RotaryEncoder`, `SlideSwitch`, `Buzzer`,
 `QFNPackage`, `SmallOutlinePackage`, `TOPackage`, `ChipPackage`.
 
 Gotchas:

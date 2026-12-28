@@ -1,9 +1,11 @@
-"""Electromechanical parts: crystals, tactile buttons, slide switches, buzzers."""
+"""Electromechanical parts: crystals, tactile buttons, rotary encoders, slide switches, buzzers."""
 
 from __future__ import annotations
 
 from typing import ClassVar
 
+from cadbuildr.foundation import make_anchor
+from cadbuildr.foundation.interfaces import Shaft, ShaftEnd
 from cadbuildr.foundation.library import Num, OneOf, part
 
 from ..constants import COLORS, CRYSTAL_FREQUENCIES, TACTILE_SIZES
@@ -14,6 +16,7 @@ from .._solids import (
     add_cylinder_z,
     add_lead_z,
     add_pin_z,
+    add_revolved_z,
 )
 from ..errors import FootprintError
 from ..footprint import ElectronicComponent, Footprint, Pad, two_pad
@@ -130,11 +133,128 @@ class TactileButton(ElectronicComponent):
     def footprint(self) -> Footprint:
         name = (
             "SW_TACT_6MM"
-            if self.size == "6x6"
+            if self.size.startswith("6x6")
             else f"SW_TACT_{self.size.split('x')[0]}MM"
         )
         c = self.SIZES[self.size]["pad_x"] + 0.5
         return Footprint(name=name, pads=self._pads, courtyard=(c, c))
+
+
+#: TT Electronics EN11 styles: height from the board to the mounting face, push
+#: switch, bushing thread ("" = plain)
+ENCODER_STYLES: dict[str, dict] = {
+    "HSB": dict(height=6.2, switch=True, thread=""),
+    "HNB": dict(height=5.0, switch=False, thread=""),
+    "HSM": dict(height=6.6, switch=True, thread="M7x0.75"),
+    "HNM": dict(height=5.4, switch=False, thread="M7x0.75"),
+}
+#: bushing code -> its length and, per shaft length, the length of the flat
+ENCODER_BUSHINGS: dict[str, dict] = {
+    "A": dict(length=5.0, flats={12: 5.0, 15: 7.0, 20: 10.0, 25: 12.0, 30: 12.0}),
+    "B": dict(length=7.0, flats={15: 5.0, 20: 10.0, 25: 12.0, 30: 12.0}),
+}
+ENCODER_SHAFTS = (12, 15, 20, 25, 30)
+
+
+@part(
+    category="Electromechanical/Switches",
+    name="Rotary encoder",
+    standard="TT Electronics EN11, 11 mm, top adjust",
+)
+class RotaryEncoder(ElectronicComponent):
+    """11 mm rotary encoder standing on the board, with a flatted 6 mm shaft
+    (TT Electronics EN11, data sheet issue H:
+    https://www.ttelectronics.com/TTElectronics/media/ProductFiles/Datasheet/EN11.pdf).
+
+    Frame: shaft axis on Z, the three signal pins (A C B) at -Y, the two
+    switch pins (D E) at +Y. ``shaft`` is a ``Shaft`` on the mounting face,
+    ``shaft_end`` the ``ShaftEnd`` a knob stops on, ``bushing`` a ``Shaft`` for
+    the panel hole and ``actuator`` the opening a lid needs over the shaft.
+
+    From the data sheet: body outline and height, bushing, shaft, flat, pins
+    and board holes. Estimated: the split of the body into metal frame and
+    plastic, its lug width and the neck under the shaft of the switch types.
+
+    Args:
+        style: ``HSB`` (push switch, plain bushing), ``HNB`` (no switch, plain),
+            ``HSM`` / ``HNM`` (the same with an M7x0.75 bushing).
+        bushing: ``A`` 5 mm or ``B`` 7 mm long.
+        shaft_length: from the mounting face to the tip.
+        detents: ``1`` (20 detents, 20 pulses), ``0`` (none, 20 pulses),
+            ``2`` (none, 15 pulses) or ``3`` (30 detents, 15 pulses).
+    """
+
+    STYLES: ClassVar[dict] = ENCODER_STYLES
+    WIDTH, SWITCH_SIDE, SIGNAL_SIDE = 11.7, 7.25, 6.5
+    SHAFT_D, FLAT, BUSHING_D, STROKE = 6.0, 4.5, 7.0, 0.5
+    FRAME = 2.0  # metal frame under the mounting face
+
+    def __init__(
+        self,
+        style: OneOf[ENCODER_STYLES] = "HSB",
+        bushing: OneOf[ENCODER_BUSHINGS] = "A",
+        shaft_length: OneOf[ENCODER_SHAFTS] = 15,
+        detents: OneOf[("0", "1", "2", "3")] = "1",
+    ):
+        super().__init__()
+        if style not in self.STYLES or bushing not in ENCODER_BUSHINGS or str(detents) not in "0123":
+            raise FootprintError(f"Unknown EN11 encoder {style!r} / {bushing!r} / {detents!r}")
+        s, b = self.STYLES[style], ENCODER_BUSHINGS[bushing]
+        length = int(shaft_length)
+        if length not in b["flats"]:
+            raise FootprintError(f"Bushing {bushing} comes with shafts {list(b['flats'])}, not {length}")
+        self.part_number = f"EN11-{style}{detents}{bushing}F{length}"
+        self.style, self.bushing, self.shaft_length, self.detents = style, bushing, length, str(detents)
+        top = self.mounting_height = s["height"]
+        self.tip = top + length
+        w, up, low = self.WIDTH, self.SWITCH_SIDE, self.SIGNAL_SIDE
+        cy = (up - low) / 2.0
+        add_box(self, w - 0.8, up + low - 1.0, top - self.FRAME + 0.1, cy=cy, z0=0.0)
+        add_box(self, w, up + low, self.FRAME, cy=cy, z0=top - self.FRAME)
+        for sx in (-1, 1):  # the frame's lugs, soldered in the slots beside the shaft
+            add_box(self, 0.6, 2.0, top + 1.8, cx=sx * (w / 2.0 - 0.3), z0=-1.8)
+        r, h = self.SHAFT_D / 2.0, b["length"]
+        add_cylinder_z(self, self.BUSHING_D / 2.0, h, z0=top)
+        neck = top + h + (0.7 if s["switch"] else 0.0)
+        if s["switch"]:
+            add_cylinder_z(self, 1.75, 0.8, z0=top + h - 0.05)
+        add_revolved_z(self, [(0.0, neck - 0.01), (r, neck - 0.01), (r, self.tip - 1.0), (r - 1.0, self.tip), (0.0, self.tip)])
+        flat = b["flats"][length]
+        add_box(self, 2 * r + 1, 2.0, flat + 1.0, cy=self.FLAT - r + 1.0, z0=self.tip - flat, cut=True)
+
+        self._pads = [Pad(x, -7.5, drill=1.1, pad_diameter=1.8, name=n) for x, n in ((-2.5, "A"), (0.0, "C"), (2.5, "B"))]
+        if s["switch"]:
+            self._pads += [Pad(x, 7.0, drill=1.1, pad_diameter=1.8, name=n) for x, n in ((-2.5, "D"), (2.5, "E"))]
+        for pad in self._pads:  # bent terminals, 3.5 mm below the board face
+            edge = -low if pad.y < 0 else up
+            y0, y1 = sorted((pad.y + (-0.2 if pad.y < 0 else 0.2), edge - (-0.8 if pad.y < 0 else 0.8)))
+            add_box(self, 0.9, y1 - y0, 0.4, cx=pad.x, cy=(y0 + y1) / 2.0, z0=1.0)
+            add_box(self, 0.9, 0.4, 4.9, cx=pad.x, cy=pad.y, z0=-3.5)
+        self.paint(COLORS.metal_shell)
+
+        shaft = self.add_anchor(make_anchor("shaft", (0.0, 0.0, top), z_axis=(0, 0, 1), x_axis=(1, 0, 0)))
+        self.add_interface(Shaft(d=self.SHAFT_D), shaft, group="shaft")
+        neck_ = self.add_anchor(make_anchor("bushing", (0.0, 0.0, top), z_axis=(0, 0, 1), x_axis=(1, 0, 0)))
+        self.add_interface(Shaft(d=self.BUSHING_D), neck_, group="mount")
+        end = self.add_anchor(make_anchor("shaft_end", (0.0, 0.0, self.tip), z_axis=(0, 0, 1), x_axis=(1, 0, 0)))
+        self.add_interface(ShaftEnd(d=self.SHAFT_D), end, group="shaft")
+        self.add_port("encoder-6", self.BUSHING_D, self.BUSHING_D, (0.0, 0.0, self.tip), (0.0, 0.0, 1.0), name="actuator")
+        self.add_seat()
+
+    def footprint(self) -> Footprint:
+        return Footprint(
+            name=f"ENCODER_EN11_{self.style}",
+            pads=self._pads,
+            courtyard=(self.WIDTH + 1.0, 16.5),
+        )
+
+    def __bom__(self) -> dict:
+        return {
+            "part_number": self.part_number,
+            "designation": f"Rotary encoder {self.part_number}",
+            "procurement": "buy",
+            "extra": {"manufacturer": "TT Electronics"},
+        }
 
 
 @part(
@@ -217,4 +337,4 @@ class Buzzer(ElectronicComponent):
         )
 
 
-__all__ = ["Crystal", "TactileButton", "SlideSwitch", "Buzzer"]
+__all__ = ["Crystal", "TactileButton", "RotaryEncoder", "SlideSwitch", "Buzzer"]
