@@ -21,6 +21,7 @@ from typing import Dict
 from cadbuildr.foundation import Assembly, Part, make_anchor
 from cadbuildr.foundation.interfaces import PlaneFace
 from cadbuildr.foundation.library import OneOf
+from cadbuildr.stdlib.choices import pick
 
 from .._library import assembly, part
 from ._geom import box, chamfered_rect, cyl, hole, poly, rbox
@@ -90,7 +91,20 @@ def _spec(table: Dict, sku: str, what: str) -> Dict:
 @part(category="FPV/Radio internals", name="VTX board")
 class VtxBoard(Part):
     """VTX PCB with its solder pads (gold drawn as part of the board's
-    colour layer :class:`VtxMetal`)."""
+    colour layer :class:`VtxMetal`).
+
+    Example::
+
+        from cadbuildr.electronics.fpv.radio import VtxBoard
+
+        VtxBoard(sku="tbs-unify-pro32-hv")
+
+    Interfaces (default inputs, mm): ``back`` PlaneFace at (0, 0, 0), facing
+    -Z.
+
+    Args:
+        sku: video transmitter model (a key of ``VTXS``).
+    """
 
     def __init__(self, sku: OneOf[list(VTXS)] = "tbs-unify-pro32-hv"):
         v = _spec(VTXS, sku, "VTX")
@@ -108,7 +122,17 @@ class VtxBoard(Part):
 
 @part(category="FPV/Radio internals", name="VTX metal")
 class VtxMetal(Part):
-    """RF shield can (to the published 6 mm height), MMCX socket and pads."""
+    """RF shield can (to the published 6 mm height), MMCX socket and pads.
+
+    Example::
+
+        from cadbuildr.electronics.fpv.radio import VtxMetal
+
+        VtxMetal(sku="tbs-unify-pro32-hv")
+
+    Args:
+        sku: video transmitter model (a key of ``VTXS``).
+    """
 
     def __init__(self, sku: OneOf[list(VTXS)] = "tbs-unify-pro32-hv"):
         v = _spec(VTXS, sku, "VTX")
@@ -130,6 +154,15 @@ class VtxMetal(Part):
 class VideoTransmitter(Assembly):
     """An analog 5.8 GHz VTX (:data:`VTXS`): board + RF can + MMCX.
 
+    Example::
+
+        from cadbuildr.electronics.fpv import VideoTransmitter
+
+        VideoTransmitter(sku="tbs-unify-pro32-hv")
+
+    Interfaces (default inputs, mm): ``back`` PlaneFace at (0, 0, 0), facing
+    -Z.
+
     Args:
         sku: :data:`VTXS` key.
     """
@@ -146,7 +179,17 @@ class VideoTransmitter(Assembly):
 
 @part(category="FPV/Radio internals", name="Antenna head")
 class AntennaHead(Part):
-    """Lollipop radome: the cylinder head with a domed-step top."""
+    """Lollipop radome: the cylinder head with a domed-step top.
+
+    Example::
+
+        from cadbuildr.electronics.fpv.radio import AntennaHead
+
+        AntennaHead(sku="foxeer-lollipop-4-plus-mmcx")
+
+    Args:
+        sku: antenna model (a key of ``VTX_ANTENNAS``).
+    """
 
     def __init__(self, sku: OneOf[list(VTX_ANTENNAS)] = "foxeer-lollipop-4-plus-mmcx"):
         a = _spec(VTX_ANTENNAS, sku, "antenna")
@@ -159,13 +202,25 @@ class AntennaHead(Part):
 @part(category="FPV/Radio internals", name="Antenna stem")
 class AntennaStem(Part):
     """Heat-shrunk semi-rigid coax from the plug to the head, and the
-    gold MMCX plug at its foot."""
+    gold MMCX plug at its foot.
+
+    Example::
+
+        from cadbuildr.electronics.fpv.radio import AntennaStem
+
+        AntennaStem(sku="foxeer-lollipop-4-plus-mmcx", part_="stem")
+
+    Args:
+        sku: antenna model (a key of ``VTX_ANTENNAS``).
+        part_: which piece to build: the stem or the plug.
+    """
 
     def __init__(
         self,
         sku: OneOf[list(VTX_ANTENNAS)] = "foxeer-lollipop-4-plus-mmcx",
         part_: OneOf[["stem", "plug"]] = "stem",
     ):
+        part_ = pick("part_", part_, ["stem", "plug"])
         a = _spec(VTX_ANTENNAS, sku, "antenna")
         pd, pl = a["plug_EST"]
         if part_ == "plug":
@@ -184,9 +239,17 @@ class AntennaStem(Part):
 class LollipopAntenna(Assembly):
     """A 5.8 GHz lollipop antenna (:data:`VTX_ANTENNAS`).
 
+    Example::
+
+        from cadbuildr.electronics.fpv import LollipopAntenna
+
+        LollipopAntenna(sku="foxeer-lollipop-4-plus-mmcx")
+
+    Frame (default inputs, mm): ``mount`` PlaneFace at (0, 0, 12), facing -Z.
+
     Args:
         sku: :data:`VTX_ANTENNAS` key.
-        grip: height on the stem where the mount holds it.
+        grip: height on the stem where the mount holds it (mm).
     """
 
     def __init__(
@@ -209,7 +272,20 @@ class LollipopAntenna(Assembly):
 
 @part(category="FPV/Radio internals", name="Receiver body")
 class ReceiverBody(Part):
-    """ELRS nano receiver board in its heat-shrink sleeve, the UFL lead."""
+    """ELRS nano receiver board in its heat-shrink sleeve, the UFL lead.
+
+    Example::
+
+        from cadbuildr.electronics.fpv.radio import ReceiverBody
+
+        ReceiverBody(sku="radiomaster-rp1")
+
+    Interfaces (default inputs, mm): ``back`` PlaneFace at (0, 0, 0), facing
+    -Z.
+
+    Args:
+        sku: receiver model (a key of ``RECEIVERS``).
+    """
 
     def __init__(self, sku: OneOf[list(RECEIVERS)] = "radiomaster-rp1"):
         r = _spec(RECEIVERS, sku, "receiver")
@@ -231,6 +307,15 @@ class Receiver(Assembly):
     """An ExpressLRS nano receiver (:data:`RECEIVERS`) and its UFL lead
     stub (the T-antenna legs go in :class:`RxAntennaTube` s).
 
+    Example::
+
+        from cadbuildr.electronics.fpv import Receiver
+
+        Receiver(sku="radiomaster-rp1")
+
+    Interfaces (default inputs, mm): ``back`` PlaneFace at (0, 0, 0), facing
+    -Z.
+
     Args:
         sku: :data:`RECEIVERS` key.
     """
@@ -247,7 +332,17 @@ class Receiver(Assembly):
 
 @part(category="FPV/Radio internals", name="Receiver lead")
 class RxLead(Part):
-    """The UFL coax leaving the receiver toward -X."""
+    """The UFL coax leaving the receiver toward -X.
+
+    Example::
+
+        from cadbuildr.electronics.fpv.radio import RxLead
+
+        RxLead(sku="radiomaster-rp1")
+
+    Args:
+        sku: receiver model (a key of ``RECEIVERS``).
+    """
 
     def __init__(self, sku: OneOf[list(RECEIVERS)] = "radiomaster-rp1"):
         r = _spec(RECEIVERS, sku, "receiver")
@@ -264,6 +359,12 @@ class RxLead(Part):
 class RxAntennaTube(Part):
     """A zip-tie antenna tube (3 mm, white) with one T-antenna leg inside
     showing as the dark tip; base at ``z = 0`` (``base``, -Z).
+
+    Example::
+
+        from cadbuildr.electronics.fpv import RxAntennaTube
+
+        RxAntennaTube(sku="radiomaster-rp1")
 
     Args:
         sku: :data:`RECEIVERS` key (leg length).

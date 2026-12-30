@@ -4,6 +4,20 @@ All notable changes to `cadbuildr-electronics` are listed here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [0.7.11] - 2026-12-30
+
+### Changed
+
+- A wrong model, style or layout is refused with the closest valid values and
+  the whole list (`cadbuildr-stdlib` 0.6.7).
+- Every part and assembly docstring has a runnable example, its frame and its
+  interface names, and every input a description with its unit.
+
+### Fixed
+
+- The skill imports `BNO055Breakout` and `BusServoAdapter` from their maker
+  packages.
+
 ## [0.7.10] - 2026-12-28
 
 ### Added

@@ -53,6 +53,12 @@ class RFModule(ElectronicComponent):
     The ``antenna`` anchor (+Z up, over the antenna area) marks the keep-out
     an enclosure should keep free of metal.
 
+    Example::
+
+        from cadbuildr.electronics import RFModule
+
+        RFModule(model="ESP32-S3-WROOM-1")
+
     Args:
         model: the module.
     """
@@ -144,6 +150,12 @@ class FPCConnector(ElectronicComponent):
     tall (typical of 0.5 mm pitch back-flip parts such as Hirose
     FH12 / Molex 503480), the cable slot 0.3 mm tall.
 
+    Example::
+
+        from cadbuildr.electronics import FPCConnector
+
+        FPCConnector(positions=22, pitch=0.5)
+
     Args:
         positions: contact count.
         pitch: contact pitch.
@@ -208,6 +220,14 @@ class BoardToBoardConnector(ElectronicComponent):
     Estimated: body length ``positions / 2 * 0.4 + 2.6`` mm, width 3.3 mm
     (receptacle) / 2.4 mm (header).
 
+    Example::
+
+        from cadbuildr.electronics import BoardToBoardConnector
+
+        BoardToBoardConnector(positions=100, gender="receptacle")
+
+    Frame (default inputs, mm): ``seat`` at (0, 0, 0), facing -Z.
+
     Args:
         positions: contact count (even).
         gender: ``receptacle`` (carrier side) or ``header`` (module side).
@@ -258,6 +278,12 @@ class Trimmer(ElectronicComponent):
 
     Estimated: body 3.8 x 3.6 x 1.0 mm, rotor 2.6 mm, after the Bourns TC33
     drawing (https://www.bourns.com/docs/Product-Datasheets/TC33.pdf).
+
+    Example::
+
+        from cadbuildr.electronics import Trimmer
+
+        Trimmer(value="10k")
 
     Args:
         value: nominal resistance (BOM only).

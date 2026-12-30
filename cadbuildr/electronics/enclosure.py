@@ -233,6 +233,12 @@ class BoardInEnclosure(Assembly):
     """A ready board screwed into its generated tray (tray, board, screws),
     assembled only with ``connect``.
 
+    Example::
+
+        from cadbuildr.electronics import BoardInEnclosure
+
+        BoardInEnclosure(board="ArduinoUno")
+
     Args:
         board: the ready board.
         wall: tray wall thickness.

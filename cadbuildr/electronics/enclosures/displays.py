@@ -72,6 +72,17 @@ DISPLAYS: dict = {
 class DisplayModule(Part):
     """A display breakout: PCB on z = 0..t, glass / bezel above it.
 
+    Example::
+
+        from cadbuildr.electronics.enclosures import DisplayModule
+
+        DisplayModule(model="OLED 0.96in SSD1306")
+
+    Interfaces (default inputs, mm): ``bottom`` PlaneFace at (0, 0, 0), facing
+    -Z; ``mount_<n>`` ScrewHole (n = 1 to 4), facing +Z; ``mount_<n>_under``
+    ScrewHole (n = 1 to 4), facing -Z; ``view`` PanelFeature at (0, 1, 2.8),
+    facing +Z.
+
     Args:
         model: display model (DISPLAYS).
     """
@@ -132,6 +143,12 @@ class DisplayModule(Part):
 class WindowPane(Part):
     """A flat clear pane, z = 0..thickness; ``face`` (+Z, top) seats against
     the ceiling of a lid's pane pocket.
+
+    Example::
+
+        from cadbuildr.electronics.enclosures import WindowPane
+
+        WindowPane(width=30, height=20, thickness=1.0)
 
     Args:
         width: pane width.

@@ -183,6 +183,12 @@ class MicroSwitch(Part):
       ``solder-tab`` (``solder-pads`` on the D2F's PCB pins) at the terminal
       tips (-Z), where wires land.
 
+    Example::
+
+        from cadbuildr.electronics import MicroSwitch
+
+        MicroSwitch(model="SS-10")
+
     Args:
         model: ``SS-10`` (10.1 A), ``SS-5`` (5 A) or ``D2F-01`` (0.1 A).
         actuator: ``pin`` plunger or ``hinge-lever`` (GL, SS only).
@@ -363,6 +369,12 @@ class PanelSlideSwitch(Part):
     ``terminals`` ConnectorPort ``solder-tab`` (-Z). ``self.cutout`` =
     (w, h) slot the wall needs (knob + travel + 0.4 clearance).
 
+    Example::
+
+        from cadbuildr.electronics import PanelSlideSwitch
+
+        PanelSlideSwitch(model="Open Duck mini slide")
+
     Args:
         model: ``SLIDE_SWITCHES`` key.
     """
@@ -452,6 +464,12 @@ class FrameSlideSwitch(Part):
     slides along X. Anchors: ``front`` PlaneFace; ``knob`` at the lever top;
     ``terminals`` ConnectorPort ``solder-tab`` (-Z) between the middle
     terminal and the one at +X, where a pair of wires lands.
+
+    Example::
+
+        from cadbuildr.electronics import FrameSlideSwitch
+
+        FrameSlideSwitch(model="SS-12D1305-G 2", on=False)
 
     Args:
         model: ``FRAME_SLIDE_SWITCHES`` key.

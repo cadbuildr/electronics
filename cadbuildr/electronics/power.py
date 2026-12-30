@@ -195,6 +195,15 @@ class PowerConnector(Part):
     height along Z (``bottom`` at z = 0). Anderson outlines are unknown
     (unlabelled drawings) and raise :class:`UnknownDimension`.
 
+    Example::
+
+        from cadbuildr.electronics import PowerConnector
+
+        PowerConnector(name="XT60")
+
+    Other interfaces (default inputs, mm): ``port`` ConnectorPort at (0, 10.8,
+    4.2), facing +Y.
+
     Args:
         name: ``POWER_CONNECTORS`` key.
     """
@@ -392,6 +401,12 @@ class Fuse(Part):
     cartridges lie along X. Outlines the map marks unknown (ATO thickness,
     MAXI, ANL thickness) raise :class:`UnknownDimension`.
 
+    Example::
+
+        from cadbuildr.electronics import Fuse
+
+        Fuse(name="MIDI")
+
     Args:
         name: ``FUSES`` key.
     """
@@ -550,6 +565,12 @@ def balance_header(series: int, entry: str = "top") -> JSTConnector:
 class BMSBoard(Part):
     """A BMS as its outline box (length X, width Y, height Z, ``bottom``
     at z = 0, ``top`` above). JBD sizes are unknown in the sources.
+
+    Example::
+
+        from cadbuildr.electronics import BMSBoard
+
+        BMSBoard(model="Daly 4S LFP 60A")
 
     Args:
         model: ``BMS_BOARDS`` key.

@@ -22,7 +22,11 @@ STYLES: Dict[str, Any] = {
 
 
 def make_style(style: Any, **kwargs: Any) -> Style:
-    """A style instance from an instance, a class or a name in :data:`STYLES`."""
+    """A style instance from an instance, a class or a name in :data:`STYLES`.
+
+    ``**kwargs`` are the inputs of that style's class, for example
+    ``make_style("printed", vents="hex")``.
+    """
     if isinstance(style, Style):
         if kwargs:
             raise EnclosureError("pass options to the style instance, not make_style")

@@ -27,6 +27,18 @@ class MacroKeypad(PCB):
     expansion port and four M3 corner holes. Put it in a case with
     ``BoardInEnclosure(board="MacroKeypad")``.
 
+    Example::
+
+        from cadbuildr.electronics import MacroKeypad
+
+        MacroKeypad(rows=3, cols=4)
+
+    Other interfaces (default inputs, mm): ``bottom`` PlaneFace at (0, 0, 0),
+    facing -Z; ``port_<ref>`` ConnectorPort (SW1, SW2, SW3, SW4, SW5, SW6, SW7,
+    SW8, SW9, SW10, SW11, SW12, J-EXT), facing +Z; ``port_J-USB`` ConnectorPort
+    at (0, 41.58, 3.23), facing +Y; ``mount_<n>`` ScrewHole (n = 1 to 4),
+    facing +Z; ``mount_<n>_under`` ScrewHole (n = 1 to 4), facing -Z.
+
     Args:
         rows: key rows.
         cols: key columns.

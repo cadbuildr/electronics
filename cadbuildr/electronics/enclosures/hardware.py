@@ -290,9 +290,19 @@ class CableGland(Part):
     override the table (required for PG13.5 / PG16, whose body is unknown:
     ``UnknownValueError`` without them). ``self.cable`` is the clamp range.
 
+    Example::
+
+        from cadbuildr.electronics.enclosures import CableGland
+
+        CableGland(thread="M16")
+
     Args:
         thread: thread size (the wall hole follows the GLANDS table).
         color: grey or black nylon.
+        af: width across the flats of the hex (mm); needed for PG13.5 / PG16.
+        cap: dome nut diameter (mm); needed for PG13.5 / PG16.
+        height: height above the wall (mm); needed for PG13.5 / PG16.
+        hex: height of the hex flange (mm); needed for PG13.5 / PG16.
     """
 
     GLANDS: ClassVar[dict] = GLANDS
@@ -306,6 +316,7 @@ class CableGland(Part):
         height: Optional[float] = None,
         hex: Optional[float] = None,
     ):
+        color = pick("color", color, ['grey', 'black'])
         given = {
             k: v
             for k, v in dict(af=af, cap=cap, height=height, hex=hex).items()
@@ -516,11 +527,17 @@ SPACERS: dict = {
 class Spacer(Part):
     """Female-female hex spacer along +Z from 0 (``bottom``) to ``length`` (``top``).
 
+    Example::
+
+        from cadbuildr.electronics.enclosures import Spacer
+
+        Spacer(size="M3", length=6)
 
     Args:
         size: thread size.
         length: body length.
-        material: brass or nylon (colour only).
+        material: brass or nylon (colour only), or any other text (it only names
+            the part in the BOM).
     """
 
     SIZES: ClassVar[dict] = SPACERS
@@ -564,6 +581,12 @@ class Spacer(Part):
 class HeatSetInsert(Part):
     """Brass heat-set insert; ``top`` (+Z, flush with the boss top) is a
     ``NutSeat`` a screw seats against through the part above.
+
+    Example::
+
+        from cadbuildr.electronics.enclosures import HeatSetInsert
+
+        HeatSetInsert(size="M3")
 
     Args:
         size: thread size (the boss hole follows HEAT_SET).
@@ -642,6 +665,12 @@ class ButtonCap(Part):
     lid keeps it captive. ``press`` (the plunger tip, +Z down) carries a
     ``PanelFeature``-compatible window mate through the lid opening.
 
+    Example::
+
+        from cadbuildr.electronics.enclosures import ButtonCap
+
+        ButtonCap(diameter=5, reach=8, lid=2)
+
     Args:
         diameter: cap diameter (the lid hole is this + 0.4).
         reach: lid outer face to the switch actuator.
@@ -686,6 +715,7 @@ class ButtonCap(Part):
 from cadbuildr.electronics.batteries.cells import (
     CELLS,
 )  # noqa: E402  (back-compat re-export)
+from cadbuildr.stdlib.choices import pick
 
 
 @part(
@@ -706,6 +736,15 @@ class BatteryHolder(Part):
     Interfaces ``mount_1/2`` (top, group ``mount``) and ``mount_1/2_under``
     (group ``mount_under``) take an enclosure's bosses — so an enclosure
     holding it grows around it and puts a boss under each hole.
+
+    Example::
+
+        from cadbuildr.electronics.enclosures import BatteryHolder
+
+        BatteryHolder(cell="AA", count=2)
+
+    Other interfaces (default inputs, mm): ``mount_<n>_under`` ScrewHole (n = 1
+    to 2), facing -Z; ``mount_2`` ScrewHole at (14.12, 0, 1.6), facing +Z.
 
     Args:
         cell: cell type.
@@ -804,6 +843,15 @@ class DinRail(Part):
     ``front`` (+Z, ``DinRailTop``) takes DIN-rail devices; mounting slots
     every 25 mm in the base (``ScrewHole`` group ``mount``, +Z up at the base).
 
+    Example::
+
+        from cadbuildr.electronics.enclosures import DinRail
+
+        DinRail(profile="TS35x7.5", length=200)
+
+    Other interfaces (default inputs, mm): ``slot_<n>`` ScrewHole (n = 1 to 7),
+    facing +Z.
+
     Args:
         profile: rail profile.
         length: rail length.
@@ -885,6 +933,15 @@ class RackPanel(Part):
     the operator), back at z = 0. Height ``units * 44.45 - 0.8`` mm. Ear holes
     (slots 10 x 6.5) at EIA-310 positions: ``ScrewHole`` group ``rack`` on the
     front face. ``back`` (``PlaneFace``, -Z) is where an enclosure mounts.
+
+    Example::
+
+        from cadbuildr.electronics.enclosures import RackPanel
+
+        RackPanel(units=1)
+
+    Other interfaces (default inputs, mm): ``rack_<n>`` ScrewHole (n = 1 to 4),
+    facing +Z.
 
     Args:
         units: rack units (U).
@@ -1005,6 +1062,12 @@ class ClinchNut(Part):
     Estimated: collar diameter / height, shank length, the knurl (modelled as
     the collar's outer diameter).
 
+    Example::
+
+        from cadbuildr.electronics.enclosures.hardware import ClinchNut
+
+        ClinchNut(size="M3")
+
     Args:
         size: thread size.
     """
@@ -1062,6 +1125,12 @@ class PCBEdgeSupport(Part):
     column, a slot at ``height`` that takes the board edge from +X.
 
     Estimated: every dimension (typical edge-support proportions).
+
+    Example::
+
+        from cadbuildr.electronics.enclosures.hardware import PCBEdgeSupport
+
+        PCBEdgeSupport(height=6, board=1.6, sheet=1.0)
 
     Args:
         height: floor top to the board underside (slot floor).

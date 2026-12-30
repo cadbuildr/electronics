@@ -43,6 +43,16 @@ SENSORS: dict = {
 class SensorBreakout(Part):
     """A small sensor breakout (PCB, sensor, 4-pin header) with one mounting hole.
 
+    Example::
+
+        from cadbuildr.electronics.enclosures import SensorBreakout
+
+        SensorBreakout(model="BME280")
+
+    Interfaces (default inputs, mm): ``bottom`` PlaneFace at (0, 0, 0), facing
+    -Z; ``mount_1`` ScrewHole at (0, 3, 1.6), facing +Z; ``mount_1_under``
+    ScrewHole at (0, 3, 0), facing -Z.
+
     Args:
         model: sensor module.
     """
@@ -104,13 +114,23 @@ STATION_BOARDS = _boards()
 class WeatherStation(Enclosure):
     """An outdoor weather-station node in a generated printed case.
 
+    Example::
+
+        from cadbuildr.electronics.enclosures import WeatherStation
+
+        WeatherStation()
+
+    Interfaces (default inputs, mm): ``ear_pos`` ScrewHole at (76.12, 0, 3),
+    facing +Z; ``ear_neg`` ScrewHole at (-76.12, 0, 3), facing +Z; ``rim``
+    PlaneFace at (0, 0, 32.4), facing +Z.
+
     Args:
         board: the controller board.
         sensor: environmental sensor breakout.
         cell: battery cell type.
         cells: number of cells.
         vents: side-vent pattern over the sensor.
-        label: lid label text.
+        label: any text on the lid, for example ``"WX-1"``.
     """
 
     BOARDS: ClassVar[dict] = STATION_BOARDS

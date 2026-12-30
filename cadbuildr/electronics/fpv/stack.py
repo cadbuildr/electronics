@@ -20,6 +20,7 @@ from typing import Dict, List, Tuple
 from cadbuildr.foundation import Assembly, Part, make_anchor
 from cadbuildr.foundation.interfaces import PlaneFace
 from cadbuildr.foundation.library import OneOf
+from cadbuildr.stdlib.choices import pick
 
 from .._library import assembly, part
 from ..power import PowerConnector
@@ -179,6 +180,16 @@ class StackBoardLayer(Part):
     holes), its chips, gold solder pads, white JST-SH connectors, ceramic
     passives or the USB-C shell. Board-local: PCB underside on ``z = 0``.
 
+    Example::
+
+        from cadbuildr.electronics.fpv import StackBoardLayer
+
+        StackBoardLayer(
+            sku="speedybee-f405-v4-55a",
+            board="fc",
+            layer="pcb",
+        )
+
     Args:
         sku: :data:`STACKS` key.
         board: ``fc`` or ``esc``.
@@ -192,6 +203,8 @@ class StackBoardLayer(Part):
         board: OneOf[["fc", "esc"]] = "fc",
         layer: OneOf[_LAYERS] = "pcb",
     ):
+        board = pick("board", board, ["fc", "esc"])
+        layer = pick("layer", layer, _LAYERS)
         s = stack_spec(sku)
         if board not in ("fc", "esc") or layer not in _LAYERS:
             raise KeyError(f"board {board!r} / layer {layer!r}: see the docstring")
@@ -224,7 +237,17 @@ class StackBoardLayer(Part):
 class Grommet(Part):
     """Silicone soft-mount grommet in a board's 4 mm hole: two flanges and
     the waist through the PCB, bored for an M3 screw. ``z = 0`` the lower
-    flange's underside."""
+    flange's underside.
+
+    Example::
+
+        from cadbuildr.electronics.fpv import Grommet
+
+        Grommet(sku="speedybee-f405-v4-55a")
+
+    Args:
+        sku: flight stack model (a key of ``STACKS``).
+    """
 
     def __init__(
         self,
@@ -242,7 +265,18 @@ class Grommet(Part):
 
 @part(category="FPV/Stack internals", name="ESC-FC harness")
 class StackHarness(Part):
-    """The 8-wire JST-SH harness from the ESC's connector up to the FC's."""
+    """The 8-wire JST-SH harness from the ESC's connector up to the FC's.
+
+    Example::
+
+        from cadbuildr.electronics.fpv.stack import StackHarness
+
+        StackHarness(z0=7.0, z1=15.0)
+
+    Args:
+        z0: height of its lower end (mm).
+        z1: height of its upper end (mm).
+    """
 
     def __init__(self, z0: float = 7.0, z1: float = 15.0):
         for i in range(8):
@@ -253,9 +287,23 @@ class StackHarness(Part):
 @part(category="FPV/Stack internals", name="Low-ESR capacitor")
 class LowEsrCapacitor(Part):
     """Radial electrolytic on the battery pads (:data:`CAPACITORS`): sleeve
-    body along +Z from ``z = 0`` (the lead end) and its two legs below."""
+    body along +Z from ``z = 0`` (the lead end) and its two legs below.
+
+    Example::
+
+        from cadbuildr.electronics.fpv import LowEsrCapacitor
+
+        LowEsrCapacitor(model="panasonic-eeu-fr1h471")
+
+    Interfaces (default inputs, mm): ``top`` PlaneFace at (0, 0, 19.5), facing
+    +Z.
+
+    Args:
+        model: capacitor model (a key of ``CAPACITORS``).
+    """
 
     def __init__(self, model: OneOf[list(CAPACITORS)] = "panasonic-eeu-fr1h471"):
+        model = pick("model", model, CAPACITORS)
         c = CAPACITORS[model]
         cyl(self, 0, 0, c["d"], 0.0, c["l"] - 0.5)
         for y in (-c["pitch"] / 2, c["pitch"] / 2):
@@ -270,9 +318,23 @@ class LowEsrCapacitor(Part):
 
 @part(category="FPV/Stack internals", name="Capacitor top")
 class CapacitorTop(Part):
-    """The aluminium can end with its vent cross (the silver disc you see)."""
+    """The aluminium can end with its vent cross (the silver disc you see).
+
+    Example::
+
+        from cadbuildr.electronics.fpv.stack import CapacitorTop
+
+        CapacitorTop(model="panasonic-eeu-fr1h471")
+
+    Interfaces (default inputs, mm): ``bottom`` PlaneFace at (0, 0, 0), facing
+    -Z.
+
+    Args:
+        model: capacitor model (a key of ``CAPACITORS``).
+    """
 
     def __init__(self, model: OneOf[list(CAPACITORS)] = "panasonic-eeu-fr1h471"):
+        model = pick("model", model, CAPACITORS)
         c = CAPACITORS[model]
         cyl(self, 0, 0, c["d"] - 0.6, 0.0, 0.5)
         box(self, 0, 0, c["d"] * 0.6, 0.6, 0.3, 0.51, cut=True)
@@ -291,10 +353,16 @@ class PigtailLead(Part):
     Origin on the pad end; anchor ``end`` (+Z along the riser) where the
     connector's back goes.
 
+    Example::
+
+        from cadbuildr.electronics.fpv import PigtailLead
+
+        PigtailLead(run=40.0, rise=10.0, d=3.6)
+
     Args:
-        run: horizontal run toward -X.
-        rise: vertical riser at the run's end (+ up, - down).
-        d: wire outside diameter.
+        run: horizontal run toward -X (mm).
+        rise: vertical riser at the run's end (+ up, - down) (mm).
+        d: wire outside diameter (mm).
         color: insulation colour (``red`` / ``black``).
     """
 
@@ -306,6 +374,7 @@ class PigtailLead(Part):
         color: OneOf[["red", "black"]] = "red",
     ):
         # yz sketches extrude along +X over [start, end]
+        color = pick("color", color, ["red", "black"])
         cyl(self, 0.0, 0.0, d, -run - d / 2, 0.0, plane="yz")
         z0, z1 = sorted((0.0, float(rise)))
         cyl(self, -run, 0.0, d, z0 - d / 2, z1)
@@ -355,10 +424,20 @@ class FlightStack(Assembly):
     The M3 stack screws come up from under the frame, so they belong to
     the frame build; :attr:`screw_top` is the height they must reach.
 
+    Example::
+
+        from cadbuildr.electronics.fpv import FlightStack
+
+        FlightStack(sku="speedybee-f405-v4-55a")
+
+    Interfaces (default inputs, mm): ``bottom`` PlaneFace at (0, 0, 0), facing
+    -Z; ``xt60`` PlaneFace at (-50, 0, 36.6), facing +Z.
+
     Args:
         sku: :data:`STACKS` key.
-        pigtail_run: lead run back from the battery pads (from the pad, -X).
-        pigtail_rise: riser at the run's end, + up (to the XT60's back).
+        pigtail_run: lead run back from the battery pads (from the pad, -X)
+            (mm).
+        pigtail_rise: riser at the run's end, + up (to the XT60's back) (mm).
     """
 
     def __init__(

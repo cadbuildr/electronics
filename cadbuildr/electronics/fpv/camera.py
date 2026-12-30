@@ -49,7 +49,17 @@ def camera_spec(sku: str) -> Dict:
 @part(category="FPV/Camera internals", name="Camera body")
 class CameraBody(Part):
     """Aluminium housing: rounded 19 mm square body, rear connector socket,
-    M2 holes in both sides."""
+    M2 holes in both sides.
+
+    Example::
+
+        from cadbuildr.electronics.fpv import CameraBody
+
+        CameraBody(sku="caddx-ratel-2")
+
+    Args:
+        sku: camera model (a key of ``CAMERAS``).
+    """
 
     def __init__(self, sku: OneOf[list(CAMERAS)] = "caddx-ratel-2"):
         c = camera_spec(sku)
@@ -71,7 +81,17 @@ class CameraBody(Part):
 
 @part(category="FPV/Camera internals", name="Camera lens")
 class CameraLens(Part):
-    """Lens holder ring, lens barrel and the front glass (dark)."""
+    """Lens holder ring, lens barrel and the front glass (dark).
+
+    Example::
+
+        from cadbuildr.electronics.fpv import CameraLens
+
+        CameraLens(sku="caddx-ratel-2")
+
+    Args:
+        sku: camera model (a key of ``CAMERAS``).
+    """
 
     def __init__(self, sku: OneOf[list(CAMERAS)] = "caddx-ratel-2"):
         c = camera_spec(sku)
@@ -90,7 +110,17 @@ class CameraLens(Part):
 
 @part(category="FPV/Camera internals", name="Camera glass")
 class CameraGlass(Part):
-    """The lens' front element, set 1 mm into the barrel."""
+    """The lens' front element, set 1 mm into the barrel.
+
+    Example::
+
+        from cadbuildr.electronics.fpv.camera import CameraGlass
+
+        CameraGlass(sku="caddx-ratel-2")
+
+    Args:
+        sku: camera model (a key of ``CAMERAS``).
+    """
 
     def __init__(self, sku: OneOf[list(CAMERAS)] = "caddx-ratel-2"):
         c = camera_spec(sku)
@@ -106,6 +136,15 @@ class CameraGlass(Part):
 )
 class MicroCamera(Assembly):
     """A 19 mm micro FPV camera (:data:`CAMERAS`): body, lens and glass.
+
+    Example::
+
+        from cadbuildr.electronics.fpv import MicroCamera
+
+        MicroCamera(sku="caddx-ratel-2")
+
+    Interfaces (default inputs, mm): ``side_left`` PlaneFace at (-1.5, 9.5, 0),
+    facing +Y; ``side_right`` PlaneFace at (-1.5, -9.5, 0), facing -Y.
 
     Args:
         sku: :data:`CAMERAS` key.

@@ -65,6 +65,12 @@ class DCBarrelPlug(Part):
     a 2-wire lead is soldered to). ``mate`` at the barrel shoulder (+Z back
     along the cable), barrel below it; ``cable`` at the handle end.
 
+    Example::
+
+        from cadbuildr.electronics import DCBarrelPlug
+
+        DCBarrelPlug(barrel_length=9.5)
+
     Args:
         barrel_length: barrel length (9.5 standard; 12 / 14 exist).
     """
@@ -111,7 +117,14 @@ class DCBarrelSocket(Part):
     """Inline female 5.5 x 2.1 mm socket on a lead (mates a
     :class:`DCBarrelPlug`). ``port`` at the mouth (+Z out, a
     ``ConnectorPort`` kind ``barrel-5.5x2.1``), ``cable`` at the back
-    (-Z out)."""
+    (-Z out).
+
+    Example::
+
+        from cadbuildr.electronics import DCBarrelSocket
+
+        DCBarrelSocket()
+    """
 
     def __init__(self):
         from ._shapes import port
@@ -159,6 +172,14 @@ class USBPlug(Part):
     into the receptacle), overmold above, ``cable`` on top. Put ``mate`` on
     a receptacle's ``port_<ref>`` (same orientation) to seat it; the
     overmold envelope is the keep-out a printed part must clear.
+
+    Example::
+
+        from cadbuildr.electronics import USBPlug
+
+        USBPlug(kind="usb-c")
+
+    Frame (default inputs, mm): ``cable`` PlaneFace at (0, 0, 31), facing +Z.
 
     Args:
         kind: ``usb-c`` or ``usb-micro-b`` (the port kinds of the receptacles).
@@ -233,6 +254,12 @@ class USBCable(Part):
     The plug bodies are :class:`USBPlug` envelopes; ``self.length`` is the
     cable length between the overmolds, for a harness to route.
 
+    Example::
+
+        from cadbuildr.electronics import USBCable
+
+        USBCable(model="USB-C to micro-B 15 cm")
+
     Args:
         model: ``USB_CABLES`` key.
     """
@@ -291,6 +318,15 @@ class MicroSDCard(Part):
     """A microSD card lying flat: 11 (X) x 15 (Y) x 1.0 (Z), contacts end at
     -Y (the end that goes into the socket first). ``insert`` at the contact
     end, +Z = -Y (insertion direction).
+
+    Example::
+
+        from cadbuildr.electronics import MicroSDCard
+
+        MicroSDCard(capacity_gb=32)
+
+    Interfaces (default inputs, mm): ``bottom`` PlaneFace at (0, 0, 0), facing
+    -Z.
 
     Args:
         capacity_gb: card size (BOM only).

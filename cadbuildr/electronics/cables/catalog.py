@@ -526,7 +526,8 @@ def custom_round(
     part_number: str = "",
     **kw,
 ) -> Section:
-    """A round :class:`Section` for a cable that is not in :data:`SECTIONS`."""
+    """A round :class:`Section` for a cable that is not in :data:`SECTIONS`.
+    ``**kw`` are more :class:`Section` fields, for example ``bend=6``."""
     return Section(
         name=name,
         shape="round",
@@ -541,7 +542,8 @@ def custom_round(
 
 def bundle_section(name: str, members, **kw) -> Section:
     """Several cables run as one: the diameter of the lot, and the bend radius
-    of its stiffest member (they slide on each other inside a sleeve)."""
+    of its stiffest member (they slide on each other inside a sleeve).
+    ``**kw`` are more :class:`Section` fields, for example ``description=``."""
     from .hardware import bundle_diameter
 
     secs = [wired(m) for m in members]

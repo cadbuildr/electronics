@@ -20,6 +20,7 @@ from typing import Any, List, Optional, Sequence
 
 import numpy as np
 
+from cadbuildr.stdlib.choices import pick
 from cadbuildr.foundation import Assembly
 from cadbuildr.foundation.compute_functions import tf_in_component
 from cadbuildr.foundation.library import Num, OneOf
@@ -190,6 +191,27 @@ STACK_BASES = _bases()
 class PiHatStack(Stack):
     """A Raspberry Pi with a HAT on spacers — one content for an enclosure.
 
+    Example::
+
+        from cadbuildr.electronics.enclosures import PiHatStack
+
+        PiHatStack()
+
+    Other interfaces (default inputs, mm): ``mount_<n>_under`` ScrewHole (n = 1
+    to 4), facing -Z; ``L0_port_J-PWR`` ConnectorPort at (-31.3, -29.2, 3.23),
+    facing -Y; ``L0_port_J-HDMI0`` ConnectorPort at (-16.5, -29.4, 2.75),
+    facing -Y; ``L0_port_J-HDMI1`` ConnectorPort at (-3, -29.4, 2.75), facing
+    -Y; ``L0_port_J-AUDIO`` ConnectorPort at (11.5, -30, 4.1), facing -Y;
+    ``L0_port_J-USB1`` ConnectorPort at (45.5, -19, 9.4), facing +X;
+    ``L0_port_J-USB2`` ConnectorPort at (45.5, -1, 9.4), facing +X;
+    ``L0_port_J-ETH`` ConnectorPort at (45.5, 17.75, 8.35), facing +X;
+    ``L0_port_J-CAM`` ConnectorPort at (6.1, -16.5, 2.4), facing +X;
+    ``L0_port_J-DISP`` ConnectorPort at (-36.4, 0, 2.4), facing +X;
+    ``L0_port_J-SD`` ConnectorPort at (-28, 0, -0.9), facing +X;
+    ``L1_port_J-T1`` ConnectorPort at (-25, -26.5, 17.8), facing -Y;
+    ``L1_port_J-T2`` ConnectorPort at (-10, -26.5, 17.8), facing -Y;
+    ``L1_feature_D-STAT`` PanelFeature at (14, 0, 22.8), facing +Z.
+
     Args:
         base: the bottom board.
         gap: spacer length.
@@ -202,6 +224,7 @@ class PiHatStack(Stack):
         gap: Num(min=5, max=30, step=0.5) = 11,
         terminals: Num(min=0, max=4, step=1, unit=None, integer=True) = 2,
     ):
+        base = pick("base", base, STACK_BASES)
         super().__init__(
             STACK_BASES[base](),
             PiHat(terminals=int(terminals)),

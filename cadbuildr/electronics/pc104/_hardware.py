@@ -116,7 +116,17 @@ def standoff(asm: Any, size: str, length: float, x: float, y: float, z0: float) 
     description="A round aluminium spacer of the PC/104 tie-rod stack: M3 clearance bore, cut to the gap it sets.",
 )
 class StackSpacer(Part):
-    """Round spacer, ``length`` along +Z from z = 0, on an M3 tie rod."""
+    """Round spacer, ``length`` along +Z from z = 0, on an M3 tie rod.
+
+    Example::
+
+        from cadbuildr.electronics.pc104._hardware import StackSpacer
+
+        StackSpacer(length=13.64)
+
+    Args:
+        length: spacer length (mm).
+    """
 
     def __init__(self, length: float = 13.64):
         cyl(self, 0.0, 0.0, SPACER_OD, 0.0, length)

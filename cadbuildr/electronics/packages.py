@@ -79,6 +79,14 @@ class _CatalogPackage(GeneratedComponent):
 class ChipPackage(_CatalogPackage):
     """Two-terminal SMD chip: 0402-2512 resistors, MLCC capacitors, SOD-123 / SMA diodes.
 
+    Example::
+
+        from cadbuildr.electronics import ChipPackage
+
+        ChipPackage(package="R_0805")
+
+    Frame (default inputs, mm): ``seat`` at (0, 0, 0), facing -Z.
+
     Args:
         package: catalog package code.
     """
@@ -96,6 +104,14 @@ class ChipPackage(_CatalogPackage):
 )
 class SmallOutlinePackage(_CatalogPackage):
     """Dual gull-wing IC package with an IPC-7351B land pattern.
+
+    Example::
+
+        from cadbuildr.electronics import SmallOutlinePackage
+
+        SmallOutlinePackage(package="SOIC-8")
+
+    Frame (default inputs, mm): ``seat`` at (0, 0, 0), facing -Z.
 
     Args:
         package: catalog package code.
@@ -115,6 +131,14 @@ class SmallOutlinePackage(_CatalogPackage):
 class QuadFlatPackage(_CatalogPackage):
     """Quad gull-wing IC package with an IPC-7351B land pattern.
 
+    Example::
+
+        from cadbuildr.electronics import QuadFlatPackage
+
+        QuadFlatPackage(package="TQFP-32")
+
+    Frame (default inputs, mm): ``seat`` at (0, 0, 0), facing -Z.
+
     Args:
         package: catalog package code.
     """
@@ -132,6 +156,14 @@ class QuadFlatPackage(_CatalogPackage):
 )
 class QFNPackage(_CatalogPackage):
     """No-lead IC package (lands under the body edge + exposed thermal pad).
+
+    Example::
+
+        from cadbuildr.electronics import QFNPackage
+
+        QFNPackage(package="QFN-32_5x5")
+
+    Frame (default inputs, mm): ``seat`` at (0, 0, 0), facing -Z.
 
     Args:
         package: catalog package code.
@@ -151,6 +183,14 @@ class QFNPackage(_CatalogPackage):
 class DualInlinePackage(_CatalogPackage):
     """Through-hole DIP with IPC-7251 holes and annular pads.
 
+    Example::
+
+        from cadbuildr.electronics import DualInlinePackage
+
+        DualInlinePackage(package="DIP-8")
+
+    Frame (default inputs, mm): ``seat`` at (0, 0, 0), facing -Z.
+
     Args:
         package: catalog package code.
     """
@@ -168,6 +208,14 @@ class DualInlinePackage(_CatalogPackage):
 )
 class SOTPackage(_CatalogPackage):
     """Small-outline transistor (SOT-23-3/5/6, SOT-223): MOSFETs, BJTs, LDOs.
+
+    Example::
+
+        from cadbuildr.electronics import SOTPackage
+
+        SOTPackage(package="SOT-23-3")
+
+    Frame (default inputs, mm): ``seat`` at (0, 0, 0), facing -Z.
 
     Args:
         package: catalog package code.
@@ -188,6 +236,15 @@ class TOPackage(_CatalogPackage):
     """Through-hole transistor outline. A TO-220 carries ``tab_hole``
     (``ScrewHole`` M3, group ``heatsink``) for a heatsink screw.
 
+    Example::
+
+        from cadbuildr.electronics import TOPackage
+
+        TOPackage(package="TO-220-3")
+
+    Frame (default inputs, mm): ``tab_hole`` ScrewHole at (0, 2.25, 12.8),
+    facing +Y.
+
     Args:
         package: catalog package code.
     """
@@ -202,6 +259,14 @@ class TOPackage(_CatalogPackage):
 class CatalogPart(GeneratedComponent):
     """A real part by manufacturer part number: MPN -> package -> generated
     body + land pattern (rows of ``data/parts.csv``).
+
+    Example::
+
+        from cadbuildr.electronics import CatalogPart
+
+        CatalogPart(mpn="NE555P")
+
+    Frame (default inputs, mm): ``seat`` at (0, 0, 0), facing -Z.
 
     Args:
         mpn: manufacturer part number.

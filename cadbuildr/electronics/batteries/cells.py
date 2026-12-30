@@ -366,11 +366,17 @@ class CylindricalCell(Part):
     ``positive`` (``PlaneFace``, +Z, the cap). ``self.spec`` is the catalogue
     row (sources in ``spec.src``), ``self.d`` / ``self.l`` the envelope.
 
+    Example::
+
+        from cadbuildr.electronics.batteries import CylindricalCell
+
+        CylindricalCell(cell="18650")
+
     Args:
         cell: a size (resolves to the reference SKU) or a SKU.
         top: ``flat`` / ``button`` / ``protected`` (+0 / +2 / +4.5 mm, 18650 only).
-        diameter: max diameter from your datasheet (required when unknown).
-        length: max length from your datasheet (required when unknown).
+        diameter: max diameter from your datasheet (required when unknown) (mm).
+        length: max length from your datasheet (required when unknown) (mm).
     """
 
     SIZES: ClassVar[list] = list(SIZE_REFERENCE) + list(CYLINDRICAL)
@@ -550,8 +556,18 @@ class PrismaticCell(Part):
     envelope including terminals (``h``). Large faces: ``face_-y`` /
     ``face_+y`` (``PlaneFace``) take compression plates.
 
+    Example::
+
+        from cadbuildr.electronics.batteries import PrismaticCell
+
+        PrismaticCell(model="EVE LF280K")
+
+    Other interfaces (default inputs, mm): ``bottom`` PlaneFace at (0, 0, 0),
+    facing -Z.
+
     Args:
         model: catalogue model (``PRISMATIC``).
+        body_height: can height without terminals (mm); default: the cell table.
     """
 
     MODELS: ClassVar[dict] = PRISMATIC
@@ -695,6 +711,12 @@ class PouchCell(Part):
     ``end_of_life`` adds the 10 % thickness growth [S44]
     (``self.swell`` = the allowance in mm).
 
+    Example::
+
+        from cadbuildr.electronics.batteries import PouchCell
+
+        PouchCell(model="503450")
+
     Args:
         model: catalogue model (``POUCH``).
         end_of_life: draw the swollen thickness.
@@ -784,7 +806,17 @@ COIN: Dict[str, CoinSpec] = {
 )
 class CoinCell(Part):
     """A coin cell lying flat, negative face down (``negative`` at z = 0,
-    ``positive`` on top). Args: name: ``COIN`` key."""
+    ``positive`` on top). Args: name: ``COIN`` key.
+
+    Example::
+
+        from cadbuildr.electronics.batteries import CoinCell
+
+        CoinCell(name="CR2032")
+
+    Args:
+        name: IEC cell name.
+    """
 
     def __init__(self, name: OneOf[list(COIN)] = "CR2032"):
         if name not in COIN:
@@ -876,6 +908,12 @@ class PrimaryCell(Part):
     at z = 0, ``positive`` on top). The 9 V block is its 26.5 x 17.5 x 48.5
     body; the snap terminals are not in the sources and not drawn.
 
+    Example::
+
+        from cadbuildr.electronics.batteries import PrimaryCell
+
+        PrimaryCell(name="AA")
+
     Args:
         name: ``PRIMARY`` key (IEC names in ``spec.iec``).
     """
@@ -943,6 +981,15 @@ class SLABlock(Part):
     """A 12 V SLA block as its envelope including terminals (L along X, W
     along Y, H along Z). Faston tab positions are not in the sources, so the
     terminals are not drawn; ``self.tab_width`` is the F1/F2 width [S62].
+
+    Example::
+
+        from cadbuildr.electronics.batteries import SLABlock
+
+        SLABlock(model="Yuasa NP7-12")
+
+    Interfaces (default inputs, mm): ``bottom`` PlaneFace at (0, 0, 0), facing
+    -Z.
 
     Args:
         model: ``SLA`` key.

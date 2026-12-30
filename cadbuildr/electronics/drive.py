@@ -83,6 +83,15 @@ class MicroMetalGearmotor(Part):
     Estimated: the can section (an obround of 12 x 10 mm), the terminal tab
     length (2.5 mm), the M1.6 holes 2.5 mm deep.
 
+    Example::
+
+        from cadbuildr.electronics import MicroMetalGearmotor
+
+        MicroMetalGearmotor(ratio="50:1")
+
+    Other interfaces (default inputs, mm): ``shaft_end`` ShaftEnd at (0, 10,
+    5), facing +Y; ``base`` PlaneFace at (0, -4.5, 0), facing -Z.
+
     Args:
         ratio: gear ratio (sets the gearbox length).
         back_shaft: extended rear motor shaft (for an encoder disc).
@@ -163,6 +172,15 @@ class GearmotorBracket(Part):
 
     Estimated: 0.85 mm strap wall, 6 mm tall feet, screw holes 2.3 mm on
     20.1 mm centres.
+
+    Example::
+
+        from cadbuildr.electronics import GearmotorBracket
+
+        GearmotorBracket()
+
+    Interfaces (default inputs, mm): ``mount_<n>`` ScrewHole (n = 1 to 2),
+    facing +Z; ``base`` PlaneFace at (0, 0, 0), facing -Z.
     """
 
     SPAN: ClassVar[float] = 26.5
@@ -219,6 +237,12 @@ class PololuWheel(Part):
 
     Estimated: tyre thickness (8 % of the diameter, at least 2 mm), web
     thickness (1.6 mm), hub diameter (8 mm).
+
+    Example::
+
+        from cadbuildr.electronics import PololuWheel
+
+        PololuWheel(size="32x7")
 
     Args:
         size: diameter x width in mm.
@@ -288,6 +312,15 @@ class BallCaster(Part):
     Estimated: the housing height (5.7 / 7.6 mm, the drawing's unlabelled
     dimension), the ball seat (a 0.2 mm clearance pocket).
 
+    Example::
+
+        from cadbuildr.electronics import BallCaster
+
+        BallCaster(ball="3/8"")
+
+    Interfaces (default inputs, mm): ``top`` PlaneFace at (0, 0, 0), facing +Z;
+    ``mount_<n>`` ScrewHole (n = 1 to 2), facing -Z.
+
     Args:
         ball: ball diameter.
     """
@@ -346,6 +379,12 @@ class GearmotorWheel(Assembly):
     shaft — placed by joints only: the bracket is grounded, the motor's
     ``front`` sits on the bracket's ``motor`` anchor, the wheel's ``bore``
     on the motor's ``shaft_end``.
+
+    Example::
+
+        from cadbuildr.electronics import GearmotorWheel
+
+        GearmotorWheel(ratio="100:1", wheel="60x8")
 
     Args:
         ratio: gear ratio.

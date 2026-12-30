@@ -26,6 +26,7 @@ from cadbuildr.foundation import Part
 from cadbuildr.foundation.holes import clearance_diameter
 from cadbuildr.foundation.library import Num, OneOf
 from cadbuildr.electronics._library import part  # ids electronics.batteries:<Class>
+from cadbuildr.stdlib.choices import pick
 
 from ._geom import box, cylinders, datum, slab
 from .cells import prismatic
@@ -104,6 +105,12 @@ class NickelStrip(Part):
     against the cells, ``cell_face`` ``PlaneFace``). ``self.rating`` is the
     table B row [S76]; ``layers`` stacks strips.
 
+    Example::
+
+        from cadbuildr.electronics.batteries import NickelStrip
+
+        NickelStrip()
+
     Args:
         length: strip length.
         width: stock width (table B lists 5 and 7 mm).
@@ -174,6 +181,12 @@ class Busbar(Part):
     Frame: centred, z = 0 the face on the poles (``pole_face``); holes
     ``hole_1`` / ``hole_2`` (``PlaneFace`` at the hole centres).
 
+    Example::
+
+        from cadbuildr.electronics.batteries import Busbar
+
+        Busbar()
+
     Args:
         model: prismatic cell (``PRISMATIC``).
         bar: copper section (``BUSBAR_AMPACITY``, inches).
@@ -195,6 +208,8 @@ class Busbar(Part):
         layout: OneOf[["stack", "inline"]] = "stack",
         slot: Num(min=0, max=6, step=0.5) = 2.0,
     ):
+        bar = pick("bar", bar, BUSBAR_AMPACITY)
+        layout = pick("layout", layout, ["stack", "inline"])
         s = prismatic(model)
         if s.pole_cc is None:
             raise UnknownValueError(

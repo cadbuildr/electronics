@@ -128,12 +128,21 @@ def _value_of(component: Any) -> str:
 class PCB(Assembly):
     """A printed-circuit board (FR-4 slab) to populate with ``place(...)``.
 
+    Example::
+
+        from cadbuildr.electronics import PCB
+
+        PCB(width=50, height=30, color="green")
+
+    Interfaces (default inputs, mm): ``top`` PlaneFace at (0, 0, 1.6), facing
+    +Z; ``bottom`` PlaneFace at (0, 0, 0), facing -Z.
+
     Args:
         width: board size along X.
         height: board size along Y.
         thickness: board thickness.
         color: solder-mask colour (green, blue, black, red or a hex colour).
-        name: board name.
+        name: any board name, for example ``"PCB"``.
         show_pads: paint copper lands under the parts.
         outline: optional polygon (board-centred mm vertices, ``(x, y)`` or
             ``(x, y, bulge)`` for arc edges) replacing the rectangle.

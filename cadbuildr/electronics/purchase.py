@@ -58,7 +58,8 @@ class Purchase:
 
 def bom_of(p: Purchase, **overrides: Any) -> Dict[str, Any]:
     """The ``BomInfo`` mapping of a purchased item (``procurement="buy"``,
-    one vendor, mass from the catalogue)."""
+    one vendor, mass from the catalogue). ``**overrides`` are ``BomInfo``
+    fields that replace the ones built here, for example ``designation="Idler"``."""
     vendor: Dict[str, Any] = {
         "vendor": p.vendor,
         "sku": p.sku or p.part_number,

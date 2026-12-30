@@ -29,6 +29,17 @@ from ..pcb import PCB
 class OledModule(PCB):
     """I2C OLED display module (0.96" or 1.3").
 
+    Example::
+
+        from cadbuildr.electronics.boards import OledModule
+
+        OledModule(size="0.96")
+
+    Interfaces (default inputs, mm): ``top`` PlaneFace at (0, 0, 1.2), facing
+    +Z; ``bottom`` PlaneFace at (0, 0, 0), facing -Z; ``port_DS1``
+    ConnectorPort at (0, -1.5, 2.7), facing +Z; ``mount_<n>`` ScrewHole (n = 1
+    to 4), facing +Z; ``mount_<n>_under`` ScrewHole (n = 1 to 4), facing -Z.
+
     Args:
         size: panel diagonal.
     """
@@ -69,6 +80,17 @@ class OledModule(PCB):
 )
 class CharacterLCD(PCB):
     """HD44780 character LCD on its carrier (16x2 or 20x4).
+
+    Example::
+
+        from cadbuildr.electronics.boards import CharacterLCD
+
+        CharacterLCD(size="1602")
+
+    Interfaces (default inputs, mm): ``top`` PlaneFace at (0, 0, 1.6), facing
+    +Z; ``bottom`` PlaneFace at (0, 0, 0), facing -Z; ``port_DS1``
+    ConnectorPort at (0, 0, 8.6), facing +Z; ``mount_<n>`` ScrewHole (n = 1 to
+    4), facing +Z; ``mount_<n>_under`` ScrewHole (n = 1 to 4), facing -Z.
 
     Args:
         size: ``1602`` (16 characters x 2 lines) or ``2004`` (20 x 4).
@@ -116,6 +138,17 @@ class TFTModule(PCB):
 
     Estimated: panel glass outline and its 4 mm offset to the right, the
     four 3.0 mm corner holes 3 mm in from the edges.
+
+    Example::
+
+        from cadbuildr.electronics.boards import TFTModule
+
+        TFTModule(size="2.8")
+
+    Other interfaces (default inputs, mm): ``top`` PlaneFace at (0, 0, 1.6),
+    facing +Z; ``bottom`` PlaneFace at (0, 0, 0), facing -Z; ``mount_<n>``
+    ScrewHole (n = 1 to 4), facing +Z; ``mount_<n>_under`` ScrewHole (n = 1 to
+    4), facing -Z.
 
     Args:
         size: panel diagonal (``2.8``).

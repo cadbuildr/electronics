@@ -336,6 +336,14 @@ class BoardEnclosure(Enclosure):
     its mounting holes, cutouts on its connectors, windows over its LEDs and
     buttons. Change the board and the case re-fits.
 
+    Example::
+
+        from cadbuildr.electronics.enclosures import BoardEnclosure
+
+        BoardEnclosure(board="ArduinoUno", style="printed", wall=0)
+
+    Frame (default inputs, mm): ``rim`` PlaneFace at (0, 0, 22.4), facing +Z.
+
     Args:
         board: the ready board (cadbuildr-electronics).
         style: manufacturing style.

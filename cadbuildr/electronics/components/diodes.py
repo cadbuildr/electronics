@@ -29,6 +29,14 @@ from ..footprint import ElectronicComponent, Footprint, two_pad
 class LED(ElectronicComponent):
     """Through-hole LED — a coloured dome on a flanged base with two legs.
 
+    Example::
+
+        from cadbuildr.electronics import LED
+
+        LED(color="red", diameter=5.0)
+
+    Frame (default inputs, mm): ``seat`` at (0, 0, 0), facing -Z.
+
     Args:
         color: a named LED colour (red, green, yellow, blue, white, orange) or a hex colour.
         diameter: dome diameter (3 mm and 5 mm are the standard packages).
@@ -87,6 +95,14 @@ class LED(ElectronicComponent):
 )
 class Diode(ElectronicComponent):
     """Axial signal / rectifier diode: a black cylinder with a cathode band.
+
+    Example::
+
+        from cadbuildr.electronics import Diode
+
+        Diode(part_number="1N4148", lead_spacing=10.16)
+
+    Frame (default inputs, mm): ``seat`` at (0, 0, 0), facing -Z.
 
     Args:
         part_number: the diode; picks the JEDEC body (1N4148 DO-35, 1N4007 DO-41...).

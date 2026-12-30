@@ -26,6 +26,12 @@ from ..footprint import ElectronicComponent, Footprint
 class DisplayPanel(ElectronicComponent):
     """A flat display panel (glass on a bezel) seated on its carrier board.
 
+    Example::
+
+        from cadbuildr.electronics import DisplayPanel
+
+        DisplayPanel(size="oled_0.96")
+
     Args:
         size: the panel: ``oled_0.91`` (SSD1306 128x32), ``oled_0.96``
             (SSD1306 128x64), ``oled_1.3`` (SH1106), ``tft_2.4`` / ``tft_2.8``

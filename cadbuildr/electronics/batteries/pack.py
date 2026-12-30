@@ -31,6 +31,7 @@ from cadbuildr.electronics._library import (
     assembly,
     part,
 )  # ids electronics.batteries:<Class>
+from cadbuildr.stdlib.choices import pick
 
 from ._geom import box, cylinders, datum, slab
 from .cells import CELLS, PrismaticCell, cylindrical_envelope, prismatic
@@ -131,6 +132,12 @@ class CellHolder(Part):
     ``self.pitch``, ``self.bore``, ``self.gap`` (cell surface to surface),
     ``self.centres`` and ``self.footprint`` (W x D) describe the layout.
 
+    Example::
+
+        from cadbuildr.electronics.batteries import CellHolder
+
+        CellHolder(cell="18650", columns=3, rows=4)
+
     Args:
         cell: size or SKU (envelope from the catalogue max).
         columns: cells along X.
@@ -227,6 +234,12 @@ class CellPack(Assembly):
     exposed). The holder exposes ``thermistor_centre`` at the block centre
     [S125].
 
+    Example::
+
+        from cadbuildr.electronics.batteries import CellPack
+
+        CellPack(cell="26650", series=4, parallel=4)
+
     Args:
         cell: cylindrical cell (``CELLS``: pocket envelope never below a
             sourced datasheet max).
@@ -239,7 +252,8 @@ class CellPack(Assembly):
         strip: table-B strip ``"<t> x <w>"``.
         strip_layers: stacked strips.
         group_current: continuous pack current (A) to check the strips.
-        cell_voltage: nominal cell voltage (default: legacy ``CELLS`` value).
+        cell_voltage: nominal cell voltage (default: legacy ``CELLS`` value)
+            (V).
         capacity_ah: cell capacity (Ah, from the datasheet: the catalogue has
             none) for the Wh check.
 
@@ -269,6 +283,7 @@ class CellPack(Assembly):
         cell_voltage: Optional[float] = None,
         capacity_ah: Optional[float] = None,
     ):
+        strip = pick("strip", strip, ["0.2 x 7", "0.15 x 7", "0.3 x 7", "0.1 x 7"])
         super().__init__()
         if cell not in CELLS:
             raise LayoutError(f"Unknown cell {cell!r}; pick {list(CELLS)}")
@@ -523,6 +538,12 @@ class CompressionFixture(Assembly):
     ``rod_allowable`` (MPa, your rod's grade) to have it checked (LoadError).
     Rod and plate material strength are not in the sources, so nothing is
     claimed without it.
+
+    Example::
+
+        from cadbuildr.electronics.batteries import CompressionFixture
+
+        CompressionFixture(model="EVE LF304", cells=4)
 
     Args:
         model: prismatic cell (``PRISMATIC``).

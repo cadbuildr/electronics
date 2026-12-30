@@ -115,6 +115,12 @@ class CableTie(Part):
     """A cable tie closed on a bundle. Origin on the bundle's axis, +Z along
     it; the head sits on +Y, its tail cut flush.
 
+    Example::
+
+        from cadbuildr.electronics.cables import CableTie
+
+        CableTie(diameter=6.0, stretch=0.0)
+
     Args:
         diameter: bundle diameter, mm (1.5 to 22).
         stretch: how much longer the loop is along Y than across, mm: 0 is a
@@ -168,7 +174,14 @@ class CableTie(Part):
 class TieMount(Part):
     """Adhesive cable tie mount. Origin on the glued face, +Z off the wall;
     the tie passes through along X or Y. Bridge and slots are drawn from
-    photos (est.), the outside sizes are Panduit's."""
+    photos (est.), the outside sizes are Panduit's.
+
+    Example::
+
+        from cadbuildr.electronics.cables import TieMount
+
+        TieMount()
+    """
 
     def __init__(self) -> None:
         a, h, b = MOUNT["side"], MOUNT["height"], MOUNT["base"]
