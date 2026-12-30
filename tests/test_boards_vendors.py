@@ -396,6 +396,44 @@ def test_gearmotor_wheel_assembly_closes():
     show_dag(g)
 
 
+@pytest.mark.parametrize("bracket", [True, False])
+def test_gearmotor_wheel_connects_to_a_face(bracket):
+    from cadbuildr.foundation import Assembly
+
+    plate = boards.StemmaQTBreakout("BME280")
+    g = GearmotorWheel(bracket=bracket)
+    asm = Assembly()
+    asm.ground(plate)
+    asm.connect(g.interface("base"), plate.interface("top"))
+    assert asm.check() == []
+
+
+@pytest.mark.parametrize("size", list(PololuWheel.SIZES))
+def test_gearmotor_wheel_clears_the_gearbox(size):
+    g = GearmotorWheel(wheel=size)
+    hub, _ = tf_in_component(g.wheel.anchor("bore").frame, g)
+    front, _ = tf_in_component(g.motor.anchor("shaft").frame, g)
+    outer, _ = tf_in_component(g.wheel.anchor("outer").frame, g)
+    assert min(hub[1], outer[1]) >= front[1] + 1.0 - 1e-9
+
+
+def test_every_assembly_can_be_mounted():
+    """An assembly shows at least one interface, so ``connect`` places it."""
+    import importlib
+
+    from cadbuildr.foundation import Assembly
+    from cadbuildr.foundation.library import get_manifest
+
+    hidden = []
+    for item in get_manifest("cadbuildr.electronics")["items"]:
+        module = importlib.import_module(item.get("module") or "cadbuildr.electronics")
+        cls = getattr(module, item["cls"])
+        is_assembly = isinstance(cls, type) and issubclass(cls, Assembly)
+        if is_assembly and not cls().interfaces:
+            hidden.append(item["cls"])
+    assert hidden == []
+
+
 # --------------------------------------------------------------------------- #
 # Adafruit / SparkFun, displays
 # --------------------------------------------------------------------------- #

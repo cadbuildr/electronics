@@ -200,7 +200,7 @@ def test_port_exported_at_connector_mouth():
     pcb = PCB(60, 40)
     pcb.place(USBTypeA(), "J1", x=-25, y=0, rotation=-90)
     t, q = tf_in_component(pcb.port("J1").anchor.frame, pcb)
-    assert t == pytest.approx([-31.5, 0.0, 1.6 + 3.25], abs=1e-6)
+    assert t == pytest.approx([-31.5, 0.0, 1.635 + 3.25], abs=1e-6)
     assert quaternion_rotate_vector(q, [0, 0, 1]) == pytest.approx([-1, 0, 0], abs=1e-6)
     assert pcb.port("J1").spec.kind == "usb-a"
     with pytest.raises(KeyError):

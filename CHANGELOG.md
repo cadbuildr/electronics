@@ -6,15 +6,24 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [0.7.11] - 2026-12-30
 
+### Added
+
+- `GearmotorWheel` and `BoardInEnclosure` show a `base` face, so `connect`
+  mounts them on a chassis; `GearmotorWheel` also shows its two screw holes.
+
 ### Changed
 
 - A wrong model, style or layout is refused with the closest valid values and
   the whole list (`cadbuildr-stdlib` 0.6.7).
+- `PCB.place` seats a part on its copper lands (0.035 mm above the board)
+  instead of inside them, so a board has no overlapping parts.
 - Every part and assembly docstring has a runnable example, its frame and its
   interface names, and every input a description with its unit.
 
 ### Fixed
 
+- `GearmotorWheel`: wheels wider than the shaft (42x19, 90x10) stand clear of
+  the gearbox.
 - The skill imports `BNO055Breakout` and `BusServoAdapter` from their maker
   packages.
 

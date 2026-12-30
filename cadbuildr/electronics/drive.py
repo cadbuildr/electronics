@@ -316,7 +316,7 @@ class BallCaster(Part):
 
         from cadbuildr.electronics import BallCaster
 
-        BallCaster(ball="3/8"")
+        BallCaster(ball='3/8"')
 
     Interfaces (default inputs, mm): ``top`` PlaneFace at (0, 0, 0), facing +Z;
     ``mount_<n>`` ScrewHole (n = 1 to 2), facing -Z.
@@ -386,6 +386,14 @@ class GearmotorWheel(Assembly):
 
         GearmotorWheel(ratio="100:1", wheel="60x8")
 
+    Connect ``base`` to the face it is mounted on::
+
+        robot.connect(drive.interface("base"), plate.site("left", 30, 40))
+
+    Interfaces: ``base`` PlaneFace under the bracket (under the motor with
+    ``bracket=False``), at the origin, facing -Z; ``mount_1`` / ``mount_2``
+    ScrewHole (M2) in the bracket's feet, facing +Z. The shaft points along +Y.
+
     Args:
         ratio: gear ratio.
         wheel: wheel size.
@@ -418,8 +426,21 @@ class GearmotorWheel(Assembly):
         else:
             self.bracket = None
             self.ground(self.motor)
-        self.connect(self.wheel.interface("bore"), self.motor.interface("shaft_end"),
-                     name="wheel-on-shaft")
+        # The wheel's outer face is flush with the shaft tip; a wheel wider than
+        # the shaft stands further out, 1 mm clear of the gearbox.
+        seat = self.motor.interface("shaft_end")
+        out = self.wheel.width + 1.0 - MicroMetalGearmotor.SHAFT_L
+        if out > 0:
+            seat = self.motor.add_interface(
+                ShaftEnd(d=MicroMetalGearmotor.SHAFT_D),
+                self.motor.anchor("shaft_end").offset([0.0, 0.0, out], name="wheel_seat"),
+            )
+        self.connect(self.wheel.interface("bore"), seat, name="wheel-on-shaft")
+        mounted = self.bracket or self.motor
+        self.expose(mounted.interface("base"), "base")
+        if self.bracket:
+            for hole in ("mount_1", "mount_2"):
+                self.expose(self.bracket.interface(hole), hole, group="mount")
 
 
 __all__ = [
