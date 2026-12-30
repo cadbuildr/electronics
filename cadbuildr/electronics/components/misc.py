@@ -7,6 +7,7 @@ from typing import ClassVar
 from cadbuildr.foundation import make_anchor
 from cadbuildr.foundation.interfaces import Shaft, ShaftEnd
 from cadbuildr.foundation.library import Num, OneOf, part
+from cadbuildr.stdlib.choices import pick
 
 from ..constants import COLORS, CRYSTAL_FREQUENCIES, TACTILE_SIZES
 from .._solids import (
@@ -26,8 +27,17 @@ from ..footprint import ElectronicComponent, Footprint, Pad, two_pad
 class Crystal(ElectronicComponent):
     """HC-49 quartz crystal — a low metal can lying on its side.
 
+    Example::
+
+        from cadbuildr.electronics import Crystal
+
+        Crystal(frequency="16MHz", lead_spacing=4.88)
+
+    Frame (default inputs, mm): ``seat`` at (0, 0, 0), facing -Z.
+
     Args:
-        frequency: nominal frequency, for the BOM only.
+        frequency: nominal frequency, for the BOM only, or any other text (it
+            only names the part in the BOM).
         lead_spacing: hole-to-hole pitch.
     """
 
@@ -66,6 +76,12 @@ class TactileButton(ElectronicComponent):
 
     Anchor ``actuator`` sits on top of the plunger (+Z up): align a keycap
     or an enclosure button hole to it.
+
+    Example::
+
+        from cadbuildr.electronics import TactileButton
+
+        TactileButton(size="6x6")
 
     Args:
         size: switch body size.
@@ -175,6 +191,12 @@ class RotaryEncoder(ElectronicComponent):
     and board holes. Estimated: the split of the body into metal frame and
     plastic, its lug width and the neck under the shaft of the switch types.
 
+    Example::
+
+        from cadbuildr.electronics import RotaryEncoder
+
+        RotaryEncoder(style="HSB", bushing="A", shaft_length=15)
+
     Args:
         style: ``HSB`` (push switch, plain bushing), ``HNB`` (no switch, plain),
             ``HSM`` / ``HNM`` (the same with an M7x0.75 bushing).
@@ -196,6 +218,7 @@ class RotaryEncoder(ElectronicComponent):
         shaft_length: OneOf[ENCODER_SHAFTS] = 15,
         detents: OneOf[("0", "1", "2", "3")] = "1",
     ):
+        style = pick("style", style, ENCODER_STYLES, FootprintError)
         super().__init__()
         if style not in self.STYLES or bushing not in ENCODER_BUSHINGS or str(detents) not in "0123":
             raise FootprintError(f"Unknown EN11 encoder {style!r} / {bushing!r} / {detents!r}")
@@ -264,7 +287,14 @@ class RotaryEncoder(ElectronicComponent):
 )
 class SlideSwitch(ElectronicComponent):
     """SPDT slide switch with the lever out of local -Y (``port``: cut a slot
-    in the enclosure wall there)."""
+    in the enclosure wall there).
+
+    Example::
+
+        from cadbuildr.electronics import SlideSwitch
+
+        SlideSwitch()
+    """
 
     def __init__(self):
         super().__init__()
@@ -303,6 +333,12 @@ class SlideSwitch(ElectronicComponent):
 )
 class Buzzer(ElectronicComponent):
     """Round magnetic / piezo buzzer on two pins; ``port`` is the sound hole (+Z).
+
+    Example::
+
+        from cadbuildr.electronics import Buzzer
+
+        Buzzer(diameter=12.0, height=9.5)
 
     Args:
         diameter: body diameter.

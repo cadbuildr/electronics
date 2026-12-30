@@ -50,6 +50,12 @@ class PowerLED(Part):
     heat slug that sits on a star or a printed seat; ``emit`` is the dome
     top, +Z along the beam; ``lead_a`` / ``lead_c`` the lead tips.
 
+    Example::
+
+        from cadbuildr.electronics import PowerLED
+
+        PowerLED(color="warm white")
+
     Args:
         color: emitter colour (BOM and paint).
     """
@@ -107,6 +113,12 @@ class AcrylicDisc(Part):
     """A clear (or frosted) acrylic disc: eye lens / LED diffuser. Bottom
     face on ``z = 0`` (``back``, -Z), ``front`` on top.
 
+    Example::
+
+        from cadbuildr.electronics import AcrylicDisc
+
+        AcrylicDisc(diameter=30, thickness=2)
+
     Args:
         diameter: disc diameter.
         thickness: disc thickness.
@@ -162,6 +174,12 @@ class LEDReflector(Part):
     """Reflector cup: a cone from the ``seat`` (the emitter sits in it, at
     ``z = 0``, +Z along the beam) to the ``mouth`` at ``z = depth``. Drawn
     as a stepped shell (three rings) around an open cone.
+
+    Example::
+
+        from cadbuildr.electronics import LEDReflector
+
+        LEDReflector(model="20 mm 1 W cup")
 
     Args:
         model: ``REFLECTORS`` key.

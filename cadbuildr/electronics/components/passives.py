@@ -31,8 +31,17 @@ from ..footprint import ElectronicComponent, Footprint, Pad, two_pad
 class Resistor(ElectronicComponent):
     """Axial through-hole resistor (the classic banded cylinder on two legs).
 
+    Example::
+
+        from cadbuildr.electronics import Resistor
+
+        Resistor(lead_spacing=10.16)
+
+    Frame (default inputs, mm): ``seat`` at (0, 0, 0), facing -Z.
+
     Args:
-        resistance: value, for the BOM / silkscreen only (never changes geometry).
+        resistance: value, for the BOM / silkscreen only (never changes
+            geometry), or any other text (it only names the part in the BOM).
         lead_spacing: hole-to-hole pitch (0.4" for a 1/4 W part).
         body_length: body length (clamped to leave 1 mm of lead each side).
         body_radius: body radius.
@@ -82,8 +91,17 @@ class ResistorSMD(ElectronicComponent):
     """Surface-mount chip resistor (0805 by default). No board holes — the
     footprint is pure copper land.
 
+    Example::
+
+        from cadbuildr.electronics import ResistorSMD
+
+        ResistorSMD(resistance="10k", size="0805")
+
+    Frame (default inputs, mm): ``seat`` at (0, 0, 0), facing -Z.
+
     Args:
-        resistance: value, for the BOM / silkscreen only.
+        resistance: value, for the BOM / silkscreen only, or any other text (it
+            only names the part in the BOM).
         size: imperial chip code.
     """
 
@@ -132,8 +150,17 @@ class ResistorSMD(ElectronicComponent):
 class CeramicCapacitor(ElectronicComponent):
     """Radial ceramic disc / MLCC capacitor on two legs.
 
+    Example::
+
+        from cadbuildr.electronics import CeramicCapacitor
+
+        CeramicCapacitor(value="100n", lead_spacing=2.54)
+
+    Frame (default inputs, mm): ``seat`` at (0, 0, 0), facing -Z.
+
     Args:
-        value: capacitance, for the BOM only.
+        value: capacitance, for the BOM only, or any other text (it only names
+            the part in the BOM).
         lead_spacing: hole-to-hole pitch (0.1" or 0.2").
     """
 
@@ -172,8 +199,17 @@ class CeramicCapacitor(ElectronicComponent):
 class ElectrolyticCapacitor(ElectronicComponent):
     """Radial aluminium electrolytic capacitor (the cylindrical can).
 
+    Example::
+
+        from cadbuildr.electronics import ElectrolyticCapacitor
+
+        ElectrolyticCapacitor(value="100u", diameter=6.3, height=11.0)
+
+    Frame (default inputs, mm): ``seat`` at (0, 0, 0), facing -Z.
+
     Args:
-        value: capacitance, for the BOM only.
+        value: capacitance, for the BOM only, or any other text (it only names
+            the part in the BOM).
         diameter: can diameter (ignored when ``can`` is given).
         height: can height above the board (ignored when ``can`` is given).
         lead_spacing: hole-to-hole pitch (ignored when ``can`` is given).

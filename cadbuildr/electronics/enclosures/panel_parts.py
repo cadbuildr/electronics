@@ -173,6 +173,15 @@ class PanelMountPart(Part):
     and its front detail (rocker paddle, C14 pin recess with three pins,
     USB-C mouth, toggle lever, pot shaft).
 
+    Example::
+
+        from cadbuildr.electronics.enclosures import PanelMountPart
+
+        PanelMountPart(kind="rocker-kcd1")
+
+    Interfaces (default inputs, mm): ``seat`` PanelMountSeat at (0, 0, 0),
+    facing +Z.
+
     Args:
         kind: the part family (PANEL_PARTS).
     """

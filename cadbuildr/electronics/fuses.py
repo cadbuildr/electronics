@@ -125,6 +125,15 @@ def _spec(size: str) -> BladeSpec:
 class BladeFuse(Part):
     """An ISO 8820-3 blade fuse; blade tips on ``z = 0``, body above.
 
+    Example::
+
+        from cadbuildr.electronics.fuses import BladeFuse
+
+        BladeFuse(size="regular", rating=10)
+
+    Interfaces (default inputs, mm): ``blades`` FuseBlades at (0, 0, 0), facing
+    -Z; ``top`` PlaneFace at (0, 0, 18.5), facing +Z.
+
     Args:
         size: ``mini`` (ATM, type F), ``regular`` (ATO / ATC, type C) or ``maxi`` (type E).
         rating: current rating in A (one of the size's ISO ratings).
@@ -223,6 +232,20 @@ class FuseBlock(Assembly):
     ``_under`` twins (group ``mount_under``), ``socket_<n>`` (``FuseSocket``),
     ``feature_fuse<n>`` (``PanelFeature`` kind ``fuse`` over each fuse top,
     +Z up).
+
+    Example::
+
+        from cadbuildr.electronics.fuses import FuseBlock
+
+        FuseBlock(ways=6, size="regular")
+
+    Other interfaces (default inputs, mm): ``mount_<n>_under`` ScrewHole (n = 1
+    to 2), facing -Z; ``feature_fuse1`` PanelFeature at (-27.75, 3, 34.5),
+    facing +Z; ``feature_fuse2`` PanelFeature at (-16.65, 3, 34.5), facing +Z;
+    ``feature_fuse3`` PanelFeature at (-5.55, 3, 34.5), facing +Z;
+    ``feature_fuse4`` PanelFeature at (5.55, 3, 34.5), facing +Z;
+    ``feature_fuse5`` PanelFeature at (16.65, 3, 34.5), facing +Z;
+    ``feature_fuse6`` PanelFeature at (27.75, 3, 34.5), facing +Z.
 
     Args:
         ways: number of fused circuits.

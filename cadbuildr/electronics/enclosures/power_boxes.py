@@ -56,6 +56,15 @@ class FuseRack(Enclosure):
     a feed gland on -X and an output gland on -Y, mounted on a DIN rail, a
     wall or a T-slot profile.
 
+    Example::
+
+        from cadbuildr.electronics.enclosures import FuseRack
+
+        FuseRack(ways=6, size="regular", mount="din")
+
+    Other interfaces (default inputs, mm): ``rim`` PlaneFace at (0, 0, 48.5),
+    facing +Z.
+
     Args:
         ways: fused circuits.
         size: blade fuse size.
@@ -121,6 +130,15 @@ class FuseRack(Enclosure):
 )
 class SLABatteryBox(Enclosure):
     """``count`` 12 V SLA blocks in a vented box generated around them.
+
+    Example::
+
+        from cadbuildr.electronics.enclosures import SLABatteryBox
+
+        SLABatteryBox(count=1, model="Yuasa NP7-12", style="printed")
+
+    Interfaces (default inputs, mm): ``rim`` PlaneFace at (0, 0, 104.5), facing
+    +Z.
 
     Args:
         count: number of blocks.

@@ -101,6 +101,12 @@ class JSTConnector(ElectronicComponent):
     points +Z. ``entry="side"`` (right angle): the mouth faces local -Y,
     ``port`` points -Y (put it on a board edge).
 
+    Example::
+
+        from cadbuildr.electronics import JSTConnector
+
+        JSTConnector(series="PH", positions=2)
+
     Args:
         series: JST family (PH 2.0 mm, XH 2.5 mm through-hole; SH 1.0 mm,
             GH 1.25 mm SMD with fixing tabs).

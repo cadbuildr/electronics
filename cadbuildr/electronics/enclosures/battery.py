@@ -152,6 +152,12 @@ class CellTray(Part):
 
     Frame: centred in XY, z = 0 the underside (``bottom`` ``PlaneFace``).
 
+    Example::
+
+        from cadbuildr.electronics.enclosures import CellTray
+
+        CellTray(cell="18650", columns=4, rows=5)
+
     Args:
         cell: cylindrical cell (``hardware.CELLS``).
         columns: pockets along X.
@@ -217,6 +223,12 @@ class PouchCell(Part):
     """A LiPo pouch cell lying flat (thickness along Z), tabs toward +X.
 
     Frame: centred in XY on the body, z = 0 the underside (``bottom``).
+
+    Example::
+
+        from cadbuildr.electronics.enclosures import PouchCell
+
+        PouchCell(model="503450")
 
     Args:
         model: IEC designation (``POUCH_CELLS``).
@@ -362,6 +374,12 @@ class CellTestFixture(Assembly):
 
     Plate edges are sharp (machined plate); the rods sit ``rod_margin``
     outside the cell outline so they never touch it.
+
+    Example::
+
+        from cadbuildr.electronics.enclosures import CellTestFixture
+
+        CellTestFixture()
 
     Args:
         length: cell length (X).

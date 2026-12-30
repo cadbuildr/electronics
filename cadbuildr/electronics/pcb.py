@@ -52,7 +52,11 @@ from cadbuildr.foundation.library import Color, Num, OneOf, assembly
 from cadbuildr.foundation.math_utils import compose_tf, tf_relative_to_frame
 
 from .board import PCBBoard
-from .constants import BOARD_THICKNESSES, DEFAULT_BOARD_THICKNESS
+from .constants import (
+    BOARD_THICKNESSES,
+    DEFAULT_BOARD_THICKNESS,
+    DEFAULT_COPPER_THICKNESS,
+)
 from .errors import PlacementError
 from .footprint import ElectronicComponent, Footprint, seat_anchor
 
@@ -128,12 +132,21 @@ def _value_of(component: Any) -> str:
 class PCB(Assembly):
     """A printed-circuit board (FR-4 slab) to populate with ``place(...)``.
 
+    Example::
+
+        from cadbuildr.electronics import PCB
+
+        PCB(width=50, height=30, color="green")
+
+    Interfaces (default inputs, mm): ``top`` PlaneFace at (0, 0, 1.6), facing
+    +Z; ``bottom`` PlaneFace at (0, 0, 0), facing -Z.
+
     Args:
         width: board size along X.
         height: board size along Y.
         thickness: board thickness.
         color: solder-mask colour (green, blue, black, red or a hex colour).
-        name: board name.
+        name: any board name, for example ``"PCB"``.
         show_pads: paint copper lands under the parts.
         outline: optional polygon (board-centred mm vertices, ``(x, y)`` or
             ``(x, y, bulge)`` for arc edges) replacing the rectangle.
@@ -224,11 +237,17 @@ class PCB(Assembly):
         # sub-assembly but parents on the sibling board's anchor (foundation
         # resolves it through the PCB, their common ancestor).
         on_board = self.board.add_placement_anchor(ref, x, y, rotation, side)
+        # A part rests on its copper lands, not in them.
+        on_lands = on_board
+        if self.board.show_pads and fp.pads:
+            on_lands = on_board.offset(
+                [0.0, 0.0, DEFAULT_COPPER_THICKNESS], name=f"lands_{ref}"
+            )
         self._components_asm.add_connection(
             Connection(
                 name=ref,
                 joint=RigidJoint(
-                    parent_anchor=on_board, child_anchor=seat_anchor(component)
+                    parent_anchor=on_lands, child_anchor=seat_anchor(component)
                 ),
                 modifiers=[
                     PartModifier(

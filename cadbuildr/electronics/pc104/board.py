@@ -170,7 +170,23 @@ M2_CLEARANCE = 2.2
 class PC104Pcb(Part):
     """The bare board: outline, holes, ``bottom``/``top`` and the H1/H2
     header interfaces (when ``headers``). ``extra_holes`` are ``(x, y, d)``
-    holes (a carrier's daughter-module mounting holes)."""
+    holes (a carrier's daughter-module mounting holes).
+
+    Example::
+
+        from cadbuildr.electronics.pc104 import PC104Pcb
+
+        PC104Pcb(headers=True)
+
+    Other interfaces (default inputs, mm): ``h1_socket`` HeaderSocket at (0,
+    41, 15.24), facing +Z; ``h1_pins`` HeaderPins at (0, 41, 0), facing -Z;
+    ``h2_socket`` HeaderSocket at (0, 34.5, 15.24), facing +Z; ``h2_pins``
+    HeaderPins at (0, 34.5, 0), facing -Z.
+
+    Args:
+        headers: drill the stacking header holes.
+        extra_holes: more holes as (x, y, diameter) (mm).
+    """
 
     def __init__(self, headers: bool = True, extra_holes: Sequence = ()):
         from cadbuildr.electronics.interfaces import HeaderPins, HeaderSocket
@@ -221,7 +237,17 @@ class PC104Pcb(Part):
 )
 class StackHeader(Part):
     """One H1/H2 header: body above the board with the socket the next
-    board's tails plug into, pin tails below."""
+    board's tails plug into, pin tails below.
+
+    Example::
+
+        from cadbuildr.electronics.pc104 import StackHeader
+
+        StackHeader(body_height=13.639999999999999)
+
+    Args:
+        body_height: height of the header body above the board (mm).
+    """
 
     def __init__(self, body_height: float = HEADER.body_height):
         h, t = HEADER, BOARD.thickness
@@ -249,7 +275,22 @@ class StackHeader(Part):
     description="A block standing for a board's components: the published height above or below the PCB.",
 )
 class ComponentBlock(Part):
-    """``w`` x ``d`` block from ``z0`` to ``z1`` in the board frame."""
+    """``w`` x ``d`` block from ``z0`` to ``z1`` in the board frame.
+
+    Example::
+
+        from cadbuildr.electronics.pc104 import ComponentBlock
+
+        ComponentBlock(w=79.0, d=60.0, cy=4.0)
+
+    Args:
+        w: size along X (mm).
+        d: size along Y (mm).
+        cy: Y position of its centre (mm).
+        z0: height of its underside (mm).
+        z1: height of its top (mm).
+        color: any hex colour, for example ``"#3a3f47"``.
+    """
 
     def __init__(
         self,
@@ -368,15 +409,28 @@ def compose_board(
 class PC104Board(Assembly):
     """A PC/104 CubeSat board (board frame: bottom face z = 0).
 
+    Example::
+
+        from cadbuildr.electronics.pc104 import PC104Board
+
+        PC104Board(top_height=8.0)
+
+    Other interfaces (default inputs, mm): ``top`` PlaneFace at (0, 0, 1.6),
+    facing +Z; ``h1_socket`` HeaderSocket at (0, 41, 15.24), facing +Z;
+    ``h2_socket`` HeaderSocket at (0, 34.5, 15.24), facing +Z; ``h1_pins``
+    HeaderPins at (0, 41, 0), facing -Z; ``h2_pins`` HeaderPins at (0, 34.5,
+    0), facing -Z.
+
     Args:
         top_height: component height above the PCB.
         bottom_height: component height below the PCB.
         headers: fit the H1/H2 stack-through headers.
-        color: colour of the component envelope.
+        color: any hex colour of the component block, for example ``"#3a3f47"``.
         label: short name (stack level name; BOM designation of a generic board).
         pitch: spacing to the next board up (at least the standard 15.24 mm).
         carry: daughter modules ``[(module, (x, y))]`` on M2 standoffs (a
             carrier / motherboard), instead of the component block.
+        pn: any part number for the BOM, for example ``"SPC-1100"``.
     """
 
     def __init__(
@@ -428,10 +482,17 @@ class PC104Stack(Assembly):
     screw into the tapped ``base_plate`` (the -Z end frame) and end in a
     washer and nut on the top board.
 
+    Example::
+
+        from cadbuildr.electronics.pc104 import PC104Stack
+
+        PC104Stack(base_gap=8.0, screw="M3", base_plate=0.0)
+
     Args:
         boards: boards bottom-up (:class:`PC104Board` or vendor boards).
-        base_gap: height of the first spacers (base to first board).
-        screw: tie-rod thread size.
+        base_gap: height of the first spacers (base to first board) (mm).
+        screw: threaded rod size, for example ``"M3"``: any size
+            ``cadbuildr.stdlib.fasteners.MetricThreadedRod`` lists.
         base_plate: thickness of the tapped plate under ``z = 0`` the rods
             screw into (the end frame), mm.
     """

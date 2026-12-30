@@ -44,6 +44,14 @@ from ..footprint import ElectronicComponent, Footprint, Pad
 class DIP(ElectronicComponent):
     """Dual-in-line package IC (e.g. ATmega328, 555, logic chips).
 
+    Example::
+
+        from cadbuildr.electronics import DIP
+
+        DIP(pins=8)
+
+    Frame (default inputs, mm): ``seat`` at (0, 0, 0), facing -Z.
+
     Args:
         pins: total pin count (even).
         row_spacing: distance between the two pin rows (7.62 narrow, 15.24 wide).
@@ -120,6 +128,14 @@ class DIP(ElectronicComponent):
 @part(category="ICs/Surface-mount", name="SOIC IC", standard="JEDEC MS-012")
 class SOIC(ElectronicComponent):
     """Small-outline IC (gull-wing SMD). No drills — copper lands only.
+
+    Example::
+
+        from cadbuildr.electronics import SOIC
+
+        SOIC(pins=8, pitch=1.27, body_width=3.9)
+
+    Frame (default inputs, mm): ``seat`` at (0, 0, 0), facing -Z.
 
     Args:
         pins: total pin count (even).
@@ -207,6 +223,14 @@ class SOIC(ElectronicComponent):
 @part(category="ICs/Surface-mount", name="QFP IC", standard="JEDEC MS-026")
 class QFP(ElectronicComponent):
     """Quad flat package (SMD, pins on all four sides).
+
+    Example::
+
+        from cadbuildr.electronics import QFP
+
+        QFP(pins=32, pitch=0.8, body=7.0)
+
+    Frame (default inputs, mm): ``seat`` at (0, 0, 0), facing -Z.
 
     Args:
         pins: total pin count (divisible by 4).

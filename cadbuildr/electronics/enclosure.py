@@ -116,6 +116,8 @@ class PCBEnclosure(Part):
         # Board seat (the board's bottom PlaneFace lands here).
         seat = self.add_anchor(make_anchor("pcb_seat", (0.0, 0.0, z_pcb)))
         self.add_interface(PlaneFace(name="pcb_seat"), seat)
+        base = self.add_anchor(make_anchor("base", (0.0, 0.0, 0.0), z_down=True))
+        self.add_interface(PlaneFace(name="base"), base)
 
         self.bosses = self._bosses(pcb, z_pcb)
         self.cutouts = self._cutouts(pcb, z_pcb, port_margin, reach)
@@ -233,6 +235,14 @@ class BoardInEnclosure(Assembly):
     """A ready board screwed into its generated tray (tray, board, screws),
     assembled only with ``connect``.
 
+    Example::
+
+        from cadbuildr.electronics import BoardInEnclosure
+
+        BoardInEnclosure(board="ArduinoUno")
+
+    Interfaces: ``base`` PlaneFace under the tray, facing -Z.
+
     Args:
         board: the ready board.
         wall: tray wall thickness.
@@ -270,6 +280,7 @@ class BoardInEnclosure(Assembly):
             )
         if screws:
             self._add_screws(pcb)
+        self.expose(tray.interface("base"), "base")
 
     def _add_screws(self, pcb: PCB) -> None:
         from cadbuildr.stdlib.fasteners.screws_and_bolts.din912_part import DIN912Screw

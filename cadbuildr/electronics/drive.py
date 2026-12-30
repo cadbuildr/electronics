@@ -83,6 +83,15 @@ class MicroMetalGearmotor(Part):
     Estimated: the can section (an obround of 12 x 10 mm), the terminal tab
     length (2.5 mm), the M1.6 holes 2.5 mm deep.
 
+    Example::
+
+        from cadbuildr.electronics import MicroMetalGearmotor
+
+        MicroMetalGearmotor(ratio="50:1")
+
+    Other interfaces (default inputs, mm): ``shaft_end`` ShaftEnd at (0, 10,
+    5), facing +Y; ``base`` PlaneFace at (0, -4.5, 0), facing -Z.
+
     Args:
         ratio: gear ratio (sets the gearbox length).
         back_shaft: extended rear motor shaft (for an encoder disc).
@@ -163,6 +172,15 @@ class GearmotorBracket(Part):
 
     Estimated: 0.85 mm strap wall, 6 mm tall feet, screw holes 2.3 mm on
     20.1 mm centres.
+
+    Example::
+
+        from cadbuildr.electronics import GearmotorBracket
+
+        GearmotorBracket()
+
+    Interfaces (default inputs, mm): ``mount_<n>`` ScrewHole (n = 1 to 2),
+    facing +Z; ``base`` PlaneFace at (0, 0, 0), facing -Z.
     """
 
     SPAN: ClassVar[float] = 26.5
@@ -219,6 +237,12 @@ class PololuWheel(Part):
 
     Estimated: tyre thickness (8 % of the diameter, at least 2 mm), web
     thickness (1.6 mm), hub diameter (8 mm).
+
+    Example::
+
+        from cadbuildr.electronics import PololuWheel
+
+        PololuWheel(size="32x7")
 
     Args:
         size: diameter x width in mm.
@@ -288,6 +312,15 @@ class BallCaster(Part):
     Estimated: the housing height (5.7 / 7.6 mm, the drawing's unlabelled
     dimension), the ball seat (a 0.2 mm clearance pocket).
 
+    Example::
+
+        from cadbuildr.electronics import BallCaster
+
+        BallCaster(ball='3/8"')
+
+    Interfaces (default inputs, mm): ``top`` PlaneFace at (0, 0, 0), facing +Z;
+    ``mount_<n>`` ScrewHole (n = 1 to 2), facing -Z.
+
     Args:
         ball: ball diameter.
     """
@@ -347,6 +380,20 @@ class GearmotorWheel(Assembly):
     ``front`` sits on the bracket's ``motor`` anchor, the wheel's ``bore``
     on the motor's ``shaft_end``.
 
+    Example::
+
+        from cadbuildr.electronics import GearmotorWheel
+
+        GearmotorWheel(ratio="100:1", wheel="60x8")
+
+    Connect ``base`` to the face it is mounted on::
+
+        robot.connect(drive.interface("base"), plate.site("left", 30, 40))
+
+    Interfaces: ``base`` PlaneFace under the bracket (under the motor with
+    ``bracket=False``), at the origin, facing -Z; ``mount_1`` / ``mount_2``
+    ScrewHole (M2) in the bracket's feet, facing +Z. The shaft points along +Y.
+
     Args:
         ratio: gear ratio.
         wheel: wheel size.
@@ -379,8 +426,21 @@ class GearmotorWheel(Assembly):
         else:
             self.bracket = None
             self.ground(self.motor)
-        self.connect(self.wheel.interface("bore"), self.motor.interface("shaft_end"),
-                     name="wheel-on-shaft")
+        # The wheel's outer face is flush with the shaft tip; a wheel wider than
+        # the shaft stands further out, 1 mm clear of the gearbox.
+        seat = self.motor.interface("shaft_end")
+        out = self.wheel.width + 1.0 - MicroMetalGearmotor.SHAFT_L
+        if out > 0:
+            seat = self.motor.add_interface(
+                ShaftEnd(d=MicroMetalGearmotor.SHAFT_D),
+                self.motor.anchor("shaft_end").offset([0.0, 0.0, out], name="wheel_seat"),
+            )
+        self.connect(self.wheel.interface("bore"), seat, name="wheel-on-shaft")
+        mounted = self.bracket or self.motor
+        self.expose(mounted.interface("base"), "base")
+        if self.bracket:
+            for hole in ("mount_1", "mount_2"):
+                self.expose(self.bracket.interface(hole), hole, group="mount")
 
 
 __all__ = [

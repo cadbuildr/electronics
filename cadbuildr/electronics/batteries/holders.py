@@ -77,6 +77,12 @@ class WiredCellHolder(Part):
     lead starts; ``cell_<n>`` anchors on each cell axis (at its -X end).
     ``self.voltage`` nominal pack voltage.
 
+    Example::
+
+        from cadbuildr.electronics.batteries import WiredCellHolder
+
+        WiredCellHolder(model="2 x 18650 series")
+
     Args:
         model: ``WIRED_HOLDERS`` key.
         with_cells: draw the cells in it (envelopes from the cell catalogue).

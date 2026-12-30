@@ -75,6 +75,12 @@ class PinHeader(ElectronicComponent):
     Anchor ``mate`` (+Z up, on top of the plastic) carries ``HeaderPins``: a
     ``FemaleHeader`` with the same grid plugs onto it.
 
+    Example::
+
+        from cadbuildr.electronics import PinHeader
+
+        PinHeader(positions=8, rows=1)
+
     Args:
         positions: pins per row.
         rows: number of rows (1 or 2).
@@ -159,6 +165,12 @@ class FemaleHeader(ElectronicComponent):
     Anchor ``mate`` on the socket entry face (+Z out of it) carries
     ``HeaderSocket``; ``connect`` it to a ``PinHeader``'s ``mate``.
 
+    Example::
+
+        from cadbuildr.electronics import FemaleHeader
+
+        FemaleHeader(positions=8, rows=1)
+
     Args:
         positions: contacts per row.
         rows: number of rows (1 or 2).
@@ -230,6 +242,12 @@ class FemaleHeader(ElectronicComponent):
 )
 class ScrewTerminal(ElectronicComponent):
     """Rising-cage screw terminal block; wires enter from local -Y (``port``).
+
+    Example::
+
+        from cadbuildr.electronics import ScrewTerminal
+
+        ScrewTerminal(positions=2)
 
     Args:
         positions: number of poles.
@@ -348,6 +366,15 @@ class USBTypeA(ElectronicComponent):
     Estimated: shell 14.5 x 13.0 mm, 6.5 mm per single level, 15.6 mm for a
     dual stack (e.g. Amphenol 87520 / Pi 4 stacks), tongue 9.0 x 1.8 mm.
 
+    Example::
+
+        from cadbuildr.electronics import USBTypeA
+
+        USBTypeA(levels=1)
+
+    Interfaces (default inputs, mm): ``port`` ConnectorPort at (0, -6.5, 3.25),
+    facing -Y.
+
     Args:
         levels: 1 (single) or 2 (dual stacked).
     """
@@ -401,7 +428,17 @@ class USBTypeA(ElectronicComponent):
 )
 class USBMicroB(ElectronicComponent):
     """USB Micro-B receptacle — 5 SMD signal pads + 2 through-hole shield
-    tabs; mouth at local +Y (board edge)."""
+    tabs; mouth at local +Y (board edge).
+
+    Example::
+
+        from cadbuildr.electronics import USBMicroB
+
+        USBMicroB()
+
+    Interfaces (default inputs, mm): ``port`` ConnectorPort at (0, 2.5, 1.25),
+    facing +Y.
+    """
 
     def __init__(self):
         super().__init__()
@@ -492,6 +529,15 @@ class USBTypeC(ElectronicComponent):
     Estimated: shell length 7.3 mm, opening depth 6.2 mm, tongue length
     4.45 mm, mid-mount centreline at the board top face, land positions.
 
+    Example::
+
+        from cadbuildr.electronics import USBTypeC
+
+        USBTypeC(mount="top")
+
+    Interfaces (default inputs, mm): ``port`` ConnectorPort at (0, 3.65, 1.63),
+    facing +Y.
+
     Args:
         mount: ``top`` (on the board) or ``mid`` (sunk into a 1.6 mm board).
     """
@@ -566,6 +612,15 @@ class USBTypeC(ElectronicComponent):
 )
 class HDMIConnector(ElectronicComponent):
     """HDMI receptacle (SMD, shell tabs through-hole); mouth at local +Y.
+
+    Example::
+
+        from cadbuildr.electronics import HDMIConnector
+
+        HDMIConnector(size="mini")
+
+    Interfaces (default inputs, mm): ``port`` ConnectorPort at (0, 3.75, 1.6),
+    facing +Y.
 
     Args:
         size: standard (type A), mini (type C) or micro (type D).
@@ -655,7 +710,14 @@ class HDMIConnector(ElectronicComponent):
     standard="push-push, 11 x 15 mm",
 )
 class MicroSDSocket(ElectronicComponent):
-    """microSD card socket (SMD); the card slides in from local -Y (``port``)."""
+    """microSD card socket (SMD); the card slides in from local -Y (``port``).
+
+    Example::
+
+        from cadbuildr.electronics import MicroSDSocket
+
+        MicroSDSocket()
+    """
 
     def __init__(self):
         super().__init__()
@@ -692,7 +754,17 @@ class MicroSDSocket(ElectronicComponent):
 
 @part(category="Connectors/Network", name="RJ45 Ethernet jack", standard="8P8C")
 class RJ45(ElectronicComponent):
-    """RJ45 (8P8C) Ethernet jack — large shielded box with 8 pins; mouth at local -Y."""
+    """RJ45 (8P8C) Ethernet jack — large shielded box with 8 pins; mouth at local -Y.
+
+    Example::
+
+        from cadbuildr.electronics import RJ45
+
+        RJ45()
+
+    Interfaces (default inputs, mm): ``port`` ConnectorPort at (0, -10.5,
+    6.75), facing -Y.
+    """
 
     def __init__(self):
         super().__init__()
@@ -790,6 +862,15 @@ class BarrelJack(ElectronicComponent):
     Estimated: bore axis 6.5 mm above the board, bore depth 10 mm, pad
     positions (the land pattern of the original library model).
 
+    Example::
+
+        from cadbuildr.electronics import BarrelJack
+
+        BarrelJack(pin="2.1")
+
+    Interfaces (default inputs, mm): ``port`` ConnectorPort at (0, -7, 5.5),
+    facing -Y.
+
     Args:
         pin: plug inner diameter the jack takes (``2.1`` or ``2.5``).
     """
@@ -852,6 +933,15 @@ class AudioJack(ElectronicComponent):
 
     Estimated: a PJ-320 class body (6.0 x 12.0 x 5.0 mm, 5.0 mm nose 2 mm
     long, plug axis 2.5 mm above the board) and its pad positions.
+
+    Example::
+
+        from cadbuildr.electronics.components import AudioJack
+
+        AudioJack()
+
+    Interfaces (default inputs, mm): ``port`` ConnectorPort at (0, -8, 2.5),
+    facing -Y.
     """
 
     W: ClassVar[float] = 6.0

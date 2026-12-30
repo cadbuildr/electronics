@@ -54,6 +54,16 @@ def _profile(sketch: Any, pts) -> Any:
 class DinHousing(Part):
     """Modular DIN-rail housing (hollow shell, terminal openings, label window).
 
+    Example::
+
+        from cadbuildr.electronics.enclosures import DinHousing
+
+        DinHousing(modules=1)
+
+    Interfaces (default inputs, mm): ``din`` DinClip at (0, 0, 0), facing -Z;
+    ``front`` PlaneFace at (0, 0, 58), facing +Z; ``pcb_seat`` PlaneFace at (0,
+    0, 1.6), facing +Z.
+
     Args:
         modules: width in 17.5 mm modules.
         profile: outline size.

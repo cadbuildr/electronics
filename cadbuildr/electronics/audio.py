@@ -83,6 +83,12 @@ class Speaker(Part):
     goes; it lands on the back of a grille); ``back`` on the magnet;
     ``terminals`` ``ConnectorPort`` kind ``solder-tab`` on the rim edge.
 
+    Example::
+
+        from cadbuildr.electronics import Speaker
+
+        Speaker(model="40 mm 4 ohm 3 W")
+
     Args:
         model: ``SPEAKERS`` key.
     """
@@ -180,6 +186,16 @@ class AudioAmplifier(PCB):
     input header (``port_J1``, pins down) and the speaker terminal block
     (``port_J2``, wires enter from the board edge).
 
+    Example::
+
+        from cadbuildr.electronics import AudioAmplifier
+
+        AudioAmplifier(model="MAX98357A")
+
+    Other interfaces (default inputs, mm): ``top`` PlaneFace at (0, 0, 1.6),
+    facing +Z; ``bottom`` PlaneFace at (0, 0, 0), facing -Z;
+    ``mount_<n>_under`` ScrewHole (n = 1 to 2), facing -Z.
+
     Args:
         model: ``MAX98357A`` (I2S in, what the Pi drives directly) or
             ``PAM8302`` (analog in).
@@ -235,6 +251,15 @@ class I2SMicrophone(PCB):
     ``mount_1`` / ``mount_2``, the 6-pin header (``port_J1``) and
     ``sound``: a ``ConnectorPort`` kind ``acoustic`` on the underside at the
     sound hole (-Z out): the hole in the shell lines up with it.
+
+    Example::
+
+        from cadbuildr.electronics import I2SMicrophone
+
+        I2SMicrophone(headers=True)
+
+    Other interfaces (default inputs, mm): ``top`` PlaneFace at (0, 0, 1.6),
+    facing +Z; ``mount_<n>_under`` ScrewHole (n = 1 to 2), facing -Z.
 
     Args:
         headers: solder the header (pins down).

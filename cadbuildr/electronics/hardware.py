@@ -28,6 +28,7 @@ from cadbuildr.foundation import (
 )
 from cadbuildr.foundation.interfaces import NutSeat, ScrewHead
 from cadbuildr.foundation.library import Num, OneOf, part
+from cadbuildr.stdlib.choices import pick
 
 from .errors import ElectronicsError
 
@@ -50,11 +51,18 @@ NYLON = "#efefe8"
 class Standoff(Part):
     """Hex PCB standoff along +Z from z=0 (bottom) to ``length`` (top).
 
+    Example::
+
+        from cadbuildr.electronics import Standoff
+
+        Standoff(size="M3", length=10, style="female-female")
+
     Args:
         size: thread size.
         length: body length (the gap it makes).
         style: ``female-female`` or ``male-female`` (threaded stud at the bottom).
-        material: brass or nylon (colour only).
+        material: brass or nylon (colour only), or any other text (it only names
+            the part in the BOM).
     """
 
     SIZES: ClassVar[dict] = {
@@ -71,6 +79,7 @@ class Standoff(Part):
         style: OneOf[["female-female", "male-female"]] = "female-female",
         material: OneOf[["brass", "nylon"]] = "brass",
     ):
+        style = pick("style", style, ['female-female', 'male-female'], ElectronicsError)
         if size not in self.SIZES:
             raise ElectronicsError(
                 f"Unknown standoff size {size!r}; pick {list(self.SIZES)}"
@@ -131,10 +140,16 @@ class RoundStandoff(Part):
     M2. The defaults are the slim ones; pass the ``d`` of the part you have. The
     bore is drawn at the tap drill diameter.
 
+    Example::
+
+        from cadbuildr.electronics import RoundStandoff
+
+        RoundStandoff(size="M2", length=6)
+
     Args:
         size: thread size.
         length: body length.
-        d: outside diameter; default by size.
+        d: outside diameter; default by size (mm).
     """
 
     SIZES: ClassVar[dict] = {

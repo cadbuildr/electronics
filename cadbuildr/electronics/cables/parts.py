@@ -76,6 +76,15 @@ class CablePlug(Part):
     (``dupont-<n>``: along -Z, because a ``HeaderSocket`` faces the pins).
     An elbow plug has its arm along +Y, and the cable leaves there.
 
+    Example::
+
+        from cadbuildr.electronics.cables import CablePlug
+
+        CablePlug(kind="jst-ph-3", detail=False)
+
+    Interfaces (default inputs, mm): ``mate`` CablePlugFace at (0, 0, 0),
+    facing +Z.
+
     Args:
         kind: connector kind, the same string as the device's ``ConnectorPort``
             (``jst-ph-3``, ``feetech-3p``, ``xt30``, ``usb-c``, ``ffc-15-1.0``...).

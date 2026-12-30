@@ -78,6 +78,12 @@ class UBEC(Part):
     ``input`` / ``output`` ``ConnectorPort`` kind ``wire-pair`` at the lead
     exits (+Z of each = along the lead), where a harness starts.
 
+    Example::
+
+        from cadbuildr.electronics import UBEC
+
+        UBEC(model="HENGE 8A UBEC")
+
     Args:
         model: ``UBECS`` key.
     """
@@ -160,6 +166,12 @@ class StepDownModule(PCB):
     and the +X end), ``port_J-DC`` (5.5 x 2.1 jack, -X end), ``port_J-USB`` (usb-a,
     +X end); ``top`` / ``bottom``. No mounting holes.
 
+    Example::
+
+        from cadbuildr.electronics import StepDownModule
+
+        StepDownModule(model="EP-JY-DC5")
+
     Args:
         model: ``STEP_DOWNS`` key.
     """
@@ -220,6 +232,12 @@ class USBCCharger(PCB):
     panel extension lands here); ``bat`` ``ConnectorPort`` kind
     ``solder-pads`` at the +X end (B+ / B-), +Z up; ``top`` / ``bottom``.
     No mounting holes (tape or a printed clip).
+
+    Example::
+
+        from cadbuildr.electronics import USBCCharger
+
+        USBCCharger(model="IP2326 2S USB-C")
 
     Args:
         model: ``CHARGERS`` key.

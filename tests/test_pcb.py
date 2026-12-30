@@ -286,10 +286,10 @@ def test_holes_under_body_pads(side, rotation):
     if side == "bottom":
         # Flipped onto the underside, hanging below the board.
         assert normal[2] == pytest.approx(-1.0)
-        assert bt[2] == pytest.approx(0.0)
+        assert bt[2] == pytest.approx(-0.035)  # on the copper lands
     else:
         assert normal[2] == pytest.approx(1.0)
-        assert bt[2] == pytest.approx(1.6)
+        assert bt[2] == pytest.approx(1.635)
 
 
 def test_bottom_side_mirrors_the_footprint():

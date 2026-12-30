@@ -68,7 +68,20 @@ def lipo_spec(sku: str) -> Dict:
 @part(category="FPV/LiPo internals", name="LiPo wrap")
 class LipoWrap(Part):
     """Shrink-wrapped pack body: rounded long edges, the stacked cells'
-    edges showing at both ends."""
+    edges showing at both ends.
+
+    Example::
+
+        from cadbuildr.electronics.fpv import LipoWrap
+
+        LipoWrap(sku="tattu-r-line-v3-6s-1300")
+
+    Interfaces (default inputs, mm): ``bottom`` PlaneFace at (0, 0, 0), facing
+    -Z.
+
+    Args:
+        sku: battery model (a key of ``LIPOS``).
+    """
 
     def __init__(self, sku: OneOf[list(LIPOS)] = "tattu-r-line-v3-6s-1300"):
         p = lipo_spec(sku)
@@ -85,7 +98,17 @@ class LipoWrap(Part):
 
 @part(category="FPV/LiPo internals", name="LiPo label")
 class LipoLabel(Part):
-    """The printed label band around the middle of the wrap."""
+    """The printed label band around the middle of the wrap.
+
+    Example::
+
+        from cadbuildr.electronics.fpv.lipo import LipoLabel
+
+        LipoLabel(sku="tattu-r-line-v3-6s-1300")
+
+    Args:
+        sku: battery model (a key of ``LIPOS``).
+    """
 
     def __init__(self, sku: OneOf[list(LIPOS)] = "tattu-r-line-v3-6s-1300"):
         p = lipo_spec(sku)
@@ -96,7 +119,17 @@ class LipoLabel(Part):
 
 @part(category="FPV/LiPo internals", name="LiPo cell edges")
 class LipoCells(Part):
-    """The ``cells`` pouch edges stacked in Z, seen at the pack ends."""
+    """The ``cells`` pouch edges stacked in Z, seen at the pack ends.
+
+    Example::
+
+        from cadbuildr.electronics.fpv.lipo import LipoCells
+
+        LipoCells(sku="tattu-r-line-v3-6s-1300")
+
+    Args:
+        sku: battery model (a key of ``LIPOS``).
+    """
 
     def __init__(self, sku: OneOf[list(LIPOS)] = "tattu-r-line-v3-6s-1300"):
         p = lipo_spec(sku)
@@ -114,7 +147,17 @@ class LipoCells(Part):
 class BalanceLead(Part):
     """The S + 1 balance wires out of the -X end and their JST-XH plug
     (2.5 mm pitch [battery map S80]; housing width = (n - 1) x 2.5 + 4.9,
-    a drawn figure)."""
+    a drawn figure).
+
+    Example::
+
+        from cadbuildr.electronics.fpv.lipo import BalanceLead
+
+        BalanceLead(sku="tattu-r-line-v3-6s-1300")
+
+    Args:
+        sku: battery model (a key of ``LIPOS``).
+    """
 
     def __init__(self, sku: OneOf[list(LIPOS)] = "tattu-r-line-v3-6s-1300"):
         p = lipo_spec(sku)
@@ -129,7 +172,17 @@ class BalanceLead(Part):
 
 @part(category="FPV/LiPo internals", name="Balance plug")
 class BalancePlug(Part):
-    """JST-XH housing on the end of the balance lead."""
+    """JST-XH housing on the end of the balance lead.
+
+    Example::
+
+        from cadbuildr.electronics.fpv.lipo import BalancePlug
+
+        BalancePlug(sku="tattu-r-line-v3-6s-1300")
+
+    Args:
+        sku: battery model (a key of ``LIPOS``).
+    """
 
     def __init__(self, sku: OneOf[list(LIPOS)] = "tattu-r-line-v3-6s-1300"):
         p = lipo_spec(sku)
@@ -154,10 +207,19 @@ class LipoPack(Assembly):
     leads ending in an XT60 (mouth down, ``xt60``), the balance lead and
     its JST-XH plug.
 
+    Example::
+
+        from cadbuildr.electronics.fpv import LipoPack
+
+        LipoPack(sku="tattu-r-line-v3-6s-1300")
+
+    Other interfaces (default inputs, mm): ``bottom`` PlaneFace at (0, 0, 0),
+    facing -Z.
+
     Args:
         sku: :data:`LIPOS` key.
-        lead_drop: how far the main lead drops at the back to its XT60.
-        lead_back: main lead length behind the pack (drawn default).
+        lead_drop: how far the main lead drops at the back to its XT60 (mm).
+        lead_back: main lead length behind the pack (drawn default) (mm).
     """
 
     def __init__(
