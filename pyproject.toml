@@ -10,7 +10,7 @@ authors = [
 ]
 dependencies = [
     "cadbuildr-foundation>=0.4.1,<0.5.0",
-    "cadbuildr-stdlib>=0.6.1,<0.7.0",
+    "cadbuildr-stdlib>=0.6.1,<0.8.0",
 ]
 
 # The demo site: deploy-pages.yml builds github-io/ and pushes the result to
