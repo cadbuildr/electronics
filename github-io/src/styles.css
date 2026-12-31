@@ -1,29 +1,29 @@
-/* CADbuildr brand: gray logo #40494b, orange #e87724, martian red #9c340a */
+/* The CADbuildr look: black, white and greys. */
 :root {
   color-scheme: dark;
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
 
-  --cb-gray-logo: #40494b;
-  --cb-orange: #e87724;
-  --cb-martian-red: #9c340a;
-  --cb-orange-soft: #fdba74;
-  --cb-bg-deep: #121518;
-  --cb-bg-mid: #1a1f21;
-  --cb-bg-sidebar-top: #22282a;
-  --cb-bg-sidebar-bottom: #171b1d;
-  --cb-border: #353c3e;
-  --cb-border-strong: #4a5456;
-  --cb-text: #f2ece6;
-  --cb-text-muted: #c9bfb4;
-  --cb-accent-muted: #e5a574;
-  --cb-accent-code-bg: rgba(232, 119, 36, 0.22);
-  --cb-surface: rgba(26, 31, 33, 0.92);
-  --cb-surface-elevated: rgba(34, 40, 42, 0.55);
+  --cb-gray-logo: #666666;
+  --cb-orange: #ffffff;
+  --cb-martian-red: #666666;
+  --cb-orange-soft: #d4d4d4;
+  --cb-bg-deep: #000000;
+  --cb-bg-mid: #0a0a0a;
+  --cb-bg-sidebar-top: #111111;
+  --cb-bg-sidebar-bottom: #111111;
+  --cb-border: #2b2b2b;
+  --cb-border-strong: #404040;
+  --cb-text: #ffffff;
+  --cb-text-muted: #a3a3a3;
+  --cb-accent-muted: #d4d4d4;
+  --cb-accent-code-bg: rgba(255, 255, 255, 0.22);
+  --cb-surface: rgba(10, 10, 10, 0.92);
+  --cb-surface-elevated: rgba(32, 32, 32, 0.55);
   --cb-drop-active-border: var(--cb-orange);
-  --cb-drop-active-bg: rgba(156, 52, 10, 0.28);
+  --cb-drop-active-bg: rgba(255, 255, 255, 0.28);
   --cb-example-active-border: var(--cb-orange);
-  --cb-example-active-bg: rgba(232, 119, 36, 0.15);
-  --cb-code-block-bg: #0e1112;
+  --cb-example-active-bg: rgba(255, 255, 255, 0.15);
+  --cb-code-block-bg: #111111;
 }
 
 * {
@@ -79,13 +79,13 @@ code {
   display: inline-block;
   margin: 0 4px;
   padding: 1px 4px;
-  border-radius: 4px;
+  border-radius: 0;
   background: var(--cb-accent-code-bg);
 }
 
 .logo-drop-card {
   border: 1px solid var(--cb-border);
-  border-radius: 10px;
+  border-radius: 0;
   background: var(--cb-surface);
   padding: 12px;
   display: flex;
@@ -110,7 +110,7 @@ code {
 
 .drop-zone {
   border: 1px dashed var(--cb-border-strong);
-  border-radius: 10px;
+  border-radius: 0;
   padding: 14px;
   color: var(--cb-text);
   text-align: center;
@@ -180,7 +180,7 @@ code {
   border: 1px solid #7f1d1d;
   background: rgba(127, 29, 29, 0.3);
   color: #fecaca !important;
-  border-radius: 8px;
+  border-radius: 0;
   padding: 8px;
 }
 
@@ -194,7 +194,7 @@ code {
   width: 74px;
   height: 74px;
   object-fit: cover;
-  border-radius: 6px;
+  border-radius: 0;
   border: 1px solid var(--cb-border);
   background: var(--cb-bg-deep);
 }
@@ -210,7 +210,7 @@ code {
   gap: 6px;
   padding: 4px;
   border: 1px solid var(--cb-border);
-  border-radius: 10px;
+  border-radius: 0;
   background: rgba(14, 17, 18, 0.7);
 }
 
@@ -219,7 +219,7 @@ code {
   text-align: center;
   cursor: pointer;
   padding: 8px 10px;
-  border-radius: 7px;
+  border-radius: 0;
   font-weight: 600;
   font-size: 0.88rem;
   color: var(--cb-text-muted);
@@ -246,7 +246,7 @@ code {
   flex-direction: column;
   gap: 8px;
   border: 1px solid var(--cb-border);
-  border-radius: 10px;
+  border-radius: 0;
   background: var(--cb-surface);
   padding: 12px;
 }
@@ -263,7 +263,7 @@ code {
   appearance: none;
   width: 100%;
   padding: 9px 12px;
-  border-radius: 8px;
+  border-radius: 0;
   border: 1px solid var(--cb-border-strong);
   background: var(--cb-code-block-bg);
   color: var(--cb-text);
@@ -298,13 +298,13 @@ code {
   cursor: pointer;
   padding: 12px;
   border: 1px solid var(--cb-border);
-  border-radius: 10px;
+  border-radius: 0;
   background: var(--cb-surface-elevated);
   transition: border-color 120ms ease, background 120ms ease, transform 120ms ease;
 }
 
 .example-button:hover {
-  border-color: rgba(232, 119, 36, 0.65);
+  border-color: rgba(255, 255, 255, 0.65);
   transform: translateY(-1px);
 }
 
@@ -321,7 +321,7 @@ code {
 .link-button:focus-visible {
   outline: 2px solid var(--cb-orange);
   outline-offset: 2px;
-  border-radius: 2px;
+  border-radius: 0;
 }
 
 .example-title {
@@ -337,7 +337,7 @@ code {
 .status-card,
 .code-card {
   border: 1px solid var(--cb-border);
-  border-radius: 10px;
+  border-radius: 0;
   background: var(--cb-surface);
   padding: 12px;
 }
@@ -359,7 +359,7 @@ code {
 
 .error-box {
   margin: 10px 0 0;
-  border-radius: 8px;
+  border-radius: 0;
   border: 1px solid #7f1d1d;
   background: rgba(127, 29, 29, 0.3);
   color: #fecaca;
@@ -373,7 +373,7 @@ code {
   margin: 0;
   background: var(--cb-code-block-bg);
   border: 1px solid var(--cb-border);
-  border-radius: 8px;
+  border-radius: 0;
   color: var(--cb-text-muted);
   padding: 10px;
   overflow: auto;
@@ -390,7 +390,7 @@ code {
   max-height: 40%;
   overflow: auto;
   padding: 10px 12px;
-  border-radius: 8px;
+  border-radius: 0;
   background: rgba(127, 29, 29, 0.92);
   border: 1px solid #f87171;
   font-size: 0.78rem;
