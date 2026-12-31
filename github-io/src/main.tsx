@@ -83,7 +83,7 @@ function makerWheelUrls(): string[] {
 /** Foundation / kernel STLs are Z-up; R3F is Y-up — lay the board flat. */
 const MESH_SCENE_POSITION: [number, number, number] = [0, 0, 0];
 const CAD_Z_UP_TO_Y_UP: [number, number, number] = [-Math.PI / 2, 0, 0];
-const SCENE_BG = "#141a1c";
+const SCENE_BG = "#111111";
 
 // Publishable keyId used when no `VITE_CADBUILDR_SDK_KEY_ID` is provided. This
 // is the electronics project's public keyId (the `<keyId>` half of an
